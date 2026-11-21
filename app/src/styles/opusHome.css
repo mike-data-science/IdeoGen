@@ -1,0 +1,759 @@
+/* src/styles/opusHome.css - Pure-Black OpusClip-Style Creator Dashboard */
+
+:root {
+  --bg-shell: #000000;
+  --bg-sidebar: #000000;
+  --bg-workspace: #000000;
+  --bg-panel: #0D0D0D;
+  --bg-input: #080808;
+  --bg-card: #0D0D0D;
+  --bg-card-hover: #141414;
+  --border-color: #242424;
+  --border-subtle: #1A1A1A;
+  --border-hover: #383838;
+  --text-primary: #EDEDED;
+  --text-secondary: #8E8E93;
+  --text-tertiary: #636366;
+  --btn-primary-bg: #FFFFFF;
+  --btn-primary-text: #000000;
+  --btn-primary-hover: #E5E5E5;
+}
+
+/* ========================================================================= */
+/* 1. APP SHELL & LAYOUT (PURE BLACK)                                       */
+/* ========================================================================= */
+
+.opus-home-shell {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-shell);
+  color: var(--text-primary);
+  font-family: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========================================================================= */
+/* 2. SIDEBAR (~220px WIDE, PURE BLACK)                                      */
+/* ========================================================================= */
+
+.opus-sidebar {
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  height: 100vh;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 20;
+}
+
+/* Logo */
+.opus-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 18px;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.opus-brand-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #000000;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.opus-brand-text {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--text-primary);
+}
+
+.opus-brand-text span.dot {
+  color: #FFFFFF;
+}
+
+/* Primary Navigation */
+.opus-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.opus-nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.opus-nav-btn:hover {
+  background: #121212;
+  color: var(--text-primary);
+}
+
+.opus-nav-btn.active {
+  background: #171717;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-color: var(--border-subtle);
+}
+
+.opus-nav-btn i {
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.opus-nav-btn.active i {
+  color: #FFFFFF;
+}
+
+.nav-badge-pill {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #1C1C1E;
+  color: var(--text-secondary);
+}
+
+.opus-sidebar-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 14px 4px;
+}
+
+.opus-nav-heading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  padding: 4px 10px 6px;
+}
+
+.opus-sidebar-spacer {
+  flex: 1;
+}
+
+/* Sidebar Footer Profile */
+.opus-user-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.user-avatar-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #242424;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-meta-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-plan-label {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.btn-user-settings {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  transition: all 0.15s ease;
+}
+
+.btn-user-settings:hover {
+  background: #171717;
+  color: #FFFFFF;
+}
+
+/* ========================================================================= */
+/* 3. MAIN WORKSPACE VIEWPORT (PURE BLACK)                                  */
+/* ========================================================================= */
+
+.opus-main-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-workspace);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Minimal Topbar */
+.opus-topbar {
+  height: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.topbar-breadcrumb {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.topbar-breadcrumb span {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.topbar-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-topbar-templates {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-topbar-templates:hover {
+  background: #141414;
+  border-color: var(--border-hover);
+}
+
+/* ========================================================================= */
+/* 4. CREATION CANVAS & CENTERED CREATION PANEL (700px WIDE)                */
+/* ========================================================================= */
+
+.opus-home-canvas {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 24px 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Centered Creation Panel: #0D0D0D with #242424 border */
+.opus-creation-panel {
+  width: min(700px, 100%);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px 20px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  margin-bottom: 16px;
+}
+
+.creation-panel-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+}
+
+.panel-tab-group {
+  display: flex;
+  gap: 20px;
+}
+
+.panel-tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 0 6px;
+  position: relative;
+  transition: color 0.15s ease;
+}
+
+.panel-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.panel-tab-btn.active {
+  color: #FFFFFF;
+}
+
+.panel-tab-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #FFFFFF;
+  border-radius: 1px;
+}
+
+/* Secondary Action: Open Editor */
+.btn-open-editor-secondary {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-open-editor-secondary:hover {
+  background: #171717;
+  border-color: var(--border-hover);
+}
+
+/* Single Row: URL Field + White Primary Button */
+.url-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.url-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0 14px;
+  transition: border-color 0.15s ease;
+}
+
+.url-input-wrap:focus-within {
+  border-color: #FFFFFF;
+}
+
+.url-link-icon {
+  font-size: 14px;
+  color: var(--text-tertiary);
+  margin-right: 10px;
+}
+
+.url-input-field {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 11px 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+}
+
+.url-input-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* White Primary Button with Black Text */
+.btn-get-clips {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: none;
+  border-radius: 8px;
+  padding: 11px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+}
+
+.btn-get-clips:hover {
+  background: var(--btn-primary-hover);
+}
+
+.btn-get-clips:active {
+  transform: scale(0.98);
+}
+
+.btn-get-clips:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Simple Upload Action Underneath */
+.simple-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 10px;
+  padding-left: 2px;
+}
+
+.simple-upload-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.simple-upload-btn:hover {
+  color: #FFFFFF;
+  background: #141414;
+}
+
+.simple-upload-icon {
+  font-size: 14px;
+}
+
+/* ========================================================================= */
+/* 5. SHORT ROW OF OUTLINED SHORTCUTS                                       */
+/* ========================================================================= */
+
+.opus-shortcuts-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: min(700px, 100%);
+  margin-bottom: 24px;
+}
+
+.shortcut-pill-btn {
+  background: #080808;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.shortcut-pill-btn:hover {
+  background: #141414;
+  border-color: var(--border-hover);
+  color: #FFFFFF;
+}
+
+.shortcut-pill-btn:active {
+  transform: scale(0.98);
+}
+
+/* ========================================================================= */
+/* 6. RECENT PROJECTS SECTION (16:9 THUMBNAILS, CLEAN METADATA)              */
+/* ========================================================================= */
+
+.dashboard-section {
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-main-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+
+.section-link-action {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.section-link-action:hover {
+  color: #FFFFFF;
+}
+
+/* 16:9 Recent Projects Grid */
+.recent-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.recent-project-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-project-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+
+.recent-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #080808;
+  overflow: hidden;
+}
+
+.recent-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recent-card-body {
+  padding: 10px 12px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-card-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-card-meta {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ========================================================================= */
+/* 7. COMPACT TEMPLATES PREVIEW ROW (16:9 CARDS)                             */
+/* ========================================================================= */
+
+.templates-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.template-compact-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.template-compact-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+
+.template-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #080808;
+  overflow: hidden;
+}
+
+.template-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.template-card-body {
+  padding: 10px 12px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.template-card-title {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.template-card-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ========================================================================= */
+/* 8. RESPONSIVENESS & MOBILE LAYOUT                                         */
+/* ========================================================================= */
+
+@media (max-width: 860px) {
+  .opus-home-shell {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .opus-sidebar {
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 12px 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .opus-brand {
+    padding: 0;
+  }
+
+  .opus-nav-list {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .opus-sidebar-divider,
+  .opus-nav-heading,
+  .opus-sidebar-spacer,
+  .opus-user-footer {
+    display: none;
+  }
+
+  .url-input-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-get-clips {
+    justify-content: center;
+  }
+
+  .opus-shortcuts-row {
+    justify-content: flex-start;
+  }
+}

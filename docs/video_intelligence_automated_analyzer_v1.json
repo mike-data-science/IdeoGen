@@ -1,0 +1,492 @@
+{
+  "schema_version": "video_intelligence_automated_analyzer_v1",
+  "architecture": {
+    "presentation": "Video Intelligence",
+    "orchestration_store": "existing jobs SQLite",
+    "canonical_learning_storage": "Dataset Factory",
+    "execution": "existing checkpointed jobs",
+    "matching": "existing Reverse Edit Analyzer",
+    "artifacts": "Dataset ArtifactRefs + local content-addressed objects"
+  },
+  "collection_contract": {
+    "schema_version": "analysis_collection_v1",
+    "item_states": [
+      "DISCOVERED",
+      "DOWNLOADED",
+      "TRANSCRIBED",
+      "FAST_ANALYZED",
+      "MATCHED",
+      "DEEP_ANALYZED",
+      "REVERSE_ENGINEERED",
+      "COMPLETE",
+      "FAILED"
+    ],
+    "collection_states": [
+      "DRAFT",
+      "QUEUED",
+      "RUNNING",
+      "PAUSED",
+      "BLOCKED",
+      "PARTIAL",
+      "COMPLETE"
+    ],
+    "complete_means": "orchestration complete; modality coverage independent"
+  },
+  "analysis_profile": {
+    "schema_version": "analyzer_profile_v1",
+    "profile_id": "automated_analyzer_v1",
+    "fast_stages": [
+      "ingest",
+      "asr",
+      "diarize",
+      "events"
+    ],
+    "deep_stages": [
+      "source_analysis"
+    ],
+    "scene_method": "PySceneDetect",
+    "visual_method": "visual_editing_grammar_v1",
+    "matching_top_k": 3,
+    "deep_when": [
+      "EXACT_SOURCE",
+      "AMBIGUOUS",
+      "human_requested",
+      "training_selected"
+    ],
+    "resource_limits": {
+      "download": 1,
+      "asr": 1,
+      "audio": 1,
+      "visual": 1,
+      "matching": 1,
+      "deep": 1
+    },
+    "quality_policy": "same stage schemas and models for every duration; unavailable remains unknown"
+  },
+  "platform_adapters": {
+    "youtube_creator_playlist": "SUPPORTED",
+    "youtube_search": "SUPPORTED_BOUNDED_100_DEFAULT",
+    "instagram_creator": "EXTRACTOR_AVAILABLE_LIVE_RATE_LIMITED_UPSTREAM_BROKEN",
+    "instagram_hashtag": "EXTRACTOR_AVAILABLE_NOT_LIVE_VALIDATED",
+    "tiktok_creator": "EXTRACTOR_AVAILABLE_FIXTURE_VALIDATED_IDENTITY_NOT_CONFIGURED",
+    "tiktok_hashtag": "UNSUPPORTED",
+    "public_url": "EXISTING_ACQUISITION_YOUTUBE_PLAYER_AUTH_REQUIRED",
+    "discovery_states": [
+      "SUPPORTED",
+      "AUTH_REQUIRED",
+      "RATE_LIMITED",
+      "UNSUPPORTED",
+      "FAILED"
+    ],
+    "creator_collection_default": "all public entries; explicit debug limits preserved",
+    "cookie_access": false,
+    "anti_bot_bypass": false
+  },
+  "multimodal_evidence": [
+    "transcript",
+    "diarization",
+    "audio_events",
+    "signal_curves",
+    "scene_boundaries",
+    "visual_grammar",
+    "cached_or_conditional_deep_OCR_faces_story",
+    "conditional_music_only_beat_candidates",
+    "deterministic_fast_story_units_without_LLM"
+  ],
+  "source_matching": {
+    "top_k": 3,
+    "exact_requirements": {
+      "coverage": 0.9,
+      "independent_transcript_coverage": 0.85,
+      "independent_audio_coverage": 0.85,
+      "runner_up_coverage_separation": 0.1
+    },
+    "verdicts": [
+      "EXACT_SOURCE",
+      "PROBABLE_SOURCE",
+      "AMBIGUOUS",
+      "NO_MATCH"
+    ],
+    "multi_span": true,
+    "gap_validation": "existing verified/conflicted/unresolved classifications",
+    "timing_fields": [
+      "retrieval_ms",
+      "alignment_ms",
+      "candidate_count",
+      "alignment_count",
+      "top_k"
+    ]
+  },
+  "trust_tiers": {
+    "tier_a": "Existing explicit approval + professional provenance + canonical verified paired scope",
+    "generated_is_professional": false,
+    "probable_auto_merge": false,
+    "final_only_remove_teaching": false
+  },
+  "persistence": {
+    "tables": [
+      "analysis_collections_v1",
+      "analysis_collection_items_v1"
+    ],
+    "backup_required": [
+      "jobs DB",
+      "job artifacts",
+      "Dataset registry",
+      "objects",
+      "collection snapshot",
+      "SourceIdentity index",
+      "Library intake records"
+    ],
+    "remote_backup_verified": false,
+    "restart_verified": true,
+    "resource_concurrency": 1,
+    "isolated_runtime": "IDEOGEN_HOME; execution rejects unrelated custom metadata DB"
+  },
+  "gold_migration": {
+    "method": "operator manifest; byte/fingerprint-bound cached import; native SourceRecord/ShortRecord/example",
+    "original_folders_deleted": false,
+    "human_approval_inferred": false,
+    "fixture_counts": {
+      "repair_requests": 0,
+      "repair_records": 0,
+      "schema_version": "dataset_summary_v1",
+      "sources": 3,
+      "shorts": 5,
+      "training_examples": 3,
+      "aligned_examples": 3,
+      "reverse_edit_aligned_examples": 3,
+      "human_labels": 0,
+      "preference_pairs": 0,
+      "human_edit_logs": 0,
+      "performance_records": 2,
+      "visual_dna_examples": 3,
+      "visual_graphics_examples": 0,
+      "audio_dna_examples": 0,
+      "audio_music_sfx_examples": 0,
+      "verified_removed_examples": 3,
+      "origins": {
+        "human": 3,
+        "submagic": 1,
+        "unknown": 1
+      },
+      "unresolved_fields": [
+        "independent short-to-source reverse alignment for generated render",
+        "verified gap labels from Reverse Edit",
+        "human verdict on current repaired recut",
+        "caption accuracy by listening",
+        "music/SFX classification",
+        "posted performance"
+      ]
+    }
+  },
+  "ui": {
+    "list_route": "#video-intelligence/analyze",
+    "detail_route": "#video-intelligence/collections/{collection_id}",
+    "source_route_preserved": "#video-intelligence/source/{identity}/analyze",
+    "parent_poll_ms": 2500,
+    "terminal_polling": false,
+    "source_reference_relationships": true,
+    "filters_before_pagination": true,
+    "explicit_deep_analysis": true
+  },
+  "technology_decisions": {
+    "PySceneDetect": "ALREADY HAVE",
+    "OpenCV": "ALREADY HAVE",
+    "RapidOCR": "ALREADY HAVE",
+    "PANNs": "ALREADY HAVE",
+    "librosa": "ALREADY HAVE",
+    "Demucs": "ALREADY HAVE",
+    "TransNetV2": "PROTOTYPE",
+    "AutoShot": "NOT NEEDED",
+    "PaddleOCR/docTR": "NOT NEEDED",
+    "Beat This": "NOT NEEDED",
+    "CLIP/SigLIP": "PROTOTYPE"
+  },
+  "cached_acceptance": "artifacts/automated_analyzer_v1/acceptance.json",
+  "fresh_match_results": [
+    {
+      "title": "Boxerv1 / manual_short_01 / reference",
+      "verdict": "PROBABLE_SOURCE",
+      "coverage": 0.989554062309102,
+      "source_id": "source_2f395e49f61ab7",
+      "runtime_ms": 15958.14
+    },
+    {
+      "title": "LACY USED TO TROLL CLIX\ud83d\udc80 #DoubleCoverage",
+      "verdict": "PROBABLE_SOURCE",
+      "coverage": 0.9475690361299217,
+      "source_id": "source_a1847e535c967a",
+      "runtime_ms": 10566.42
+    },
+    {
+      "title": "Lacyv1 / manual_short_03 / reference",
+      "verdict": "PROBABLE_SOURCE",
+      "coverage": 0.8384676044872936,
+      "source_id": "source_a1847e535c967a",
+      "runtime_ms": 8220.94
+    },
+    {
+      "title": "Antonv1 / manual_short_02 / reference",
+      "verdict": "PROBABLE_SOURCE",
+      "coverage": 0.7989821882951654,
+      "source_id": "source_e52e297c4e1914",
+      "runtime_ms": 11418.81
+    },
+    {
+      "title": "Antonv1 / 7 / reference",
+      "verdict": "EXACT_SOURCE",
+      "coverage": 0.997695401674095,
+      "source_id": "source_e52e297c4e1914",
+      "runtime_ms": 13898.79
+    }
+  ],
+  "known_limitations": [
+    "Sparse visual candidates, not perfect semantic reconstruction",
+    "Exact thresholds not calibrated",
+    "No remote backup validation",
+    "Collection locking does not schedule unrelated Create workloads",
+    "No mass external download or fresh deep model run in validation",
+    "OpenCV AV1 decoding is limited on this VM; unavailable sampled visual evidence abstains",
+    "Instagram RATE_LIMITED; profile extractor upstream broken",
+    "TikTok identity unconfigured",
+    "YouTube individual media AUTH_REQUIRED on tested URL",
+    "Remote backup of new collection dependencies unverified"
+  ],
+  "validation": {
+    "backend_tests_passed": 126,
+    "frontend_route_tests_passed": 9,
+    "browser_tests_passed": 2,
+    "production_build": "PASS",
+    "full_suite_run": false,
+    "model_calls_in_cached_validation": 0,
+    "mass_external_downloads": 0,
+    "real_dataset_hashes_verified": 9
+  },
+  "previous_cached_doublecoverage_dry_run": {
+    "schema_version": "analysis_collection_dry_run_v1",
+    "collection_id": "analysis_collection_45ff381d1545481c",
+    "social_items_discovered": 22,
+    "youtube_sources_discovered": 0,
+    "already_cached": 22,
+    "need_download": 0,
+    "known_media_duration_s": 0,
+    "unknown_duration_count": 22,
+    "estimated_download_bytes": null,
+    "estimate_warning": "No byte estimate without platform size metadata; no media downloaded",
+    "analysis_work": {
+      "fast_items": 22,
+      "matching_references": 22,
+      "deep_policy": [
+        "EXACT_SOURCE",
+        "AMBIGUOUS",
+        "human_requested",
+        "training_selected"
+      ]
+    },
+    "discovery": [
+      {
+        "input": {
+          "kind": "hashtag",
+          "role": "reference",
+          "value": "#doublecoverage"
+        },
+        "status": "UNSUPPORTED",
+        "message": "Hashtag/search discovery is not supported by the installed adapters. Provide public post/profile URLs.",
+        "created_at": "2026-10-14T13:55:32.968241+00:00"
+      },
+      {
+        "input": {
+          "kind": "creator",
+          "role": "reference",
+          "value": "https://www.youtube.com/channel/UC93P8P7FgETAOqCiTCI1f_Q"
+        },
+        "status": "AVAILABLE",
+        "discovered": 22,
+        "created_at": "2026-10-14T13:55:32.970339+00:00"
+      }
+    ],
+    "discovery_truncated": 0,
+    "social_catalog_display_name": "DoubleCoverageCity",
+    "social_youtube_channel_url": "https://www.youtube.com/channel/UC93P8P7FgETAOqCiTCI1f_Q",
+    "full_source_channel_status": "CONFIGURATION_REQUIRED",
+    "full_source_channel_env": "DOUBLE_COVERAGE_SOURCE_CHANNEL_URL",
+    "warning": "The cached DoubleCoverageCity Shorts account is not asserted to be the full-source podcast channel.",
+    "external_metadata_fetches": 0,
+    "mass_downloads": 0
+  },
+  "doublecoverage_dry_run": {
+    "schema_version": "analysis_collection_dry_run_v1",
+    "collection_id": "analysis_collection_928f7302bcae4be9",
+    "platforms": {
+      "instagram": {
+        "status": "RATE_LIMITED",
+        "discovered": null,
+        "references": null,
+        "sources": null,
+        "metadata_accessible": 0,
+        "auth_required_inputs": 0,
+        "rate_limited_inputs": 1,
+        "discovery_complete": false,
+        "posts": null,
+        "reels": null
+      },
+      "tiktok": {
+        "status": "NOT_CONFIGURED",
+        "discovered": null,
+        "references": null,
+        "sources": null,
+        "metadata_accessible": 0,
+        "auth_required_inputs": 0,
+        "rate_limited_inputs": 0,
+        "discovery_complete": false,
+        "posts": null,
+        "reels": null
+      },
+      "youtube": {
+        "status": "SUPPORTED",
+        "discovered": 211,
+        "references": 179,
+        "sources": 32,
+        "metadata_accessible": 211,
+        "auth_required_inputs": 0,
+        "rate_limited_inputs": 0,
+        "discovery_complete": true,
+        "posts": null,
+        "reels": null
+      }
+    },
+    "social_items_discovered": 179,
+    "youtube_shorts_discovered": 179,
+    "youtube_sources_discovered": 32,
+    "youtube_long_form_discovered": 32,
+    "youtube_unknown_type": 0,
+    "already_cached": 22,
+    "already_transcribed": 22,
+    "already_analyzed": 22,
+    "already_deep_analyzed": 22,
+    "need_download": 189,
+    "known_media_duration_s": 86048.062,
+    "estimated_source_hours": 23.768,
+    "unknown_duration_count": 157,
+    "unknown_source_duration_count": 0,
+    "estimated_download_bytes": null,
+    "estimate_warning": "Counts cover discovered items only; blocked accounts remain unknown. No media downloaded.",
+    "analysis_work": {
+      "need_asr": 189,
+      "fast_items": 211,
+      "matching_references": 179,
+      "reverse_engineering_references": 179,
+      "deep_policy": [
+        "EXACT_SOURCE",
+        "AMBIGUOUS",
+        "human_requested",
+        "training_selected"
+      ]
+    },
+    "discovery": [
+      {
+        "input": {
+          "kind": "creator",
+          "role": "reference",
+          "value": "https://www.instagram.com/doublecoverage/reels/"
+        },
+        "status": "RATE_LIMITED",
+        "message": "Public discovery unavailable: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+        "created_at": "2026-10-14T15:04:09.442876+00:00"
+      },
+      {
+        "input": {
+          "kind": "creator",
+          "role": "reference",
+          "value": "https://www.youtube.com/channel/UCf1q6dhccWr6eQEcFFnJSbA"
+        },
+        "status": "SUPPORTED",
+        "discovered": 157,
+        "created_at": "2026-10-14T15:04:13.157841+00:00"
+      },
+      {
+        "input": {
+          "kind": "creator",
+          "role": "reference",
+          "value": "https://www.youtube.com/channel/UC93P8P7FgETAOqCiTCI1f_Q"
+        },
+        "status": "SUPPORTED",
+        "discovered": 22,
+        "created_at": "2026-10-14T15:04:14.666668+00:00"
+      },
+      {
+        "input": {
+          "kind": "youtube_channel",
+          "role": "source",
+          "value": "https://www.youtube.com/@DOUBL3COVERAGEPODCAST"
+        },
+        "status": "SUPPORTED",
+        "discovered": 32,
+        "created_at": "2026-10-14T15:04:16.378383+00:00"
+      }
+    ],
+    "discovery_complete": false,
+    "discovery_truncated": 0
+  },
+  "verified_inputs": {
+    "schema_version": "verified_collection_inputs_v1",
+    "verified_at": "2026-10-14",
+    "instagram": {
+      "url": "https://www.instagram.com/doublecoverage/reels/",
+      "verification": "explicit_user_confirmation",
+      "public_access": "RATE_LIMITED",
+      "previous_publisher_handle": "doubl3coverage",
+      "identity_merge": false
+    },
+    "youtube_source": {
+      "url": "https://www.youtube.com/@DOUBL3COVERAGEPODCAST",
+      "channel_id": "UCf1q6dhccWr6eQEcFFnJSbA",
+      "verification": "user_confirmation_and_live_channel_metadata",
+      "name": "DOUBLE COVERAGE PODCAST"
+    },
+    "youtube_shorts": {
+      "channel_id": "UCf1q6dhccWr6eQEcFFnJSbA",
+      "verification": "live_official_channel_Shorts_catalog"
+    },
+    "youtube_cached_reference_catalog": {
+      "channel_id": "UC93P8P7FgETAOqCiTCI1f_Q",
+      "handle": "DoubleCoverageCity",
+      "verification": "existing_catalog_and_live_metadata",
+      "relationship_to_official_creator": "not_merged"
+    },
+    "tiktok": {
+      "url": null,
+      "status": "NOT_CONFIGURED",
+      "reason": "No verified profile provided"
+    },
+    "publisher_evidence": "https://feeds.megaphone.fm/YMH1796246858",
+    "artifacts": [
+      "official_youtube_videos.json",
+      "official_youtube_shorts.json",
+      "publisher_feed.xml",
+      "discovered_items.json",
+      "dry_run.json"
+    ]
+  },
+  "portability_readiness": {
+    "metadata_exported": true,
+    "remote_backup_verified": false,
+    "dataset_record_files": 7,
+    "content_objects": 211,
+    "cached_job_dependencies": 22,
+    "missing_cached_media": 0,
+    "source_identity_available": true,
+    "status": "LOCAL_EXPORT_READY_REMOTE_BACKUP_REQUIRED"
+  },
+  "real_collection_validation": {
+    "backend_tests": 62,
+    "frontend_route_tests": 4,
+    "browser_tests": 3,
+    "production_build": "PASS",
+    "state": "DRAFT",
+    "model_calls": 0,
+    "downloads": 0,
+    "remote_backup_verified": false,
+    "fixture_local_restore_verified": true
+  }
+}

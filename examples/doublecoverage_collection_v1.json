@@ -1,0 +1,11 @@
+{
+  "schema_version": "analysis_collection_v1",
+  "name": "Double Coverage",
+  "inputs": [
+    {"kind":"creator","role":"reference","value":"https://www.instagram.com/doublecoverage/reels/"},
+    {"kind":"creator","role":"reference","value":"https://www.youtube.com/channel/UCf1q6dhccWr6eQEcFFnJSbA"},
+    {"kind":"creator","role":"reference","value":"https://www.youtube.com/channel/UC93P8P7FgETAOqCiTCI1f_Q"},
+    {"kind":"youtube_channel","role":"source","value":"https://www.youtube.com/@DOUBL3COVERAGEPODCAST"}
+  ],
+  "policy": {"analysis_profile":"automated_analyzer_v1","download_policy":"public_only","max_items":null}
+}

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+import {chromium} from '/tmp/ideogen-ui-test/node_modules/playwright/index.mjs';
+const origin=process.env.IDEOGEN_UI_TEST_URL||'http://127.0.0.1:8000',root='/api/video-intelligence/learning/calibration',out=new URL('../../artifacts/human_review_ux_v2/',import.meta.url).pathname;
+const summary=await(await fetch(origin+root+'/teaching')).json();assert.equal(summary.queue.length,12);
+const reference=summary.queue.find(r=>r.population==='DoubleCoverage');const original=await(await fetch(origin+root+'/references/'+reference.reference_id)).json();const frozen=JSON.stringify(original.observations);
+const browser=await chromium.launch({headless:true});const errors=[],requests=[],posts=[];
+const real=await browser.newPage({viewport:{width:1440,height:1100}});real.on('pageerror',e=>errors.push(e.message));
+await real.route('**/api/**',r=>{requests.push({url:r.request().url(),method:r.request().method()});if(!['GET','HEAD'].includes(r.request().method())){posts.push(r.request().url());return r.abort()}return r.continue()});
+await real.goto(origin+'/#video-intelligence/review?mode=observations');await real.getByRole('heading',{name:'Speaker fills the frame',exact:true}).waitFor({timeout:60000});
+await real.waitForFunction(()=>document.querySelector('.teach-screen video')?.readyState>=2);await real.screenshot({path:out+'review_start.png'});
+await real.getByLabel('What should we call you?').fill('UX fixture reviewer');await real.getByRole('button',{name:'Start reviewing',exact:true}).click();
+assert.equal(await real.locator('.teach-question .teach-category').innerText(),'Frame');
+assert.equal(await real.locator('.teach-correction').count(),0);await real.getByRole('button',{name:'Yes',exact:true}).focus();await real.keyboard.press('Tab');await real.keyboard.press('Shift+Tab');const focus=await real.getByRole('button',{name:'Yes',exact:true}).evaluate(e=>({style:getComputedStyle(e).outlineStyle,width:parseFloat(getComputedStyle(e).outlineWidth),height:e.getBoundingClientRect().height}));assert.notEqual(focus.style,'none');assert.ok(focus.width>=2&&focus.height>=44);
+await real.locator('.teach-play').click();await real.waitForFunction(()=>!document.querySelector('.teach-screen video').paused);await real.locator('.teach-play').click();
+for(const width of [1920,1440,1024,390]){await real.setViewportSize({width,height:width===390?844:1100});if(width===390)await real.locator('.teach-screen').scrollIntoViewIfNeeded();await real.screenshot({path:out+(width===1440?'layout_review.png':width===390?'mobile.png':`layout_${width}.png`)});if(width===390){await real.locator('.teach-question').scrollIntoViewIfNeeded();await real.screenshot({path:out+'mobile_decisions.png'});await real.getByText('All detections',{exact:true}).click();const menu=await real.locator('.teach-all').boundingBox();assert.ok(menu.x>=0&&menu.x+menu.width<=390);await real.getByText('All detections',{exact:true}).click();}assert.equal(await real.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
+await real.setViewportSize({width:1440,height:1100});await real.getByRole('button',{name:/^Captions/}).click();await real.locator('.teach-question').scrollIntoViewIfNeeded();await real.screenshot({path:out+'caption_review.png'});
+const selectedTime=await real.locator('.teach-time').innerText();await real.locator('.teach-play').click();const seek=await real.locator('video').evaluate(v=>v.currentTime);await real.locator('.teach-play').click();assert.ok(seek>=0);
+await real.getByRole('button',{name:'Almost',exact:true}).click();await real.getByRole('heading',{name:'What should it be?',exact:true}).waitFor();await real.screenshot({path:out+'correction.png'});assert.equal(posts.filter(url=>url.endsWith('/reviews')).length,0);
+await real.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await real.locator('.teach-correction').count(),0);
+await real.reload();await real.getByRole('button',{name:'Yes',exact:true}).waitFor({timeout:60000});assert.ok((await real.locator('.teach-identity').innerText()).includes('UX fixture reviewer'));
+await real.getByRole('link',{name:'Short approvals',exact:true}).click();await real.getByLabel('Status',{exact:true}).waitFor();await real.goBack();await real.getByRole('button',{name:'Yes',exact:true}).waitFor({timeout:60000});
+await real.close();
+// Isolated browser state; every write is intercepted. No fixture label reaches the API.
+const context=await browser.newContext({viewport:{width:1440,height:1100}});const fixture=await context.newPage();fixture.on('pageerror',e=>errors.push(e.message));
+const choices=[original.observations.find(r=>r.modality==='Layout'),original.observations.find(r=>r.modality==='Caption/Text'&&r.prediction.role==='CAPTIONS'),original.observations.find(r=>r.modality==='Motion'),original.observations.find(r=>r.modality==='Caption/Text'&&r.prediction.role!=='CAPTIONS')].filter(Boolean).map(r=>({...structuredClone(r),review:null}));assert.equal(choices.length,4);
+let detail={...original,observations:choices};const fixturePosts=[];
+await fixture.route('**/api/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;
+ if(path===root+'/teaching')return route.fulfill({json:{queue:[{...reference,total:4,reviewed:0,confirmed:0}]}});
+ if(path===root+'/references/'+reference.reference_id)return route.fulfill({json:detail});
+ if(req.method()==='POST'&&path===root+'/references/'+reference.reference_id+'/reviews'){const body=req.postDataJSON();fixturePosts.push(body);const review={...body,review_id:'fixture_'+fixturePosts.length,reviewed_at:'2026-10-16T20:00:00+00:00'};detail={...detail,observations:detail.observations.map(r=>r.observation_id===body.observation_id?{...r,review}:r)};return route.fulfill({status:201,json:review});}
+ if(!['GET','HEAD'].includes(req.method()))return route.abort();return route.continue();});
+await fixture.goto(origin+'/#video-intelligence/review?mode=observations');await fixture.getByLabel('What should we call you?').fill('Fixture only');await fixture.getByRole('button',{name:'Start reviewing',exact:true}).click();
+await fixture.getByRole('button',{name:'Yes',exact:true}).click();await fixture.getByText('✓ Saved',{exact:true}).waitFor();assert.equal(fixturePosts[0].human_verdict,'CORRECT');assert.equal(await fixture.locator('.teach-question .teach-category').innerText(),'Captions');
+await fixture.getByRole('button',{name:'Almost',exact:true}).click();assert.equal(fixturePosts.length,1);await fixture.getByRole('button',{name:'Save & continue',exact:true}).click();await fixture.getByText('✓ Saved',{exact:true}).waitFor();
+await fixture.getByRole('button',{name:'No',exact:true}).click();assert.equal(fixturePosts.length,2);await fixture.getByRole('button',{name:'Save & continue',exact:true}).click();await fixture.getByText('✓ Saved',{exact:true}).waitFor();
+await fixture.getByRole('button',{name:'Can’t tell',exact:true}).click();await fixture.getByRole('heading',{name:'Reference reviewed',exact:true}).waitFor();await fixture.locator('video').evaluate(v=>{v.currentTime=.5});await fixture.waitForFunction(()=>document.querySelector('video').readyState>=2);await fixture.screenshot({path:out+'reference_complete.png'});
+assert.deepEqual(fixturePosts.map(p=>p.human_verdict),['CORRECT','PARTIAL','INCORRECT','UNVERIFIABLE']);assert.equal(await fixture.locator('video').count(),1);
+assert.ok((await fixture.locator('.teach-complete').innerText()).includes('does not validate the whole style'));
+assert.equal(JSON.stringify(original.observations),frozen);assert.equal(errors.length,0);
+await context.close();await browser.close();
+fs.writeFileSync(out+'browser_validation.json',JSON.stringify({real_references:summary.queue.length,real_review_posts:posts.filter(url=>url.endsWith('/reviews')).length,blocked_other_posts:posts.filter(url=>!url.endsWith('/reviews')),fixture_verdicts:fixturePosts.map(p=>p.human_verdict),viewports:[1920,1440,1024,390],overflow:false,real_seek_seconds:seek,selected_time:selectedTime,focus_visible:true,decision_targets_at_least_44px:true,reviewer_remembered:true,auto_advance:true,correction_gated:true,reload_and_back:true,errors,requests},null,2));

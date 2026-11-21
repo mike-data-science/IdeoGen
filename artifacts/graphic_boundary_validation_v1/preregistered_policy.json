@@ -1,0 +1,101 @@
+{
+  "schema_version": "graphic_boundary_policy_v1",
+  "registered_at": "2026-10-20T06:30:05.460516+00:00",
+  "immutable_after_registration": true,
+  "inputs": {
+    "identities": "Exact seven frozen recurring identities, no rediscovery",
+    "source_samples": "Reuse pinned discovery frames and supporting frame IDs; no new decoding or retrieval",
+    "minimum_frames": 3,
+    "minimum_separation_ms": 30000,
+    "minimum_span_ms": 120000,
+    "minimum_context_groups": 2
+  },
+  "screen_lock": {
+    "position_std_max": 0.0075,
+    "scale_cv_max": 0.04,
+    "rotation_std_degrees_max": 2
+  },
+  "pixel_support": {
+    "max_rgb_range": 18,
+    "max_gray_std": 5,
+    "canny_low": 50,
+    "canny_high": 100,
+    "edge_persistence": 0.85,
+    "edge_neighborhood_px": 1,
+    "minimum_component_pixels": 4,
+    "minimum_mask_pixels": 24,
+    "minimum_mask_bbox_ratio": 0.005,
+    "ring_margin_normalized": 0.08,
+    "ring_mean_change_min": 0.08,
+    "ring_edge_disagreement_min": 0.35,
+    "minimum_changed_rings": 2,
+    "ring_to_core_change_ratio_min": 3
+  },
+  "ring_geometry": {
+    "minimum_inliers": 12,
+    "minimum_fraction": 0.6,
+    "residual_px": 4,
+    "minimum_axis_span_normalized": 0.05,
+    "disagreement_center_distance_min": 0.02,
+    "agreement_center_distance_max": 0.01,
+    "minimum_disagreements_for_graphic": 1,
+    "minimum_models_for_scene": 2,
+    "scene_agreement_fraction_min": 0.75
+  },
+  "semantics": {
+    "CONFIRMED_GRAPHIC_OVERLAY": "Independent support + screen lock + stable edge-supported pixel core + changing surrounding ring + measured scene/candidate geometry disagreement OR cross-original-asset support. State applies to refined support only, not original bbox.",
+    "CONFIRMED_SCENE_CONTENT": "Independent support + measurable screen displacement or scale change + >=2 surrounding-scene models following the patch (>=75% agreement).",
+    "UNKNOWN": "Anything else. Recurrence, compactness, corner position, text or static appearance never sufficient alone.",
+    "graphic_layer_witness": "At least one valid ring model disagrees with screen-locked patch, OR >=2 distinct original source hashes; photometric ring-change requirements always apply.",
+    "scene_position_std_min": 0.015,
+    "scene_scale_cv_min": 0.06
+  },
+  "mask": {
+    "support": "Stable RGB pixels intersect persistent edges expanded only one pixel AND stable support AND original recurrence bbox. Remove tiny components; never fill uncertain background.",
+    "projection": "Independent template localization; nearest-neighbor warp; intersect localized original bbox. UNKNOWN and scene states unmasked.",
+    "no_descriptor_halo": true,
+    "caveat": "Detector validity mask excludes centers; descriptor patches may still overlap remaining graphic pixels."
+  },
+  "features": {
+    "nfeatures": 900,
+    "edgeThreshold": 12,
+    "fastThreshold": 8,
+    "max_dimension": 512,
+    "ratio": 0.77,
+    "hamming_max": 72,
+    "image_modification": "None. Exclusion through ORB detection validity mask; no new black edges.",
+    "resize_mask": "Nearest neighbor, then intersect original content validity mask"
+  },
+  "verification": "Unchanged existing local_verify.verify + match_features. New features require fresh matching and source-to-query RANSAC; no baseline transform reuse.",
+  "policies": {
+    "baseline_crop_strict": "Saved original900-feature inputs and strict outputs",
+    "old_post_match_exclusion": "Exact sealed confirmed-plus-likely masked refit v1, including its broad-mask limitations; do not reinterpret old masks",
+    "pre_extraction_confirmed_mask": "Only semantically confirmed refined pixels excluded before detection; same900 budget, candidate set, crops and strict gate"
+  },
+  "pair_independence": {
+    "source_window_exclusion_ms": 30000,
+    "minimum_surviving_supports": 3,
+    "anchor_must_survive": true,
+    "query_media_excluded": true
+  },
+  "controls": {
+    "roles": [
+      "face",
+      "microphone",
+      "garment",
+      "chair",
+      "background",
+      "Anton face/microphone"
+    ],
+    "usage": "Explicit inspection/control rectangles on recorded source images; never enter eligible mask catalog or classifier logic as labels. Plant is already one of seven identities."
+  },
+  "sealing": "Seal semantic decisions and masks before feature ablation. Seal predictions before human evaluation. No policy changes after either seal.",
+  "interpretation": "Operational deterministic layer evidence, not independent semantic ground truth. A static physical object may remain observationally indistinguishable; abstain.",
+  "decision_gate": {
+    "no_added_false_source_claims": true,
+    "real_scene_controls_must_not_be_masked": true,
+    "no_production_promotion": true,
+    "no_learned_model_until_graphics_controlled": true,
+    "fresh_holdout": false
+  }
+}

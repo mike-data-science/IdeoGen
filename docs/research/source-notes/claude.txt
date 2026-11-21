@@ -1,0 +1,266 @@
+# IDEOGEN research report: reverse editing, motion/B-roll, learning, speed
+
+**Scope.** I ran about a dozen targeted searches. Primary sources were retrieved for the papers, the shot-detection repos and the two open-source clippers. I did not retrieve primary sources for Submagic, Descript, Captions, Wisecut, Klap, Munch or Riverside, so those appear only in the competitor section, labeled as unverified.
+
+**Evidence labels**
+- **FACT [V]**: seen in a source this session.
+- **FACT [P]**: from my background knowledge, not re-verified. Check license and version before adopting.
+- **INFERENCE**: reasoned from facts.
+- **HYPOTHESIS**: plausible but untested.
+
+**Main finding.** "Reverse video engineering" is not an established research area. The search results for editing-style transfer were dominated by diffusion-based pixel editors such as EditVerse, AVE, Kiwi-Edit and StyleVideo. EditVerse, for example, is a unified framework for instruction-based image and video editing, trained on 232K video editing samples. Those systems edit pixels, not edit decisions, so **IGNORE** them for IDEOGEN.
+
+What exists is a set of adjacent pieces: editing-perception benchmarks, cut-plausibility learning, LLM editor/critic agents, and low-level CV tools. IDEOGEN's source→edit alignment is rarer than anything I found in the literature, and I'd treat it as the core asset.
+
+---
+
+## 1. Architecture recommendation
+
+**Decision granularity: semantic units, not frames.** Your A…G example is already the right abstraction. Everything below operates on units plus a small set of per-unit overlays (zoom, B-roll, text).
+
+```
+T0  Cheap whole-source evidence (target: minutes, no VLM)
+    ASR+word times, diarization, VAD/silence, shot boundaries (low-res),
+    per-unit text embeddings, audio energy/laughter/applause
+        ↓
+T1  Candidate generation + pruning
+    LLM over overlapping transcript chunks → span proposals
+    embedding/novelty/redundancy features → small ranker → top-K (K≈15–30)
+        ↓
+T2  Expensive analysis ONLY on top-K spans
+    frame sampling + VLM, face/layout tracking, B-roll retrieval,
+    motion/zoom planning, caption planning
+        ↓
+T3  Plan → Critique → Execute
+    multi-span planner emits EditTimeline variants (2–3)
+    critic (rules + LLM) scores continuity / hook / minimality
+    best variant renders; others kept for A/B + preference data
+        ↓
+BG  Background enrichment (full-source visual analysis, per-creator style cards)
+```
+
+**Learned "editorial policy" layer.** This sits beside the pipeline, not inside the LLM prompt. It holds:
+- a case-based retriever over past (source, pro-edit) pairs,
+- a unit-level ranker, trained on KEEP/REMOVE/MOVE,
+- an overlay-policy table: when zooms, B-roll and text occur relative to unit roles.
+
+This lets you swap rules → RAG → ranker → LoRA as data grows without changing the pipeline.
+
+**Why this shape.**
+- **FACT [V]:** The open-source clipper pattern is the same cascade in miniature. It splits videos over 30 minutes into overlapping 20-minute chunks, has an LLM score candidates 0–100, then takes the top N.
+- **FACT [V]:** WowClip generates full-source subtitles first, selects ranges from transcript timing and text, and compiles everything into an edl.json. This is the same EDL-as-state idea as your EditTimeline.
+- **INFERENCE:** Keeping the edit as a small versioned document and rendering separately makes critique loops cheap, because you never re-render to evaluate a plan.
+
+---
+
+## 2. Technology matrix
+
+[V] = verified this session, [P] = prior knowledge. License column is **not verified** unless noted.
+
+| Need | Pick | Alternative | T4/CPU | Verdict |
+|---|---|---|---|---|
+| ASR + word times | faster-whisper (turbo / distil-large-v3) [V] | WhisperX for forced alignment [P] | T4 fine | **ADOPT** |
+| Shot/cut/dissolve | TransNetV2 [V] | AutoShot [V], PySceneDetect (CPU, content/adaptive detectors) [P] | TransNetV2 GPU or CPU at low res | **ADOPT** TransNetV2 + PySceneDetect as CPU fallback |
+| Camera/crop/zoom estimation | OpenCV feature match + RANSAC similarity/homography, source↔final [P] | RAFT / SEA-RAFT optical flow [P] | CPU for feature match; flow on GPU | **PROTOTYPE** (see §6) |
+| Tracking | ByteTrack-style IoU for text boxes; CoTracker / SAM2 only if needed [P] | | Light for IoU; heavy for SAM2 | **PROTOTYPE** IoU, **STUDY** SAM2 |
+| OCR / text tracking | PaddleOCR or docTR [P] | EasyOCR [P] | CPU feasible at 2–4 fps | **ADOPT** |
+| Beat / music | Beat This, librosa, madmom [P] (madmom model licenses may be non-commercial: check) | | CPU | **PROTOTYPE** |
+| Source separation | Demucs [P] | | Slow on CPU, OK on T4 | **STUDY** (only if music/speech split is needed) |
+| Audio events | PANNs / AST-type taggers [P] | | CPU/T4 | **PROTOTYPE** |
+| Visual embeddings | CLIP/SigLIP, DINOv2 [P] | | T4 fine | **ADOPT** for B-roll retrieval + frame matching |
+| Edit-aware VLM | Oscars (VEU-Bench) [V] | Generic VLM + geometric CV | 7B-class, heavy | **STUDY** |
+| Camera-motion semantics | CameraBench taxonomy [V] | | n/a | **STUDY** (taxonomy only) |
+
+**Caveats**
+- **FACT [V]:** TransNet works on small resized frames. That is why it runs fast, and it is also why it will miss subtle in-frame effects.
+- **FACT [V]:** On ClipShots, AutoShot scores F1 78.7 vs TransNetV2 77.9. That is under one point.
+- **FACT [V]:** AutoShot's authors report beating TransNetV2 by 4.2% on their own SHOT dataset of 853 short videos with 11,606 annotated shots.
+- **INFERENCE:** SHOT is short-form data, which is closer to your domain, so AutoShot is worth benchmarking. I did not verify its license. Run both on 20 of your own reference shorts before choosing.
+
+---
+
+## 3. Papers matrix
+
+| Paper | What it actually gives you | Source footage needed? | Code/models | Verdict |
+|---|---|---|---|---|
+| **VEU-Bench / Oscars** (CVPR 2025) | Taxonomy + benchmark for editing perception: shot size, cut types, transitions | No (final video) | See note | **STUDY** the taxonomy, **PROTOTYPE** as a labeler only if the release is real |
+| **CameraBench** (NeurIPS 2025) | Camera-motion primitive taxonomy, ~3K expert-annotated videos | No | Dataset/benchmark | **STUDY** |
+| **Learning to Cut by Watching Movies** (ICCV 2021) | Contrastive "real vs artificial cut" ranking from edited videos only | No raw footage | Code listed as available [V, third-party] | **PROTOTYPE** the idea for micro-cut boundaries |
+| **EditDuet** (2025) | Editor + Critic LLM agents on a text-grounded timeline | A-roll + B-roll collection | Not verified | **STUDY** |
+| **Prompt-Driven Agentic Video Editing** | Agentic planner for long-form story media, user-tested vs Descript/OpusClip | Yes | Not verified | **STUDY** |
+| TransNetV2 / AutoShot | Shot boundaries | n/a | Yes | **ADOPT** / **PROTOTYPE** |
+| Diffusion editors (EditVerse, AVE, Kiwi-Edit, StyleVideo…) | Pixel-level editing | n/a | Mixed | **IGNORE** |
+
+**Facts behind the table**
+- **VEU-Bench scope:** It covers 19 tasks across 10 editing dimensions and 3 levels (recognition, reasoning, judging).
+- **VEU-Bench model quality:** Several of the 11 Vid-LLMs tested performed worse than random on editing understanding tasks. Oscars beats open-source baselines by over 28.3% accuracy and is comparable to GPT-4o. The VEU-Bench abstract says code and data "will be made available", so check whether that actually happened before planning around it.
+- **CameraBench's useful finding:** SfM methods struggle with semantic motion primitives such as "follow", while VLMs struggle with geometric trajectories. So use geometry (keypoint transforms) for zoom and punch-in, and semantics only for labels.
+- **Learning to Cut:** It trains on over 10K videos with ~255K cuts, learns to tell real cuts from artificial ones contrastively, and a human study showed it cuts better than random and baselines. One abstract version says ~260K cuts, so there is a minor discrepancy between versions.
+- **EditDuet:** It frames B-roll assembly under a fixed A-roll as sequential decision-making, with a Critic that reads a timeline of clips with durations, descriptions, shot types and motion labels. Its Critic uses Llama3.1-8B with structured generation. This is directly relevant to your critic design, but it works on a retrieval collection, not on source-aligned pro edits.
+- **Agentic editing user study:** With 15 participants, the agentic pipeline outperformed OpusClip on short-form tasks (p = .024) and matched Descript. That is a small study, so treat the result as suggestive.
+
+**Gap, INFERENCE:** I found no paper that extracts a full editing grammar (hook/proof/payoff roles, overlay cadence) from source+final pairs. I searched about a dozen times, so absence of evidence is weak, but treat this as likely novel ground. Don't expect to adopt a ready-made solution.
+
+---
+
+## 4. Open-source repo matrix
+
+| Repo | What it does | Source needed | Verdict |
+|---|---|---|---|
+| **SamurAIGPT/AI-Youtube-Shorts-Generator** [V] | Chunked LLM highlight ranking with score + hook + reason, auto-crop | Yes | **STUDY** (prompt/rubric design only) |
+| **partyfly/wowclip** [V] | Local agent skill: subtitles → highlights → face-centered reframing → EDL → FFmpeg | Yes | **STUDY** (EDL schema and workflow) |
+| **TransNetV2** (soCzech) [V] | Shot transitions; F1 77.9 ClipShots, 96.2 BBC, 93.9 RAI | n/a | **ADOPT** |
+| **AutoShot** (wentaozhu) [V] | Shot boundaries trained on short-video data | n/a | **PROTOTYPE** |
+| faster-whisper (SYSTRAN) [V] | CTranslate2 Whisper | n/a | **ADOPT** |
+| PySceneDetect, PaddleOCR, docTR, librosa, Beat This, Demucs [P] | CPU-friendly components | n/a | See matrix |
+
+**Reality check.**
+- **FACT [V]:** The popular OSS clippers use a transcript-driven LLM rubric. Their "virality" criteria (hooks, emotional peaks, quotable lines) are hand-written prompts, not learned.
+- **INFERENCE:** This is your baseline to beat, not a thing to adopt. A prompt rubric cannot encode your creators' editorial style.
+- **Licenses:** I did not retrieve license text for any of these. Verify each before use, and avoid AGPL detectors in a hosted product.
+
+---
+
+## 5. Competitor findings (public fact vs inference)
+
+**OpusClip**
+- **FACT [V]:** Its help page says the Virality Score ranges 0–99 and is based on Hook, Flow, Value and Trend, and that it also evaluates relevance to your prompt under ClipAnything. Review sites say 0–100, so there is a discrepancy.
+- **FACT [V], marketing claim:** OpusClip describes ClipAnything as multimodal clipping across visual, audio and sentiment cues. That is marketing language, not an architecture disclosure.
+- **FACT [V]:** A third-party comparison lists B-roll as limited on lower plans (3 clips/month on Starter). This is a secondary source.
+- **INFERENCE:** The four named score dimensions look like an LLM/VLM judge rubric. The "Trend" dimension implies some external signal, but nothing public shows how.
+- **HYPOTHESIS:** The score is weakly calibrated to real retention. One review says to take it with a grain of salt.
+
+**Vizard**
+- **INFERENCE (secondary source only):** A comparison site says Vizard selects clips from the transcript with scene and speaker detection, and has no true virality score. I did not verify this from Vizard itself.
+
+**Submagic, Descript, Captions, Wisecut, Klap, Munch, Riverside Magic Clips**
+- I did not retrieve primary sources for these.
+- From general knowledge only (unverified): Descript is transcript-first editing with an underlying text↔timeline mapping, Wisecut is silence/filler removal plus auto-music, and Riverside works from multitrack recordings.
+- **I'd rather not guess further.** I can run a dedicated pass on their engineering blogs, patents and job postings if you want.
+
+**Architecture patterns across the field**
+
+| Pattern | Evidence level |
+|---|---|
+| Transcript-chunked candidate generation + LLM scoring | FACT (OSS repos); INFERENCE for commercial tools |
+| Face-tracked reframing | FACT (WowClip, OpusClip marketing) |
+| Hook/flow/value rubric scoring | FACT for OpusClip's stated dimensions |
+| Multi-span semantic pruning with continuity guards | **Not publicly documented anywhere I found.** You already have this. |
+| Generate → critique → execute | FACT only in research (EditDuet) |
+
+---
+
+## 6. Motion + B-roll stack
+
+**Key move: use the source alignment as a measuring instrument.** For each final-video frame, ask what it matches in the source.
+
+**Final-video-only vs source+final**
+
+| Recoverable from… | Final only | Source + final |
+|---|---|---|
+| Cut times, transitions | Yes | Yes |
+| On-screen text, captions, layout | Yes | Yes |
+| B-roll boundaries | Unreliable (visual change only) | **Yes** (unmatched visual) |
+| Zoom/punch-in/crop geometry | Rough | **Yes** (transform vs source) |
+| Removed content, reordering, hook | No | **Yes** |
+| Added music/SFX | Partly | Better (see below) |
+
+**Detection recipes**
+
+1. **B-roll start/end (INFERENCE, high confidence).**
+   - Embed final and source frames at 2–5 fps with CLIP/DINOv2, then match against a source index.
+   - Audio matches the source but video does not → **B-roll over A-roll** (a J/L-cut pattern).
+   - Neither audio nor video matches → **external** (stock, generated, screen capture or other footage).
+   - Video matches a *different* source time → **source cutaway** (reuse of the source).
+   - Never claim "stock vs generated" from pixels. HYPOTHESIS: detectors for AI-generated video are unreliable, so keep a single class **external** and use your own library metadata if you have it.
+2. **B-roll topic.** Caption the span with a VLM on 1–3 keyframes. Then link it to the spoken words in that span (ASR alignment) and store a (word-span → visual concept) pair. That pair is the training data for your B-roll planner.
+3. **Zooms, punch-ins, crop changes (INFERENCE).**
+   - Estimate a similarity transform (scale + translation) from the matched source frame to the final frame, using ORB/SIFT + RANSAC on CPU.
+   - A scale ramp is a slow zoom, a scale step on a cut is a punch-in, and a translation step is a reframe.
+   - Expect failures where the final has blur-fill backgrounds, heavy color grades or overlays. Detect and mask the blur-fill region first.
+   - **FACT [V]:** CameraBench found geometric primitives are where VLMs are weak, which supports using geometry here instead of asking a VLM.
+4. **Split screen vs full B-roll.** Detect long straight edges or constant-gradient seams, then match each region to the source separately. Two matched regions means a layout change. One matched region plus one unmatched means a split-screen B-roll.
+5. **Text and graphics.**
+   - Run OCR at 2–4 fps on the final, then track boxes by IoU.
+   - Classify each box: captions (word-timed to ASR), headline (persistent, static), lower-third (corner, timed), emphasis words (color or size changes timed to a word).
+   - Animation type comes from box scale/opacity over the first 5–10 frames.
+6. **Transition classes.** TransNetV2 covers hard cuts and dissolves. For wipes, flashes and whip pans, train a small classifier on 8–16 frame difference-and-flow windows (HYPOTHESIS: a few hundred labeled examples suffice).
+7. **Music/SFX (HYPOTHESIS).** Align final audio to source audio per span, then flag audio events present in the final but not in the source span. Do **not** rely on literal waveform subtraction, since loudness normalization and ducking will defeat it. Beat-sync analysis comes after: beat-track the music stem, then take the histogram of cut-time minus nearest-beat offsets.
+8. **Visual change cadence (high value, cheap).** Build one timeline of "visual events" (cuts, zoom steps, text onsets, layout changes, B-roll in/out). Then compute inter-event intervals and events per 10 s. This is a feature for the critic and the ranker, and it is nearly free once the detectors exist.
+
+**Compute plan**
+- T4 or CPU, only on kept spans: shot detection, OCR at low fps, feature-match transforms at 5–10 fps, and CLIP embeddings are all in range.
+- Heavy 7B VLMs (Oscars and similar) only for labeling disputed segments, not for every frame.
+
+---
+
+## 7. Learning strategy by dataset size
+
+**Label design.** Per source unit, store: keep/remove/move flag, position in the final, role (hook, setup, proof, payoff), and attached overlays. Roles beyond keep/remove are weak labels (HYPOTHESIS: they are stable enough across creators to learn). Keep them separate from the hard labels.
+
+| N pairs | Recommended | Why / caveats |
+|---|---|---|
+| **10** | Rules + few-shot prompting; use the pairs as an **eval set**, not training | Too few to learn anything stable. Write grammar rules by hand (e.g., hook = strongest standalone claim, drop setup unless referenced). |
+| **100** | RAG over cases (retrieve similar source structures and show their edits) + gradient-boosted ranker on hand-crafted unit features | Each pair gives many unit labels, but they are correlated, so effective n is far below the unit count (INFERENCE). Split by source/creator, never by unit. |
+| **500** | Small cross-encoder reranker or LightGBM; first **DPO/preference** step using your Approved/Rejected records | Preferences on outputs are the cheapest strong signal you have. Watch selection bias in what gets approved. |
+| **5000** | LoRA SFT on a planner that emits JSON edit plans; DPO on top; consider a learned reward/critic | Only here does fine-tuning plausibly beat retrieval + ranker (HYPOTHESIS). |
+| **RL** | Not recommended at any of these sizes | Needs a reliable reward. Your critic is not one yet. |
+
+**Self-supervised helpers (INFERENCE).**
+- The Learning-to-Cut trick transfers: treat the pro's actual cut boundary as positive and neighboring boundaries from the same source as hard negatives.
+- This works on far less data than supervised unit labeling, and it's cheap to try on your micro-cut cleanup.
+
+**Evaluation metrics.** Unit-level F1 against the pro keep-set, boundary offset error in ms, Kendall τ for ordering, hook match rate, and human pairwise preference versus the current system.
+
+---
+
+## 8. Speed strategy
+
+**Benchmarks I could verify**
+- **FACT [V]:** On 13 minutes of audio, one faster-whisper benchmark thread reports large-v3 fp16 at ~52 s, distil-large-v3 at ~26 s, and large-v3-turbo at ~19 s. The snippet I saw does not state the GPU, so do not read these as T4 numbers.
+- **INFERENCE:** Scaling linearly, a 40-minute source on turbo would take roughly a minute on similar hardware. On a T4, assume 2–3× slower (HYPOTHESIS), so plan for 2–3 minutes for ASR.
+- **FACT [V]:** The TransNet authors claim well-above-real-time inference on a single mediocre GPU. I found no independent end-to-end number.
+- **No published benchmark** exists for a full clipping pipeline's latency. Treat all end-to-end numbers as targets you must measure.
+
+**Tactics**
+1. **Stream ASR by chunk** and start LLM candidate generation on chunk 1 while chunk 2 transcribes.
+2. **Overlapping chunk proposals**, as in the OSS clipper, with deduplication across chunk boundaries.
+3. **Prune before looking:** use embeddings, novelty/redundancy scores and the ranker to cut proposals to top-K *before* any visual analysis.
+4. **Batch LLM planning:** one call per candidate set with a cached transcript prefix, not one call per candidate.
+5. **Lazy motion/B-roll:** compute only for the winning variant.
+6. **Budget targets (HYPOTHESIS):** first ranked candidates in under ~3 minutes for a 40-minute source on T4-class hardware, and a rendered variant shortly after.
+
+---
+
+## 9. Major risks
+
+1. **Alignment noise becomes label noise.** Paraphrased re-records, TTS replacements and edited audio will create false REMOVE/MOVE labels. Add a confidence score and exclude low-confidence pairs from training.
+2. **Survivorship bias.** Pro shorts are the winners. Without rejected alternatives you learn what was *kept*, not why. Your Approved/Rejected records partly fix this.
+3. **VLM unreliability on editing perception.** Some Vid-LLMs score below random on editing understanding tasks, so never let a VLM be the sole source of a motion label.
+4. **Overfitting to a creator.** With 10–100 examples, "style" is mostly one editor's habits. Tag creator and genre, and evaluate across creators.
+5. **Metric gaming and unvalidated scores.** An LLM "virality" number is not retention. Validate any score against real watch-time data before trusting it.
+6. **Licensing.** Several CV/audio models carry non-commercial or copyleft terms, and I verified none of them here.
+7. **Legal exposure from training on third-party pro videos.** Get this reviewed separately before building a training corpus from content you don't own. I'm not a lawyer.
+8. **Latency tail.** Retries and long sources can blow your budget, so build timeouts and a degraded mode into T2/T3.
+9. **Building motion before story.** The biggest quality gains likely come from unit selection and hook choice, not from zoom timing (INFERENCE).
+
+---
+
+## 10. Ten highest-value experiments
+
+1. **Unit-level baseline audit.** On your existing aligned pairs, measure how well the current candidate selector reproduces the pro keep-set (F1, boundary error). *Success: you know your gap per creator.*
+2. **Role-label stability test.** Have an LLM plus a human label hook/setup/proof/payoff on 30 pairs and measure agreement. *If agreement is under ~0.6, drop roles from training.*
+3. **Ranker vs LLM-only.** Train a LightGBM unit ranker on 50–100 pairs with leave-one-source-out. *Success: beats prompt-only top-K at the same K.*
+4. **RAG case retrieval ablation.** Add 3 nearest pro-edit cases to the planner prompt. *Success: measurable hook-match and order gains with N = 10, 50, 100 cases.*
+5. **Boundary contrastive micro-test.** Pro cut vs neighboring-boundary negatives, as in Learning to Cut, for micro speech cleanup. *Success: ranks the real cut higher than a naive silence rule.*
+6. **B-roll detector via alignment.** Implement the audio-match/video-unmatch rule on 20 shorts with hand-labeled B-roll. *Success: boundary error under ~0.3 s and over 90% precision.*
+7. **Zoom/punch-in transform estimator.** Feature-match source↔final on 20 shorts. *Success: recovers scale steps and ramps that match hand labels.*
+8. **Visual-cadence feature.** Add events-per-10-seconds as a critic and ranker feature. *Success: critic rejects over- and under-cut plans more consistently with human review.*
+9. **Cascade latency test.** Run T0→T1→T2 on 20–40 minute sources on a T4 and record the time to first candidate and total time. *Success: hits your latency target without losing top-5 recall versus a full-analysis run.*
+10. **Critic with variants.** Generate 3 variants per candidate, critic-select one, and compare to a single-shot baseline with blind human pairwise review. *Success: variants + critic win clearly; if not, simplify.*
+
+**Next step.** The weakest part of this report is the competitor section. A dedicated primary-source pass on Submagic, Descript, Captions, Wisecut, Klap, Munch and Riverside (engineering blogs, patents, job postings, API docs) would let me replace the unverified notes with FACT/INFERENCE labels.
+
+I've put the full report above. It covers all ten requested sections: architecture, technology matrix, papers, repos, competitors, motion/B-roll stack, learning strategy by dataset size, speed, risks, and ten experiments.
+
+The weakest part is the competitor section. I only found primary sources for OpusClip's public documentation, so Submagic, Descript, Captions, Wisecut, Klap, Munch and Riverside are covered mostly by inference. Say the word and I'll do a dedicated pass on those.

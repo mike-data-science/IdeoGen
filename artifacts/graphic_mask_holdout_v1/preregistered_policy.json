@@ -1,0 +1,35 @@
+{
+  "schema_version": "graphic_mask_holdout_policy_v1",
+  "registered_at": "2026-10-20T07:21:29.094332+00:00",
+  "semantic_policy_path": "artifacts/graphic_boundary_validation_v1/preregistered_policy.json",
+  "semantic_policy_sha256": "f5f605e3ea3723bf9febd5e571874a08b768237f7c40193712107485db47cb8c",
+  "recurrence_policy_sha256": "0290ca74b8469b81eb33b02d9a9b64ccd16b1b18a27893581cb73b906797a41e",
+  "semantic_thresholds_changed": false,
+  "morphology": {
+    "kernel": [
+      3,
+      3
+    ],
+    "iterations": 1,
+    "border": "constant_zero"
+  },
+  "policies": [
+    "current",
+    "eroded",
+    "expanded"
+  ],
+  "expanded": "Stress test only; never promotion candidate",
+  "descriptor_budget": 900,
+  "footprint": "Enclosing disk of nominal rotated KeyPoint.size square; not exact BRIEF/pyramid dependency support.",
+  "descriptor_identity": "Exact point, size, angle, octave and 32 descriptor bytes; churn is not semantic loss.",
+  "stability": "Re-localize frozen identity independently in each neighbor; no carry-forward mask on failed localization.",
+  "truth": "Read only after seal. Empty truth yields UNKNOWN metrics, never 100% precision.",
+  "source_geometry": "Old fixed75 development cohort only. No external source-time truth available.",
+  "success_gate": {
+    "false_source_claims": "0, with independent negative truth required",
+    "scene_descriptor_loss": "Requires independent pixel truth; no substitute center proxy",
+    "graphic_suppression": "Requires independent graphic truth",
+    "stability": "Report numeric drift; no threshold optimized here",
+    "source_verification": "No regression on exposed development cohort; does not establish holdout safety"
+  }
+}

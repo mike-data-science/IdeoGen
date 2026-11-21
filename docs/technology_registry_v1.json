@@ -1,0 +1,927 @@
+{
+  "schema_version": "technology_registry_v1",
+  "registry_id": "ideogen-technology-registry",
+  "title": "IDEOGEN Technology Registry",
+  "last_updated_at": "2026-10-08",
+  "contract": {
+    "categories": [
+      "acquisition",
+      "clipping",
+      "semantic_analysis",
+      "visual_analysis",
+      "audio_analysis",
+      "audio_generation",
+      "captions",
+      "framing",
+      "dynamic_layout",
+      "motion_graphics",
+      "composition",
+      "browser_editor",
+      "timeline",
+      "rendering",
+      "asset_library",
+      "professional_export",
+      "agent_skill"
+    ],
+    "statuses": [
+      "adopt",
+      "adopt_guidance",
+      "prototype",
+      "primary_prototype",
+      "secondary_prototype",
+      "study",
+      "study_low_priority",
+      "study_container",
+      "reject",
+      "reject_dev_vm",
+      "unknown"
+    ],
+    "risk_levels": [
+      "low",
+      "medium",
+      "high",
+      "unknown"
+    ],
+    "integration_complexity_levels": [
+      "low",
+      "medium",
+      "high",
+      "unknown"
+    ],
+    "maturity_levels": [
+      "research",
+      "experimental",
+      "emerging",
+      "established",
+      "mature",
+      "unknown"
+    ],
+    "support_levels": [
+      "native",
+      "supported",
+      "limited",
+      "not_applicable",
+      "unknown"
+    ],
+    "gpu_requirement_levels": [
+      "none",
+      "optional",
+      "recommended",
+      "required",
+      "unknown"
+    ]
+  },
+  "architecture_hypothesis": {
+    "flow": [
+      "MediaAsset",
+      "EvidenceTimeline",
+      "Learned Editing Policy",
+      "EditPlan / EditTimeline",
+      "CompositionGraph",
+      "Execution Adapters"
+    ],
+    "execution_engines": [
+      "current FFmpeg renderer",
+      "HyperFrames primary prototype",
+      "Remotion mandatory secondary benchmark",
+      "Lottie/Rive asset execution",
+      "browser preview",
+      "OTIO professional export",
+      "future AE/DaVinci adapters"
+    ],
+    "generation_rule": "Normal generation models output structured edit plans, template/component IDs, asset IDs, and validated parameters; never arbitrary renderer code.",
+    "template_authoring_rule": "A separate reviewed and sandboxed template-authoring workflow may create versioned reusable components."
+  },
+  "technologies": [
+    {
+      "id": "remotion",
+      "name": "Remotion",
+      "repository_url": "https://github.com/remotion-dev/remotion",
+      "homepage": "https://www.remotion.dev/",
+      "category": [
+        "captions",
+        "dynamic_layout",
+        "motion_graphics",
+        "composition",
+        "browser_editor",
+        "rendering"
+      ],
+      "purpose": "Programmatic video creation and preview using React components and frame-based timing.",
+      "architecture_summary": "React compositions are evaluated at deterministic frames, previewed with a browser Player or Studio, and rendered through browser-based server, client, Lambda, or related render paths.",
+      "license": "Custom Remotion License (free eligibility with a paid company license required outside the stated eligibility thresholds)",
+      "language": [
+        "TypeScript",
+        "JavaScript",
+        "React"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "Provides a browser Player, Studio tooling, and a documented client-side rendering option."
+      },
+      "server_support": {
+        "level": "native",
+        "notes": "Provides Node.js render APIs and documented server, Lambda, and Vercel-oriented render options."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "Basic browser rendering can run without a GPU; acceleration and composition features may change performance requirements."
+      },
+      "maturity": "established",
+      "integration_complexity": "medium",
+      "security_risk": "medium",
+      "license_risk": "high",
+      "status": "secondary_prototype",
+      "ideogen_modules": [
+        "CompositionGraph",
+        "Template Authoring",
+        "Motion Graphics",
+        "Preview",
+        "Execution Engine"
+      ],
+      "reuse": [
+        "Frame-deterministic component and timing concepts.",
+        "Reusable composition/component contracts driven by validated props.",
+        "Player-versus-render separation and render orchestration patterns.",
+        "Transition, caption, font, shape, and effect ecosystem concepts."
+      ],
+      "do_not_reuse": [
+        "Do not let normal generation models emit arbitrary React compositions per video.",
+        "Do not add Remotion to production before commercial-license review and a bounded prototype.",
+        "Do not replace the current FFmpeg renderer as part of registry work."
+      ],
+      "known_limitations": [
+        "The custom license can require a paid company license and constrains derivative-product use.",
+        "Browser startup, bundling, memory, fonts, and remote assets complicate deterministic server rendering.",
+        "A React code surface is broader and harder to sandbox than a constrained CompositionGraph."
+      ],
+      "decision_notes": [
+        "Prototype only as an execution adapter behind EditTimeline + CompositionGraph.",
+        "Require a license checkpoint before any production dependency decision.",
+        "Mandatory same-fixture benchmark against HyperFrames; commercial license review remains required."
+      ],
+      "evidence": [
+        {
+          "title": "Remotion repository and rendering documentation index",
+          "url": "https://github.com/remotion-dev/remotion",
+          "supports": "React video architecture, Player, server and client rendering capabilities."
+        },
+        {
+          "title": "Remotion License",
+          "url": "https://github.com/remotion-dev/remotion/blob/main/LICENSE.md",
+          "supports": "Custom free/company license thresholds and derivative-product restrictions."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "hyperframes",
+      "name": "HyperFrames",
+      "repository_url": "https://github.com/heygen-com/hyperframes",
+      "homepage": "https://hyperframes.heygen.com/",
+      "category": [
+        "dynamic_layout",
+        "motion_graphics",
+        "composition",
+        "browser_editor",
+        "timeline",
+        "rendering",
+        "agent_skill"
+      ],
+      "purpose": "Deterministic HTML/CSS/JavaScript-to-video composition, browser preview, validation, and headless rendering.",
+      "architecture_summary": "Structured timing attributes and composition specifications drive seekable web scenes. A headless Chromium engine seeks frame by frame and streams or chunks captured frames into FFmpeg.",
+      "license": "Apache-2.0",
+      "language": [
+        "TypeScript",
+        "JavaScript",
+        "HTML",
+        "CSS"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "HTML compositions and Studio are browser-native and support seekable preview."
+      },
+      "server_support": {
+        "level": "native",
+        "notes": "The engine uses Node.js, headless Chrome/Chromium, and FFmpeg for deterministic frame capture and encoding."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "Core capture can run on CPU; WebGL, shaders, and hardware encoding can introduce GPU requirements."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "medium",
+      "security_risk": "high",
+      "license_risk": "low",
+      "status": "primary_prototype",
+      "ideogen_modules": [
+        "CompositionGraph",
+        "Template Authoring",
+        "Motion Graphics",
+        "Browser Editor",
+        "Execution Engine"
+      ],
+      "reuse": [
+        "CompositionSpec, timeline-element, parser, compiler, linter, and frame-adapter concepts.",
+        "Seek protocol separating interactive browser preview from deterministic frame capture.",
+        "Streaming and chunked FFmpeg encoding architecture.",
+        "HTML template and block catalogs as inspiration for a controlled IDEOGEN component library."
+      ],
+      "do_not_reuse": [
+        "Do not allow untrusted or normal-generation HTML/JavaScript to execute without a sandbox and policy layer.",
+        "Do not make HTML the canonical edit state; EditTimeline + CompositionGraph remains canonical.",
+        "Do not couple IDEOGEN plans to HyperFrames-only attributes before an adapter prototype."
+      ],
+      "known_limitations": [
+        "Agent-authored web code creates filesystem, network, script, and supply-chain attack surfaces.",
+        "Requires Node.js 22+, Chrome/Chromium, and FFmpeg according to current documentation.",
+        "The project is newer than established production render stacks and its contracts may evolve."
+      ],
+      "decision_notes": [
+        "Preferred first motion-graphics execution-engine prototype because its Apache license and HTML composition model fit an adapter experiment.",
+        "The prototype must consume a fixed CompositionGraph fixture and approved templates, not model-generated arbitrary code.",
+        "Preferred first isolated CompositionGraph adapter prototype, not the final renderer decision."
+      ],
+      "evidence": [
+        {
+          "title": "HyperFrames repository",
+          "url": "https://github.com/heygen-com/hyperframes",
+          "supports": "HTML composition, Studio, CLI, package structure, and Apache-2.0 project status."
+        },
+        {
+          "title": "HyperFrames core package",
+          "url": "https://github.com/heygen-com/hyperframes/blob/main/packages/core/README.md",
+          "supports": "CompositionSpec, timeline types, parsers, generators, compiler, linter, runtime, and frame adapters."
+        },
+        {
+          "title": "HyperFrames engine package",
+          "url": "https://github.com/heygen-com/hyperframes/blob/main/packages/engine/README.md",
+          "supports": "Headless Chrome frame seeking, capture, streaming/chunk encoding, and FFmpeg architecture."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "motion-canvas",
+      "name": "Motion Canvas",
+      "repository_url": "https://github.com/motion-canvas/motion-canvas",
+      "homepage": "https://motioncanvas.io/",
+      "category": [
+        "dynamic_layout",
+        "motion_graphics",
+        "composition",
+        "browser_editor",
+        "timeline",
+        "rendering"
+      ],
+      "purpose": "Code-driven Canvas animations with generator-based sequencing and an interactive editor.",
+      "architecture_summary": "TypeScript generator scenes declaratively coordinate time and Canvas-based nodes. Browser tooling provides preview and editing while separate exporters produce image sequences or FFmpeg video.",
+      "license": "MIT",
+      "language": [
+        "TypeScript",
+        "JavaScript"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "The editor and Canvas renderer are browser-oriented; image export depends on browser capabilities."
+      },
+      "server_support": {
+        "level": "supported",
+        "notes": "Official exporter packages include an FFmpeg path, but the primary authoring workflow is browser/editor-centric."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "Canvas scenes can run without dedicated GPU hardware; complex graphics still benefit from acceleration."
+      },
+      "maturity": "established",
+      "integration_complexity": "medium",
+      "security_risk": "medium",
+      "license_risk": "low",
+      "status": "study",
+      "ideogen_modules": [
+        "CompositionGraph",
+        "Template Authoring",
+        "Motion Graphics",
+        "Preview"
+      ],
+      "reuse": [
+        "Generator-based timing and signal concepts for expressive template authoring.",
+        "Scene graph, editor scrubbing, and code-to-preview feedback patterns.",
+        "Image-sequence and FFmpeg exporter separation."
+      ],
+      "do_not_reuse": [
+        "Do not expose generator code as the normal model output format.",
+        "Do not assume Canvas scenes cover DOM-rich layout, accessibility, or all overlay requirements.",
+        "Do not add its runtime before comparing a fixed CompositionGraph fixture with HyperFrames."
+      ],
+      "known_limitations": [
+        "Its code-first generator model is suitable for template authors but too permissive for ordinary generation output.",
+        "Some export formats depend on browser support; FFmpeg video export is a separate package.",
+        "Canvas-first composition differs from IDEOGEN's existing FFmpeg overlay semantics."
+      ],
+      "decision_notes": [
+        "Study as the strongest Canvas/generator comparison point for the future template-authoring workflow.",
+        "Defer runtime prototype until CompositionGraph requirements are concrete."
+      ],
+      "evidence": [
+        {
+          "title": "Motion Canvas repository",
+          "url": "https://github.com/motion-canvas/motion-canvas",
+          "supports": "Code-driven animation, TypeScript scene model, editor, and project maturity."
+        },
+        {
+          "title": "Motion Canvas exporters",
+          "url": "https://github.com/motion-canvas/exporters",
+          "supports": "Official exporter separation and FFmpeg video export."
+        },
+        {
+          "title": "Motion Canvas image sequence documentation",
+          "url": "https://github.com/motion-canvas/motion-canvas/blob/main/packages/docs/docs/getting-started/rendering/image-sequence.mdx",
+          "supports": "Built-in image sequence behavior and browser capability limitations."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "lottiefiles-motion-design-skill",
+      "name": "LottieFiles Motion Design Skill",
+      "repository_url": "https://github.com/LottieFiles/motion-design-skill",
+      "homepage": "https://www.skills.sh/lottiefiles/motion-design-skill/motion-design",
+      "category": [
+        "motion_graphics",
+        "agent_skill"
+      ],
+      "purpose": "Implementation-independent guidance for timing, easing, choreography, motion personality, and animation review.",
+      "architecture_summary": "A documentation/agent-skill package supplies decision frameworks, motion principles, reusable patterns, reference tables, and quality checks; it is not a renderer or Lottie runtime.",
+      "license": "MIT",
+      "language": [
+        "Markdown",
+        "CSS",
+        "Shell"
+      ],
+      "browser_support": {
+        "level": "not_applicable",
+        "notes": "The skill provides authoring guidance and does not execute animations in a browser."
+      },
+      "server_support": {
+        "level": "not_applicable",
+        "notes": "The skill has no server render engine; its guidance can inform any implementation."
+      },
+      "gpu_requirements": {
+        "level": "none",
+        "notes": "Reading and applying the guidance has no GPU requirement."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "low",
+      "security_risk": "low",
+      "license_risk": "low",
+      "status": "adopt_guidance",
+      "ideogen_modules": [
+        "Template Authoring",
+        "Motion Graphics",
+        "CompositionGraph Review"
+      ],
+      "reuse": [
+        "Motion vocabulary, timing/easing tables, choreography heuristics, and quality checklist.",
+        "Motion-personality and emotion-to-motion concepts for template metadata.",
+        "Accessibility and reduced-motion considerations during template review."
+      ],
+      "do_not_reuse": [
+        "Do not treat prose recommendations as executable CompositionGraph data.",
+        "Do not install the skill or connect LottieFiles services as part of this registry task.",
+        "Do not infer that adopting the guidance adopts the Lottie runtime or Creator product."
+      ],
+      "known_limitations": [
+        "Focused mainly on UI and micro-interaction motion rather than full editorial video grammar.",
+        "Guidance still requires IDEOGEN-specific validation for legibility, pacing, and safe areas.",
+        "It supplies principles, not deterministic animation assets or an execution engine."
+      ],
+      "decision_notes": [
+        "Adopt as non-runtime reference material for the future reviewed template-authoring workflow.",
+        "Translate useful principles into IDEOGEN-owned template guidelines rather than creating a runtime dependency.",
+        "Adopt guidance only; no runtime or service dependency follows."
+      ],
+      "evidence": [
+        {
+          "title": "LottieFiles Motion Design Skill README",
+          "url": "https://github.com/LottieFiles/motion-design-skill/blob/main/README.md",
+          "supports": "Implementation-independent scope, package contents, supported agent context, and purpose."
+        },
+        {
+          "title": "LottieFiles Motion Design Skill license",
+          "url": "https://github.com/LottieFiles/motion-design-skill/blob/main/LICENSE",
+          "supports": "MIT license."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "latent-spaces-brag",
+      "name": "latent-spaces/brag",
+      "repository_url": "https://github.com/latent-spaces/brag",
+      "homepage": "https://latent-spaces.github.io/brag/",
+      "category": [
+        "semantic_analysis",
+        "motion_graphics",
+        "composition",
+        "asset_library",
+        "agent_skill"
+      ],
+      "purpose": "Agent workflow that inspects a software project, plans a short launch-video story, delegates composition, validates output, and prepares share copy.",
+      "architecture_summary": "A staged skill owns project inspection, creative angle, hook, storyboard, composition brief, render validation, and delivery. Its full workflow delegates rendering to HyperFrames and bundles music/SFX references.",
+      "license": "MIT",
+      "language": [
+        "Markdown",
+        "Python",
+        "Shell"
+      ],
+      "browser_support": {
+        "level": "limited",
+        "notes": "The skill can target web products, but the workflow itself runs in a coding agent rather than the browser."
+      },
+      "server_support": {
+        "level": "supported",
+        "notes": "The workflow expects an agent environment, Node.js 22+, FFmpeg, and HyperFrames for its full render path."
+      },
+      "gpu_requirements": {
+        "level": "none",
+        "notes": "The planning skill itself has no GPU requirement; delegated render or generation tools may differ."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "low",
+      "security_risk": "medium",
+      "license_risk": "low",
+      "status": "study_container",
+      "ideogen_modules": [
+        "EditPlan",
+        "Template Authoring",
+        "Motion Graphics",
+        "Asset Library",
+        "Quality Review"
+      ],
+      "reuse": [
+        "Inspection-to-plan gates and explicit planning rubric.",
+        "Separation of story/creative brief from low-level composition implementation.",
+        "Beat-by-beat storyboard, audio cue guidance, validation, and handoff artifact patterns.",
+        "Benchmark-fixture and bundled-asset manifest concepts."
+      ],
+      "do_not_reuse": [
+        "Do not use autonomous renderer-code generation in normal IDEOGEN generation.",
+        "Do not import bundled music or SFX without separate asset-license verification.",
+        "Do not make a coding-agent workspace the product's canonical video representation."
+      ],
+      "known_limitations": [
+        "Optimized for software launch videos rather than transcript-driven long-form clipping.",
+        "The full workflow depends on HyperFrames and broad repository inspection privileges.",
+        "Agent-authored composition introduces determinism, security, and reproducibility concerns."
+      ],
+      "decision_notes": [
+        "Study the planning gates and artifact flow; keep IDEOGEN generation model output structured.",
+        "Potential reference for a separate human-reviewed template-authoring agent, not ordinary clip generation.",
+        "Study workflow only inside a constrained container with no production secrets or broad filesystem access."
+      ],
+      "evidence": [
+        {
+          "title": "latent-spaces/brag repository",
+          "url": "https://github.com/latent-spaces/brag",
+          "supports": "Workflow purpose, prerequisites, rendering delegation, assets, output artifacts, and MIT license."
+        },
+        {
+          "title": "brag skill definition",
+          "url": "https://github.com/latent-spaces/brag/blob/main/skills/brag/SKILL.md",
+          "supports": "Inspection, planning, storyboard, composition brief, validation, and render workflow stages."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "supoclip",
+      "name": "SupoClip",
+      "repository_url": "https://github.com/FujiwaraChoki/supoclip",
+      "homepage": "https://www.supoclip.com/",
+      "category": [
+        "acquisition",
+        "clipping",
+        "semantic_analysis",
+        "visual_analysis",
+        "captions",
+        "framing",
+        "dynamic_layout",
+        "browser_editor",
+        "timeline",
+        "rendering"
+      ],
+      "purpose": "Full-stack, self-hostable AI-assisted long-video clipping and browser editing product used only as an architecture and product reference.",
+      "architecture_summary": "A web frontend, API, worker/queue, and media pipeline coordinate source ingest, AI selection/scoring, crop/caption/B-roll decisions, draft editing, browser preview/export, and background server rendering.",
+      "license": "AGPL-3.0",
+      "language": [
+        "TypeScript",
+        "Python",
+        "SQL",
+        "Shell"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "Provides a clip studio with live canvas preview, timeline editing, timed captions, crop/aspect controls, and browser export."
+      },
+      "server_support": {
+        "level": "native",
+        "notes": "Documents a FastAPI/worker/queue media pipeline and background rendering workflow."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "Provider and model choices vary; some AI analysis paths can use local GPU models while hosted providers can shift compute off-server."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "high",
+      "security_risk": "medium",
+      "license_risk": "high",
+      "status": "study_low_priority",
+      "ideogen_modules": [
+        "Acquisition",
+        "Analyzer",
+        "Clipping",
+        "Caption System",
+        "Framing",
+        "Dataset",
+        "Browser Editor",
+        "EditTimeline",
+        "Rendering"
+      ],
+      "reuse": [
+        "Reference concepts for AI clip selection and virality scoring.",
+        "Reference concepts for face-aware crop, caption templates, and hook titles.",
+        "Reference concepts for B-roll and multimodal edit planning.",
+        "Reference concepts for timeline editor UX and reversible clip operations.",
+        "Reference concepts for a persisted draft edit document.",
+        "Reference concepts for browser/server render split and autosaved drafts."
+      ],
+      "do_not_reuse": [
+        "Do not copy SupoClip code or add it as a dependency.",
+        "Do not copy AGPL implementation details into IDEOGEN without explicit repository and legal policy approval.",
+        "Do not import SupoClip scoring semantics into Best Clip or Retention Planner from this research record.",
+        "Do not assume product claims or inferred edit intent are ground truth."
+      ],
+      "known_limitations": [
+        "AGPL-3.0 network copyleft creates a high license risk for direct product reuse.",
+        "A broad full-stack architecture is not a drop-in fit for IDEOGEN's existing pipeline and canonical timeline.",
+        "Virality scoring and AI edit outputs require independent evaluation rather than adoption by analogy."
+      ],
+      "decision_notes": [
+        "STUDY only unless IDEOGEN repository policy and legal review explicitly permit AGPL reuse.",
+        "Use public architecture and UX concepts as research prompts; implement IDEOGEN-owned contracts independently.",
+        "No code copy and no dependency installation are authorized by this record.",
+        "Low-priority product reference only; do not copy AGPL code."
+      ],
+      "evidence": [
+        {
+          "title": "SupoClip repository",
+          "url": "https://github.com/FujiwaraChoki/supoclip",
+          "supports": "Product scope, full-stack implementation, documentation index, and AGPL-3.0 license."
+        },
+        {
+          "title": "SupoClip App Guide",
+          "url": "https://github.com/FujiwaraChoki/supoclip/blob/main/docs/app-guide.md",
+          "supports": "Caption templates, B-roll option, virality display, clip studio, timeline, reversible edits, drafts, and browser/background exports."
+        },
+        {
+          "title": "SupoClip contributing terms",
+          "url": "https://github.com/FujiwaraChoki/supoclip/blob/main/CONTRIBUTING.md",
+          "supports": "AGPL contribution and relicensing context."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "opentimelineio",
+      "name": "OpenTimelineIO",
+      "repository_url": "https://github.com/AcademySoftwareFoundation/OpenTimelineIO",
+      "homepage": "https://opentimeline.io/",
+      "category": [
+        "timeline",
+        "professional_export"
+      ],
+      "purpose": "Mature editorial timeline interchange model and adapter ecosystem for professional post-production workflows.",
+      "architecture_summary": "A C++ core and Python bindings model editorial ordering, timing, tracks, clips, transitions, metadata, and external media references. Adapter plugins translate OTIO to and from formats such as FCP XML, AAF, and CMX 3600 EDL.",
+      "license": "Apache-2.0",
+      "language": [
+        "C++",
+        "Python"
+      ],
+      "browser_support": {
+        "level": "limited",
+        "notes": "OTIO is not primarily a browser runtime; browser use would require serialization or a service/adaptor boundary."
+      },
+      "server_support": {
+        "level": "native",
+        "notes": "Official C++ and Python APIs support server-side timeline manipulation and serialization."
+      },
+      "gpu_requirements": {
+        "level": "none",
+        "notes": "Timeline interchange and adapter logic do not require a GPU."
+      },
+      "maturity": "mature",
+      "integration_complexity": "medium",
+      "security_risk": "low",
+      "license_risk": "low",
+      "status": "prototype",
+      "ideogen_modules": [
+        "EditTimeline",
+        "Professional Export",
+        "Dataset",
+        "Human Edit Logging"
+      ],
+      "reuse": [
+        "Time, track, clip, transition, media-reference, and metadata semantics.",
+        "Adapter boundary for future FCPXML, AAF, and EDL workflows.",
+        "Mapping tests between IDEOGEN EditTimeline and a professional interchange representation.",
+        "Stable serialized artifacts suitable for dataset and human-correction provenance."
+      ],
+      "do_not_reuse": [
+        "Do not replace EditTimeline with OTIO as IDEOGEN's canonical edit state without a mapping study.",
+        "Do not expect OTIO to carry media bytes or renderer-specific composition behavior.",
+        "Do not promise every NLE adapter has identical fidelity or ships in the core package."
+      ],
+      "known_limitations": [
+        "OTIO references external media; it is not a media container.",
+        "IDEOGEN caption styling, dynamic layout, camera semantics, and CompositionGraph need metadata or sidecar mappings.",
+        "Many legacy-format adapters are separate packages after OTIO 0.16."
+      ],
+      "decision_notes": [
+        "Prototype a one-way EditTimeline-to-OTIO mapping using tiny fixtures as the next professional-export experiment.",
+        "Keep EditTimeline canonical and treat OTIO as an interchange adapter."
+      ],
+      "evidence": [
+        {
+          "title": "OpenTimelineIO repository",
+          "url": "https://github.com/AcademySoftwareFoundation/OpenTimelineIO",
+          "supports": "Data model, external media references, maturity, APIs, and adapter ecosystem."
+        },
+        {
+          "title": "OpenTimelineIO Python package metadata",
+          "url": "https://github.com/AcademySoftwareFoundation/OpenTimelineIO/blob/main/setup.py",
+          "supports": "Apache-2.0 license, Python/C++ packaging, and interchange purpose."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "omnivoice",
+      "name": "OmniVoice",
+      "repository_url": "https://github.com/k2-fsa/OmniVoice",
+      "homepage": "https://huggingface.co/k2-fsa/OmniVoice",
+      "category": [
+        "audio_generation"
+      ],
+      "purpose": "Omnilingual zero-shot text-to-speech, voice cloning, voice design, and batch speech generation research candidate.",
+      "architecture_summary": "A roughly 0.6B-parameter diffusion language model supports voice cloning from reference audio, instruction-based voice design, automatic voices, duration/speed controls, Python APIs, CLI tools, and multi-GPU batch inference.",
+      "license": "Apache-2.0 code; CC-BY-NC pretrained model weights",
+      "language": [
+        "Python",
+        "CUDA"
+      ],
+      "browser_support": {
+        "level": "limited",
+        "notes": "An interactive Gradio demo is available, but core inference is server/local Python rather than in-browser."
+      },
+      "server_support": {
+        "level": "native",
+        "notes": "Provides Python and CLI inference paths, including batch distribution across GPUs."
+      },
+      "gpu_requirements": {
+        "level": "recommended",
+        "notes": "Documentation emphasizes CUDA, Apple Silicon MPS, and Intel XPU paths; practical latency and memory must be benchmarked on IDEOGEN hardware."
+      },
+      "maturity": "research",
+      "integration_complexity": "high",
+      "security_risk": "high",
+      "license_risk": "high",
+      "status": "study",
+      "ideogen_modules": [
+        "Voiceover",
+        "Audio Generation",
+        "Localization",
+        "Template Authoring"
+      ],
+      "reuse": [
+        "Reference API shape for voice cloning, voice design, automatic voice selection, duration, and speed controls.",
+        "Batch inference and heterogeneous-device support concepts.",
+        "Potential multilingual voiceover evaluation target using isolated synthetic fixtures."
+      ],
+      "do_not_reuse": [
+        "Do not use the CC-BY-NC pretrained weights in commercial production without explicit license clearance.",
+        "Do not permit unauthorized voice cloning, impersonation, or unconsented reference audio.",
+        "Do not download models or add OmniVoice as a dependency in this registry task."
+      ],
+      "known_limitations": [
+        "The pretrained model is non-commercial even though the repository code is Apache-2.0.",
+        "Voice cloning creates consent, impersonation, fraud, privacy, provenance, and abuse risks.",
+        "Multilingual quality, emotional range, pronunciation, latency, and VRAM needs require independent evaluation.",
+        "The project is research-stage and its cited paper/model were released in 2026."
+      ],
+      "decision_notes": [
+        "Study only; the model-weight license currently blocks normal commercial adoption.",
+        "Any future evaluation needs consent controls, generated-audio provenance, watermarking review, and isolated deployment."
+      ],
+      "evidence": [
+        {
+          "title": "OmniVoice repository",
+          "url": "https://github.com/k2-fsa/OmniVoice",
+          "supports": "Inference modes, device support, Python/CLI interfaces, batch operation, and safety disclaimer."
+        },
+        {
+          "title": "OmniVoice model card",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice",
+          "supports": "Apache-2.0 code, CC-BY-NC pretrained model, training-data constraint, and anti-impersonation disclaimer."
+        },
+        {
+          "title": "OmniVoice paper",
+          "url": "https://arxiv.org/abs/2604.00688",
+          "supports": "Research architecture and omnilingual zero-shot TTS claims."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "mediabunny",
+      "name": "Mediabunny",
+      "repository_url": "https://github.com/Vanilagy/mediabunny",
+      "homepage": "https://mediabunny.dev/",
+      "category": [
+        "browser_editor",
+        "timeline",
+        "rendering"
+      ],
+      "purpose": "Candidate browser media I/O layer for preview, decoding, and export experiments.",
+      "architecture_summary": "TypeScript media demux/mux and conversion toolkit using WebCodecs where supported.",
+      "license": "MPL-2.0",
+      "language": [
+        "TypeScript"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "Designed for browser media operations."
+      },
+      "server_support": {
+        "level": "limited",
+        "notes": "Server capability is not the adoption target; verify per API."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "WebCodecs acceleration is platform-dependent."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "medium",
+      "security_risk": "medium",
+      "license_risk": "medium",
+      "status": "prototype",
+      "ideogen_modules": [
+        "Browser Preview",
+        "Media I/O"
+      ],
+      "reuse": [
+        "Evaluate browser media metadata, decode, and export behind an adapter."
+      ],
+      "do_not_reuse": [
+        "Do not replace FFmpeg or make it canonical media storage."
+      ],
+      "known_limitations": [
+        "Browser codec support and MPL obligations need review."
+      ],
+      "decision_notes": [
+        "Prototype only; no dependency adopted."
+      ],
+      "evidence": [
+        {
+          "title": "Mediabunny repository",
+          "url": "https://github.com/Vanilagy/mediabunny",
+          "supports": "Browser media I/O, WebCodecs architecture, and MPL-2.0 license."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "canvas-timeline",
+      "name": "Canvas Timeline",
+      "repository_url": "https://github.com/TechSquidTV/Canvas-Timeline",
+      "homepage": "https://canvastimeline.com/",
+      "category": [
+        "browser_editor",
+        "timeline"
+      ],
+      "purpose": "Candidate browser timeline interaction layer.",
+      "architecture_summary": "Headless timeline engine, React interaction layer, and worker-backed Canvas renderer.",
+      "license": "MPL-2.0",
+      "language": [
+        "TypeScript",
+        "React"
+      ],
+      "browser_support": {
+        "level": "native",
+        "notes": "Browser timeline editing is the primary use."
+      },
+      "server_support": {
+        "level": "limited",
+        "notes": "Headless core can be imported server-side; UI requires a browser."
+      },
+      "gpu_requirements": {
+        "level": "optional",
+        "notes": "Worker-backed Canvas rendering may benefit from acceleration."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "medium",
+      "security_risk": "medium",
+      "license_risk": "medium",
+      "status": "prototype",
+      "ideogen_modules": [
+        "Browser Editor",
+        "EditTimeline Preview"
+      ],
+      "reuse": [
+        "Prototype read-only timeline interaction against canonical EditTimeline data."
+      ],
+      "do_not_reuse": [
+        "Do not replace EditTimeline or adopt the editor now."
+      ],
+      "known_limitations": [
+        "License, API stability, and mapping fidelity need review."
+      ],
+      "decision_notes": [
+        "Prototype only; browser timeline candidate, not adopted."
+      ],
+      "evidence": [
+        {
+          "title": "Canvas Timeline repository",
+          "url": "https://github.com/TechSquidTV/Canvas-Timeline",
+          "supports": "Headless engine, React/Canvas layers, and MPL-2.0 license."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    },
+    {
+      "id": "agent-reach",
+      "name": "Agent Reach",
+      "repository_url": "https://github.com/Panniantong/Agent-Reach",
+      "homepage": null,
+      "category": [
+        "acquisition",
+        "agent_skill"
+      ],
+      "purpose": "Research-only acquisition workflow reference.",
+      "architecture_summary": "CLI/agent tooling connects to external web platforms and can involve browser sessions or cookie configuration.",
+      "license": "MIT",
+      "language": [
+        "Python"
+      ],
+      "browser_support": {
+        "level": "limited",
+        "notes": "Can use existing browser sessions or supplied cookies for some channels."
+      },
+      "server_support": {
+        "level": "supported",
+        "notes": "CLI may run on a server but requires external tools and credentials for some channels."
+      },
+      "gpu_requirements": {
+        "level": "none",
+        "notes": "No model inference required."
+      },
+      "maturity": "emerging",
+      "integration_complexity": "low",
+      "security_risk": "high",
+      "license_risk": "low",
+      "status": "reject_dev_vm",
+      "ideogen_modules": [
+        "SourceShortFinder Research"
+      ],
+      "reuse": [
+        "Retain only high-level acquisition workflow observations."
+      ],
+      "do_not_reuse": [
+        "Do not install or run on a development VM with credentials, Managed Identity, or broad filesystem access."
+      ],
+      "known_limitations": [
+        "Project security research identified credential-extraction and mutable remote-instruction surfaces; upstream behavior can change."
+      ],
+      "decision_notes": [
+        "Rejected for the development VM; not a judgment that every version or deployment is unsafe."
+      ],
+      "evidence": [
+        {
+          "title": "Agent Reach repository",
+          "url": "https://github.com/Panniantong/Agent-Reach",
+          "supports": "Project purpose and browser/cookie-capable acquisition workflow."
+        },
+        {
+          "title": "Agent Reach install guide",
+          "url": "https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md",
+          "supports": "Remote installation instructions and credential-handling workflow."
+        },
+        {
+          "title": "Credential over-collection issue",
+          "url": "https://github.com/Panniantong/Agent-Reach/issues/446",
+          "supports": "Documented browser-cookie over-collection concern in an earlier version."
+        }
+      ],
+      "last_reviewed_at": "2026-10-08"
+    }
+  ]
+}

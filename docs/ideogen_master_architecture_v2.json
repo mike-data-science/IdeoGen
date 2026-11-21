@@ -1,0 +1,1792 @@
+{
+  "schema_version": "ideogen_master_architecture_v2",
+  "document_kind": "planning_audit",
+  "date": "2026-10-13",
+  "markdown_companion": "docs/ideogen_master_architecture_v2.md",
+  "execution_scope": {
+    "allowed": [
+      "repository/documentation/primary-source read audit",
+      "write the two requested documents",
+      "document/JSON/git validation"
+    ],
+    "prohibited": [
+      "production implementation",
+      "media rendering",
+      "model installation",
+      "refactoring",
+      "staging",
+      "committing"
+    ],
+    "implemented_in_this_task": false
+  },
+  "audit": {
+    "branch": "main",
+    "head": "e100fb3b13684e925eab5dfef297b4318084694f",
+    "working_tree": "extensive pre-existing staged modified untracked work; audited working files, not HEAD alone",
+    "graphify": {
+      "mode": "read_only_query",
+      "nodes": 6233,
+      "vocabulary": [
+        "retention",
+        "planner",
+        "reverse",
+        "alignment",
+        "layout",
+        "timeline",
+        "broll",
+        "motion",
+        "learning",
+        "reference",
+        "dataset",
+        "semantic"
+      ],
+      "query_results": "truncated navigation hints; direct source checks establish facts",
+      "regenerated": false
+    },
+    "runtime_tested": false,
+    "evidence_documents": [
+      "docs/ideogen_architecture_freeze_v1.md",
+      "docs/ideogen_master_architecture_ux_convergence_v1.md",
+      "docs/video_intelligence_legacy_ui_retirement_v1.md",
+      "docs/production_clipping_count_latency_fix_v1.md",
+      "docs/dynamic_layout_broll_mvp_v1.md",
+      "docs/reverse_edit_analyzer_v1.md",
+      "docs/video_intelligence_duration_independent_dna_v1.md",
+      "artifacts/retention_edit_production_v1/README.md",
+      "gold/retention_planner_v1/context_minimality/report.md",
+      "gold/retention_planner_v1/variant_decisions/report.md"
+    ],
+    "external_sources_checked_on": "2026-10-13"
+  },
+  "summary": "Three engine ownership boundaries over existing IDEOGEN: REVERSE explains edits from evidence; CREATE separates story selection from guarded edit construction; LEARN updates eligible reference/policy guidance from approved edits corrections preferences and outcomes. No rebuild or three-service split.",
+  "biggest_changes": [
+    "Separate the current selection batch retained-span proposals from downstream construction authority",
+    "Reuse one semantic analysis for deterministic Safe/Tight/Aggressive plans and a same-story Critic",
+    "ReferenceDNA professional provenance verification and relevance retrieval replace first-three approved hints",
+    "Motion B-roll and Attention become evidence semantic anchors plans QA and learning targets",
+    "EditingProfile spans ten editorial/presentation policies above existing templates; canonical EditTimeline has a derived CompositionGraph"
+  ],
+  "current_backend_pipeline": [
+    "ingest",
+    "asr",
+    "diarize",
+    "events",
+    "clipping_evidence",
+    "candidates",
+    "score",
+    "retention_edit_planner",
+    "micro_speech_cleanup",
+    "safe_edit_execution",
+    "camera",
+    "render",
+    "source_analysis"
+  ],
+  "current_cli_difference": [
+    "visual_join_treatment and ai_edit_plan before render; audit parity without silently enabling them in backend"
+  ],
+  "current_gaps": [
+    "Selection batch still selects and proposes edits",
+    "One semantic call per selected story already exists; no complete consistent three-variant Critic",
+    "Reference guidance takes first three approved mapped profiles rather than relevant professional examples",
+    "Generic aligned is partial; typed SourceAlignment v1 cannot store verified_alignment",
+    "Dynamic layouts/B-roll and beat punches exist but mostly fixed metadata-driven cadence",
+    "CompositionGraph runtime absent",
+    "Legacy Analyzer/Dataset normal navigation already retired but backend infrastructure retained"
+  ],
+  "engines": {
+    "REVERSE": {
+      "question": "How was this video professionally edited?",
+      "reuse": [
+        "Reverse Edit Analyzer",
+        "gap validation",
+        "spectral audio and transcript alignment",
+        "local visual alignment",
+        "source analysis",
+        "Video Intelligence",
+        "Reference Shorts",
+        "Dataset learning records"
+      ],
+      "dna_families": [
+        {
+          "name": "Story DNA",
+          "final_only": [
+            "opening",
+            "context",
+            "proof",
+            "escalation",
+            "payoff",
+            "CTA"
+          ],
+          "paired_additions": [
+            "source story anchors",
+            "selected opening/context/proof"
+          ]
+        },
+        {
+          "name": "Edit DNA",
+          "final_only": [
+            "final cuts",
+            "spoken segment lengths",
+            "pauses",
+            "apparent joins"
+          ],
+          "paired_additions": [
+            "retained source spans",
+            "verified removals",
+            "source-order changes",
+            "compression"
+          ]
+        },
+        {
+          "name": "Visual DNA",
+          "final_only": [
+            "framing",
+            "crop",
+            "layout",
+            "color",
+            "overlays",
+            "graphics",
+            "transitions"
+          ],
+          "paired_additions": [
+            "corroborated source-versus-added visuals",
+            "altered framing"
+          ]
+        },
+        {
+          "name": "Motion DNA",
+          "final_only": [
+            "zoom/punch-in",
+            "pan",
+            "crop/reframe",
+            "text entrance",
+            "text exit",
+            "scale animation",
+            "position animation",
+            "graphic object animation",
+            "transitions",
+            "animated emphasis",
+            "speech/audio timing"
+          ],
+          "paired_additions": [
+            "editorial motion versus source camera/subject motion where supported"
+          ]
+        },
+        {
+          "name": "B-roll DNA",
+          "final_only": [
+            "start/end",
+            "duration",
+            "subject/content",
+            "spoken relation",
+            "source-type hypothesis",
+            "full-screen/split/overlay",
+            "transition in/out",
+            "frequency",
+            "occupancy",
+            "semantic purpose"
+          ],
+          "paired_additions": [
+            "verified source reuse or external origin"
+          ]
+        },
+        {
+          "name": "Caption DNA",
+          "final_only": [
+            "grouping",
+            "placement",
+            "emphasis",
+            "entrance/exit",
+            "typography approximations"
+          ],
+          "paired_additions": [
+            "source speech and retained-unit timing"
+          ]
+        },
+        {
+          "name": "Audio DNA",
+          "final_only": [
+            "speech",
+            "music",
+            "SFX",
+            "pauses",
+            "dynamics",
+            "ducking hypotheses"
+          ],
+          "paired_additions": [
+            "audio source alignment",
+            "removed speech",
+            "supported join treatments"
+          ]
+        },
+        {
+          "name": "Attention DNA",
+          "final_only": [
+            "visual change frequency",
+            "visual novelty",
+            "motion cadence",
+            "first visual change",
+            "pattern interrupts"
+          ],
+          "paired_additions": [
+            "relation to retained/moved units"
+          ],
+          "audience_retention_measurement": false
+        }
+      ],
+      "evidence_levels": {
+        "FINAL_VIDEO_ONLY": {
+          "learnable": [
+            "presentation",
+            "pacing",
+            "motion",
+            "B-roll grammar",
+            "audio",
+            "visual grammar",
+            "captions"
+          ],
+          "source_operation_labels_allowed": false,
+          "source_compression_ratio_allowed": false
+        },
+        "FULL_SOURCE_AND_PRO_FINAL": {
+          "additional_capabilities": [
+            "source-to-edit alignment",
+            "verified KEEP/REMOVE/MOVE",
+            "hook reconstruction",
+            "compression",
+            "causal/context hypotheses",
+            "EditorDecisionDNA"
+          ],
+          "tier_A_requires_verified_alignment": true,
+          "availability_alone_is_verification": false
+        }
+      },
+      "invariants": [
+        "No ASR omission alone verifies a video cut",
+        "No cropped-frame mismatch alone proves inserted B-roll",
+        "Source head/tail outside selected story is unselected, not removal labels",
+        "What happened and why remain separate evidence",
+        "Visual and speech source correspondence can differ; visual KEEP cannot establish speech KEEP"
+      ]
+    },
+    "CREATE": {
+      "candidate_selection_separate_from_construction": true,
+      "target_pipeline": [
+        "Evidence extraction",
+        "Candidate Recall",
+        "Candidate Ranking",
+        "Edit Construction",
+        "Edit Critic",
+        "Mechanical Cleanup",
+        "Presentation Policy",
+        "Motion/B-roll Plan",
+        "canonical EditTimeline + CompositionGraph",
+        "renderer",
+        "QA"
+      ],
+      "recommended_architecture": [
+        "selected story",
+        "one semantic analysis",
+        "deterministic Safe/Tight/Aggressive variants",
+        "Critic chooses winner or abstains",
+        "audio/join cleanup and final safety",
+        "visual presentation"
+      ],
+      "selected_story_handoff": [
+        "immutable candidate/story IDs",
+        "source envelope",
+        "semantic/ASR/evidence/dependency references",
+        "duration contract",
+        "ranking rationale",
+        "optional grounded headline basis"
+      ],
+      "semantic_analysis_fields": [
+        "native unit refs and local sentence-ID mapping",
+        "classification",
+        "removal confidence and evidence",
+        "dependencies",
+        "opening/payoff anchors",
+        "visual-support opportunities"
+      ],
+      "omitted_semantic_entries": "deterministic keep/unknown, never remove",
+      "variants": [
+        {
+          "id": "Safe",
+          "policy": "Retain selected source order and sufficient setup proof payoff; verified later entry only with sufficient context"
+        },
+        {
+          "id": "Tight",
+          "policy": "Remove high-confidence verified redundant/optional units with no required dependencies"
+        },
+        {
+          "id": "Aggressive",
+          "policy": "Additional verified sentence/phrase compression; never lower safety confidence; hold unsupported phrase edits"
+        }
+      ],
+      "phase_1_execution_limits": [
+        "sentence omissions only",
+        "source order retained",
+        "identical variants deduplicate",
+        "not three mandatory output videos",
+        "spoken MOVE deferred"
+      ],
+      "critic": {
+        "implementation": "extend current Variant Decision Planner",
+        "model_calls": 0,
+        "hard_gates": [
+          "valid IDs/times",
+          "protected-unit and dependency coverage",
+          "self-contained opening",
+          "causal continuity",
+          "proof/payoff/ending",
+          "duration contract",
+          "word boundary and join safety"
+        ],
+        "comparative_features": [
+          "verified redundancy removed",
+          "opening clarity",
+          "information flow",
+          "pause balance",
+          "cut burden",
+          "required visual/reaction support",
+          "expected layout interrupts",
+          "audio/join risk"
+        ],
+        "selection": "unique supported improvement; ties/unknowns safest valid baseline with abstention; weak baseline review-only",
+        "objective_is_shortest_duration": false,
+        "output_fields": [
+          "winner_variant_id",
+          "alternatives",
+          "hard_gates",
+          "feature_deltas",
+          "reasons",
+          "versions",
+          "fallback_status"
+        ]
+      },
+      "cost_contract": {
+        "ranking": "at most one existing bounded batch where used",
+        "semantic": "one bounded analysis per selected story, not per recalled candidate",
+        "variant_calls": 0,
+        "critic_v1_calls": 0,
+        "cleanup_calls": 0,
+        "baseline_presentation_calls": 0,
+        "automatic_per_variant_retry_loop": false,
+        "cache_inputs": [
+          "source/evidence/candidate",
+          "profile",
+          "retrieval",
+          "review/verification",
+          "prompt versions"
+        ],
+        "failure": "preserve valid conservative portfolio and explicit limitations"
+      }
+    },
+    "LEARN": {
+      "existing_records": [
+        "TrainingExample",
+        "HumanLabelRecord",
+        "Preference",
+        "HumanEditLog",
+        "PerformanceRecord"
+      ],
+      "linkage": [
+        "source/final IDs and ArtifactRefs",
+        "AI plan and variants",
+        "Critic choice",
+        "profile/retrieval snapshot",
+        "actual output",
+        "human operation delta",
+        "accepted final plan"
+      ],
+      "targets": [
+        "B-roll interval duration occupancy purpose",
+        "motion interval type intensity",
+        "preferred layout transitions",
+        "semantic-unit caption-emphasis audio-beat offsets",
+        "creator/style/story-type/format conditional patterns"
+      ],
+      "learning_now": "transparent summaries and versioned guidance; no automatic trained policy",
+      "rules": [
+        "Latest explicit approval controls positive eligibility",
+        "Quality approval does not verify alignment or every decision",
+        "Selection edit and presentation feedback remain separate targets",
+        "Preferences preserve source/story compatibility",
+        "Count unique references sources and verified observed duration",
+        "Missing sampled events are unknown",
+        "Performance context is retained; correlations are not causal effect labels",
+        "B/C and generated decisions never teach professional KEEP/REMOVE/MOVE"
+      ]
+    }
+  },
+  "knowledge": {
+    "owner": "existing Dataset Factory and immutable artifact references; not a new service",
+    "concepts": {
+      "ReferenceDNA": {
+        "definition": "Versioned description of one final reference across eight DNA families; aggregate refs do not overwrite observations",
+        "foundation": [
+          "Video DNA",
+          "Reverse short-only",
+          "Dataset DNA fields"
+        ],
+        "minimum_fields": [
+          "schema_version",
+          "native IDs",
+          "creator/style/story/language metadata",
+          "final media/analysis ArtifactRefs",
+          "optional source/alignment/verification refs",
+          "evidence_level",
+          "trust_tier",
+          "latest_review_ref",
+          "eight DNA sections",
+          "per-field evidence confidence status",
+          "coverage/sampling resolution",
+          "detector/prompt versions",
+          "created_at",
+          "limitations"
+        ]
+      },
+      "ProfessionalEditExample": {
+        "definition": "Professional final with verified origin, final ReferenceDNA and optional source verified alignment EditorDecisionDNA refs",
+        "foundation": [
+          "SourceRecord",
+          "ShortRecord",
+          "TrainingExample",
+          "reference intake"
+        ],
+        "final_only_allowed": true,
+        "automatically_tier_A": false
+      },
+      "EditorDecisionDNA": {
+        "definition": "Operation-specific verified source-to-final KEEP/REMOVE/MOVE and evidence-backed context/hook/compression explanations",
+        "foundation": [
+          "SourceAlignment",
+          "EditOperation",
+          "gap validation",
+          "human correction overlays"
+        ],
+        "professional_semantic_training_tiers": [
+          "A"
+        ],
+        "verification_span_scoped": true,
+        "motives_may_remain_hypotheses": true
+      },
+      "EditingProfile": {
+        "definition": "High-level versioned editorial policy above visual templates; references eligible DNA/examples",
+        "foundation": [
+          "GenerationConfig",
+          "reference profiles",
+          "styles/templates",
+          "policy helpers"
+        ]
+      }
+    },
+    "relationships": [
+      "professional final -> ReferenceDNA",
+      "full source/professional final/verified mapping -> ProfessionalEditExample + EditorDecisionDNA",
+      "eligible references/aggregates -> EditingProfile",
+      "selected source story + profile -> CREATE",
+      "reviewed outputs/corrections -> LEARN"
+    ],
+    "trust_tiers": [
+      {
+        "tier": "A",
+        "admission": "full source + professional final + verified identity/alignment overlay referencing hashes reviewer and version",
+        "teaches": [
+          "presentation grammar",
+          "covered verified KEEP/REMOVE/MOVE",
+          "supported hook/compression/context decisions"
+        ],
+        "excludes": [
+          "unverified gaps",
+          "uncovered source regions",
+          "unverified motives"
+        ]
+      },
+      {
+        "tier": "B",
+        "admission": "multiple final references consistently attributed to one creator/style",
+        "teaches": [
+          "presentation",
+          "pacing",
+          "motion/B-roll cadence",
+          "captions",
+          "layouts",
+          "audio"
+        ],
+        "source_operation_semantics": false
+      },
+      {
+        "tier": "C",
+        "admission": "single final/inspiration or paired media awaiting verification",
+        "teaches": [
+          "tentative observed presentation grammar"
+        ],
+        "excludes": [
+          "general creator rules",
+          "source KEEP/REMOVE/MOVE"
+        ]
+      }
+    ],
+    "positive_approval_gate": "Latest explicit approved review independently required; needs_fix/rejected/unreviewed excluded from positive hints",
+    "generated_edit_rule": "Approved known-generation mapping is useful output/preference evidence, never automatic Tier A professional truth",
+    "status_compatibility": {
+      "typed_source_alignment_v1": [
+        "unavailable",
+        "weak",
+        "aligned",
+        "known_generation"
+      ],
+      "reference_short_projection_also_recognizes": "verified_alignment",
+      "strategy": "append-only verification overlay; do not rewrite v1 status or infer verification from aligned/confidence"
+    },
+    "final_only_storage": "Attach DNA to native final media/short ID without fake source; extend optional final-only attachment later alongside paired intake",
+    "retrieval": {
+      "steps": [
+        "latest approval filter",
+        "professional provenance filter",
+        "operation-specific tier filter",
+        "story/language/style/format compatibility",
+        "deterministic structural relevance rank",
+        "up to three distinct examples",
+        "bounded structural hints and evidence refs"
+      ],
+      "max_examples": 3,
+      "new_vector_database": false,
+      "new_model": false,
+      "excluded": [
+        "same-source/story evaluation examples",
+        "held-out creators",
+        "unapproved positives",
+        "generated source decisions as professional labels"
+      ],
+      "empty_result": "broader eligible presentation guidance or no hints",
+      "cache_provenance": [
+        "eligible IDs",
+        "approval versions",
+        "verification versions",
+        "profile version",
+        "artifact hashes"
+      ],
+      "reference_words_or_timestamps_copied": false
+    }
+  },
+  "motion_broll_first_class": {
+    "layers": {
+      "REVERSE": "timed observations purpose/origin uncertainty speech/audio relation and sampling limits",
+      "KNOWLEDGE": "per-reference events and conditional cadence with coverage",
+      "Candidate Recall/Ranking": "visual support and asset availability metadata; story merit primary",
+      "Construction": "required visual proof/reaction anchors and edit effects",
+      "Critic/Cleanup": "join/visual evidence risk and shared remap",
+      "Presentation": "joint motion/B-roll/caption/layout/audio attention budget",
+      "Timeline/CompositionGraph": "validated output-time events and layer/asset provenance",
+      "Renderer/QA": "capability geometry legibility realized timing/cadence",
+      "LEARN": "approved event corrections/preferences and conditional patterns"
+    },
+    "broll_fields": [
+      "start_ms",
+      "end_ms",
+      "duration_ms",
+      "subject/content",
+      "spoken unit relation",
+      "source type",
+      "full-screen/split/overlay",
+      "transition_in",
+      "transition_out",
+      "frequency",
+      "occupancy",
+      "semantic purpose"
+    ],
+    "broll_source_types": [
+      "source_reuse",
+      "external_footage",
+      "screenshot",
+      "graphic",
+      "unknown"
+    ],
+    "semantic_purposes": [
+      "proof",
+      "demonstration",
+      "illustration",
+      "context",
+      "contrast",
+      "cover_join",
+      "unknown"
+    ],
+    "motion_types": [
+      "zoom/punch-in",
+      "pan",
+      "crop/reframe",
+      "text_entrance",
+      "text_exit",
+      "scale_animation",
+      "position_animation",
+      "graphic_object_animation",
+      "transition",
+      "animated_emphasis"
+    ],
+    "motion_fields": [
+      "target",
+      "start/end",
+      "keyframes/easing evidence when available",
+      "offset to speech/audio",
+      "editorial versus camera/subject evidence"
+    ],
+    "attention_fields": [
+      "visual_change_frequency",
+      "visual_novelty",
+      "motion_cadence",
+      "first_visual_change",
+      "pattern_interrupts",
+      "coverage",
+      "interval distributions",
+      "semantic role offsets"
+    ],
+    "attention_grouping": "simultaneous multimodal visual changes count as one interrupt; caption-only updates separately counted",
+    "audience_retention_claim": false,
+    "plan_common_fields": [
+      "schema_version",
+      "plan_id",
+      "candidate_id",
+      "profile_id/version",
+      "timeline_revision/hash",
+      "evidence_refs",
+      "confidence",
+      "semantic/audio anchors",
+      "output start_ms/end_ms",
+      "source/asset_refs",
+      "fallback_reason"
+    ],
+    "plans": {
+      "MotionPlan": {
+        "fields": [
+          "event_id",
+          "approved_type",
+          "target track/component",
+          "semantic/audio anchor+offset",
+          "normalized transform/keyframes",
+          "duration/easing",
+          "purpose",
+          "constraints"
+        ],
+        "adapters": [
+          "camera trajectories",
+          "bounded beat punches",
+          "existing caption ASS entrance/emphasis"
+        ],
+        "unsupported": "hold required effect or record optional fallback"
+      },
+      "BrollPlan": {
+        "fields": [
+          "event_id",
+          "asset ID/hash/ref",
+          "kind/origin/provenance/usage rights",
+          "asset in/out",
+          "semantic relation/purpose",
+          "placement",
+          "transition in/out",
+          "priority"
+        ],
+        "adapters": [
+          "local asset manifest",
+          "build_layout_plan"
+        ],
+        "automatic_web_retrieval": false
+      },
+      "LayoutPlan": {
+        "fields": [
+          "complete non-overlapping interval partition",
+          "primary/secondary IDs",
+          "normalized rectangles",
+          "layout ID",
+          "transition",
+          "caption-safe regions",
+          "manual constraints"
+        ],
+        "adapter": "current executable layout_plan",
+        "compatibility_projection": "DynamicLayoutPlan"
+      }
+    },
+    "coordination_rules": [
+      "One coordinator resolves layout B-roll camera caption audio conflicts",
+      "Evidence and construction carry opportunities before final planning",
+      "Timing resolves only after winner and cleanup",
+      "Removed optional anchor drops event; missing required anchor goes to review",
+      "Missing optional asset falls back to speaker; missing required proof goes to review",
+      "B-roll cannot repair missing causal speech context",
+      "Manual crop/frame and B-roll Off prevail",
+      "Current sparse defaults remain when reference evidence is thin"
+    ]
+  },
+  "editing_profile": {
+    "implemented": false,
+    "fields": [
+      "profile_id/version/family",
+      "eligible DNA/example refs",
+      "coverage",
+      "ten policies",
+      "priorities/constraints",
+      "allowed components/assets",
+      "capability fallbacks",
+      "resolved override provenance"
+    ],
+    "policies": {
+      "story": "Story type, completeness/proof requirements and exclusions",
+      "hook": "Existing supported openings, sufficient context and first visual policy",
+      "compression": "Required dependencies and high-confidence eligible removals",
+      "pacing": "Semantic rhythm, pause treatment, cut burden and cadence ranges",
+      "caption": "Grouping emphasis typography placement animation legibility",
+      "motion": "Meaningful triggers cadence intensity allowed primitives and geometry limits",
+      "broll": "Semantic purpose relevance provenance occupancy cadence proof protection",
+      "layout": "Speaker/split/full inserts transitions and safe regions",
+      "audio_sfx": "Natural joins speech priority music/SFX/ducking intent and capability fallback",
+      "headline": "Grounded source basis wording persistence placement and manual authority"
+    },
+    "precedence": [
+      "explicit user choices",
+      "selected EditingProfile",
+      "existing compatible defaults"
+    ],
+    "safety_always_applies": true,
+    "generation_config_profile_id_is_equivalent": false,
+    "families": [
+      {
+        "name": "IDEOGEN",
+        "story": "Direct supported claim sufficient context payoff",
+        "presentation": "Restrained semantic emphasis with matched split/full inserts"
+      },
+      {
+        "name": "SaaS Founder",
+        "story": "Problem concrete product/result proof",
+        "presentation": "UI/screenshot demonstration and readable metrics"
+      },
+      {
+        "name": "Podcast Punch",
+        "story": "Question/stance tension complete answer/reaction",
+        "presentation": "Speaker/reaction visibility restrained punches contextual cutaways"
+      },
+      {
+        "name": "Educational",
+        "story": "Concept mechanism example takeaway",
+        "presentation": "Proof diagrams/demonstration and explanation-paced layout"
+      },
+      {
+        "name": "Tech Review",
+        "story": "Criterion shown evidence qualified verdict",
+        "presentation": "Product comparisons aligned with features/limitations"
+      }
+    ],
+    "phase_1": "one resolved IDEOGEN policy over current defaults; no five-family implementation"
+  },
+  "canonical_contracts": {
+    "EvidenceTimeline": "Extension projection of existing perception artifacts; declares source/final time domain and uncertainty; not editorial authority",
+    "EditTimeline": "Canonical executable source spans/order/removals/joins/caption/audio/config/presentation state",
+    "CompositionGraph": {
+      "current_state": "planning only",
+      "target": "deterministic derived visual-layer projection of same EditTimeline revision/hash",
+      "phase_2_subset": [
+        "video",
+        "text",
+        "image",
+        "local video",
+        "normalized transforms",
+        "z-order",
+        "supported motion metadata"
+      ],
+      "independent_editable_timing": false,
+      "current_ffmpeg_consumption": "existing timeline/layout interface remains until graph-consumption parity",
+      "unsupported_effect": "record optional fallback or hold required effect; no arbitrary code"
+    },
+    "timing": {
+      "new_plan_domain": "half-open output milliseconds",
+      "source_domain": "source milliseconds retained in timeline",
+      "legacy_helpers": "explicit seconds and camera pixel-coordinate adapters retained",
+      "shared_remap": [
+        "semantic anchors",
+        "captions",
+        "audio",
+        "camera",
+        "B-roll"
+      ],
+      "invariants": [
+        "same timeline/graph duration",
+        "same revision/hash",
+        "valid target/asset refs",
+        "no duplicated timing owner"
+      ]
+    }
+  },
+  "system_mapping": [
+    {
+      "component": "Video Intelligence",
+      "disposition": "KEEP",
+      "owner": [
+        "REVERSE",
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/video_intelligence/",
+        "backend/video_intelligence_api.py",
+        "app/src/components/VideoIntelligenceReview.tsx"
+      ],
+      "current_state": "Existing Library/Analyze/Shorts/Review/Compare/Learning projections",
+      "migration": "Reuse current inspection and learning surfaces; no new Reverse shell"
+    },
+    {
+      "component": "Legacy Analyzer UI",
+      "disposition": "DEPRECATE LATER",
+      "owner": [
+        "compatibility"
+      ],
+      "evidence_paths": [
+        "app/src/components/Analyzer.tsx",
+        "pipeline/ideogen_pipeline/video_intelligence/legacy.py",
+        "backend/video_intelligence_retirement_api.py"
+      ],
+      "current_state": "Retired from normal navigation; compatibility routes remain",
+      "migration": "Delete residual UI only after caller and redirect parity"
+    },
+    {
+      "component": "Analyzer backend and Video DNA",
+      "disposition": "KEEP",
+      "owner": [
+        "shared_evidence"
+      ],
+      "evidence_paths": [
+        "backend/analyzer_views.py",
+        "pipeline/ideogen_pipeline/analysis_runs.py",
+        "pipeline/ideogen_pipeline/video_dna.py"
+      ],
+      "current_state": "Duration-independent immutable DNA snapshots and analysis runs",
+      "migration": "Preserve latest-attempt versus latest-usable semantics"
+    },
+    {
+      "component": "Dataset UI remnants",
+      "disposition": "DEPRECATE LATER",
+      "owner": [
+        "compatibility"
+      ],
+      "evidence_paths": [
+        "app/src/components/DatasetExplorer.tsx",
+        "app/src/components/dataset/",
+        "docs/video_intelligence_legacy_ui_retirement_v1.md"
+      ],
+      "current_state": "Normal navigation retired; VI owns replacement access",
+      "migration": "Retain compatibility and operator access until deletion is justified"
+    },
+    {
+      "component": "Dataset Factory",
+      "disposition": "EXTEND",
+      "owner": [
+        "KNOWLEDGE",
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+        "pipeline/ideogen_pipeline/dataset_factory/registry.py",
+        "pipeline/ideogen_pipeline/dataset_factory/importers.py",
+        "pipeline/ideogen_pipeline/dataset_factory/reference_profiles.py"
+      ],
+      "current_state": "Typed v1 records, artifact import, approved reference profiles",
+      "migration": "Append DNA/trust/profile sidecars and conditional cadence; no rewrite"
+    },
+    {
+      "component": "Reverse Edit",
+      "disposition": "EXTEND",
+      "owner": [
+        "REVERSE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/reverse_edit/__init__.py",
+        "pipeline/ideogen_pipeline/reverse_edit/short_only.py",
+        "pipeline/ideogen_pipeline/reverse_edit/aggregation.py",
+        "pipeline/ideogen_pipeline/reverse_edit/human_review.py"
+      ],
+      "current_state": "Evidence-backed short and paired analysis with uncertainty",
+      "migration": "Project eight DNA families and explicit evidence levels"
+    },
+    {
+      "component": "Gap validation",
+      "disposition": "KEEP",
+      "owner": [
+        "REVERSE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/reverse_edit/gap_validation.py",
+        "pipeline/ideogen_pipeline/dataset_factory/importers.py"
+      ],
+      "current_state": "Raw gaps remain candidates until matching validation",
+      "migration": "Only verified covered removals may teach REMOVE"
+    },
+    {
+      "component": "Audio transcript and visual alignment",
+      "disposition": "KEEP",
+      "owner": [
+        "REVERSE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/reverse_edit/alignment.py",
+        "pipeline/ideogen_pipeline/reverse_edit/transcript_alignment.py",
+        "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+        "pipeline/ideogen_pipeline/reverse_edit/vocals.py"
+      ],
+      "current_state": "Spectral/transcript alignment and bounded local visual corroboration",
+      "migration": "Reuse all evidence channels; retain conflicts and abstentions"
+    },
+    {
+      "component": "Source analysis",
+      "disposition": "EXTEND",
+      "owner": [
+        "shared_evidence"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/source_analysis/stage.py",
+        "pipeline/ideogen_pipeline/source_analysis/story.py",
+        "pipeline/ideogen_pipeline/source_analysis/visual.py",
+        "pipeline/ideogen_pipeline/source_analysis/editing.py",
+        "pipeline/ideogen_pipeline/source_analysis/captions.py"
+      ],
+      "current_state": "Cached story/visual/caption/audio observations; sparse coverage",
+      "migration": "Enrich motion and B-roll observations without forced deep rerun"
+    },
+    {
+      "component": "Cheap clipping evidence and cache",
+      "disposition": "KEEP",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/clipping_evidence.py",
+        "pipeline/ideogen_pipeline/cached_source.py"
+      ],
+      "current_state": "Fast evidence before selection; deep source analysis after rendering",
+      "migration": "Maintain first-output path and verified cached-source provenance"
+    },
+    {
+      "component": "Candidate recall and ranking",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/candidates/selection.py",
+        "pipeline/ideogen_pipeline/candidates/stage.py",
+        "pipeline/ideogen_pipeline/scoring/stage.py"
+      ],
+      "current_state": "Story recall, ranking, duration/dedupe/diversity portfolio; v2 score projection",
+      "migration": "Immutable selected-story handoff; no compression authority in ranking"
+    },
+    {
+      "component": "Clip-plan construction and retention",
+      "disposition": "MERGE",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/candidates/clip_plan.py",
+        "pipeline/ideogen_pipeline/retention_edit_production.py",
+        "pipeline/ideogen_pipeline/retention_semantic_decision.py"
+      ],
+      "current_state": "Selection batch also proposes edits; downstream retention does guarded editing",
+      "migration": "Converge compression/variant authority in existing downstream stage; preserve old artifacts"
+    },
+    {
+      "component": "Retention Planner package",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/retention_planner/orchestrator.py",
+        "pipeline/ideogen_pipeline/retention_planner/contracts.py",
+        "pipeline/ideogen_pipeline/retention_planner/input_adapter.py"
+      ],
+      "current_state": "Packaged helpers already reused in production",
+      "migration": "Extend existing orchestration, not a new planner service"
+    },
+    {
+      "component": "Experimental sidecar and Gold wrappers",
+      "disposition": "DO NOT TOUCH",
+      "owner": [
+        "evaluation"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/retention_planner/sidecar.py",
+        "pipeline/ideogen_pipeline/retention_planner/render_sidecar.py",
+        "gold/retention_planner_v1/"
+      ],
+      "current_state": "Source-only experimental routing and held-out comparisons",
+      "migration": "Keep production on canonical renderer; prevent Gold/manual evaluation leakage"
+    },
+    {
+      "component": "Context Minimality and semantic safety guards",
+      "disposition": "KEEP",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/retention_planner/context_minimality_v1.py",
+        "pipeline/ideogen_pipeline/retention_planner/semantic_continuity_guard_v1.py",
+        "pipeline/ideogen_pipeline/retention_planner/opening_self_containment_v1.py",
+        "pipeline/ideogen_pipeline/retention_planner/causal_setup_preservation_v1.py",
+        "pipeline/ideogen_pipeline/retention_planner/planner_safety_pass_v1.py"
+      ],
+      "current_state": "Context/core/antecedent/causal/opening/payoff checks",
+      "migration": "Preserve conservative classifications and protected uncertainty"
+    },
+    {
+      "component": "Variant Decision Planner",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/retention_planner/variant_decision_planner_v1.py"
+      ],
+      "current_state": "Safety routing and pairwise dominance; no weighted edit-quality score",
+      "migration": "Critic over consistent Safe/Tight/Aggressive set with winner/tie/hold reasons"
+    },
+    {
+      "component": "Safe Edit and micro cleanup",
+      "disposition": "KEEP",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/safe_edit_execution.py",
+        "pipeline/ideogen_pipeline/micro_speech_cleanup.py",
+        "pipeline/ideogen_pipeline/retention_edit_production.py"
+      ],
+      "current_state": "Word-safe cuts, duration fallback and final revalidation",
+      "migration": "Keep cleanup after winner; revalidate actual final spans"
+    },
+    {
+      "component": "Legacy compression stages",
+      "disposition": "DEPRECATE LATER",
+      "owner": [
+        "compatibility"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/semantic_compression_stage.py",
+        "pipeline/ideogen_pipeline/safe_edit_execution_stage.py"
+      ],
+      "current_state": "Replaced in normal stage path; helpers/checkpoints still used",
+      "migration": "Retire only after resume and caller parity; do not delete shared helpers"
+    },
+    {
+      "component": "EditTimeline and remap",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/edit_timeline.py",
+        "pipeline/ideogen_pipeline/edits/timeline.py"
+      ],
+      "current_state": "Canonical executable state, source/output timing and config snapshots",
+      "migration": "Add versioned plan references and regenerate derived graph from same revision"
+    },
+    {
+      "component": "CompositionGraph planning",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "docs/ideogen_architecture_freeze_v1.md"
+      ],
+      "current_state": "Planning boundary only; no runtime schema/executor found",
+      "migration": "Minimal derived current-capability projection in Phase 2"
+    },
+    {
+      "component": "Caption system",
+      "disposition": "KEEP",
+      "owner": [
+        "CREATE",
+        "REVERSE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/captions/ass.py",
+        "pipeline/ideogen_pipeline/captions/styles.py",
+        "pipeline/ideogen_pipeline/source_analysis/captions.py",
+        "app/src/captionPreview.ts"
+      ],
+      "current_state": "ASS captions and existing grouping/style/placement/animation",
+      "migration": "Reuse supported animation primitives and shared output timing"
+    },
+    {
+      "component": "DynamicLayoutPlan",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/clipping_styles.py",
+        "pipeline/ideogen_pipeline/layout_placement.py",
+        "pipeline/ideogen_pipeline/layout_placements_v1.json"
+      ],
+      "current_state": "Compatibility projection of executable layout_plan",
+      "migration": "Keep one layout owner; integrate semantic/cadence policies"
+    },
+    {
+      "component": "B-roll",
+      "disposition": "EXTEND",
+      "owner": [
+        "REVERSE",
+        "CREATE",
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/clipping_styles.py",
+        "pipeline/ideogen_pipeline/clipping_fast.py",
+        "pipeline/ideogen_pipeline/render/renderer.py"
+      ],
+      "current_state": "Declared tagged local image/video assets and timed split/full inserts",
+      "migration": "Structured relevance/purpose/cadence using current assets and executor"
+    },
+    {
+      "component": "Camera and motion",
+      "disposition": "EXTEND",
+      "owner": [
+        "REVERSE",
+        "CREATE",
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/camera/",
+        "pipeline/ideogen_pipeline/clipping_styles.py",
+        "pipeline/ideogen_pipeline/captions/ass.py"
+      ],
+      "current_state": "Trajectories and bounded semantic beat punches; sparse cached geometry",
+      "migration": "MotionPlan adapter over supported capabilities; retain pixel-coordinate adapter"
+    },
+    {
+      "component": "Creative styles and templates",
+      "disposition": "EXTEND",
+      "owner": [
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/creative_variants.py",
+        "pipeline/ideogen_pipeline/clip_styles.py",
+        "pipeline/ideogen_pipeline/creative_templates.py",
+        "pipeline/ideogen_pipeline/generation_config.py"
+      ],
+      "current_state": "Presentation policies and manual overrides",
+      "migration": "EditingProfile sits above existing styles; no gallery rebuild"
+    },
+    {
+      "component": "Audio intelligence",
+      "disposition": "KEEP",
+      "owner": [
+        "shared_evidence",
+        "CREATE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/events/intelligence.py",
+        "pipeline/ideogen_pipeline/events/stage.py",
+        "pipeline/ideogen_pipeline/music/brief.py",
+        "pipeline/ideogen_pipeline/render/renderer.py"
+      ],
+      "current_state": "Audio observations, RMS/event curves and join fades",
+      "migration": "Reuse evidence and cleanup; detected music/SFX does not imply production mixing policy"
+    },
+    {
+      "component": "Creator catalog",
+      "disposition": "KEEP",
+      "owner": [
+        "REVERSE",
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/creator_sources.py",
+        "pipeline/ideogen_pipeline/video_intelligence/creators.py",
+        "app/src/components/VideoIntelligenceDiscover.tsx"
+      ],
+      "current_state": "Creator/catalog attribution and metadata",
+      "migration": "Use creator/style context; popularity does not grant approval"
+    },
+    {
+      "component": "Review",
+      "disposition": "EXTEND",
+      "owner": [
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/video_intelligence/review.py",
+        "backend/dataset_api.py",
+        "app/src/components/VideoIntelligenceReview.tsx"
+      ],
+      "current_state": "Latest explicit approval and immutable history",
+      "migration": "Separate approval, alignment verification and target eligibility"
+    },
+    {
+      "component": "Compare",
+      "disposition": "KEEP",
+      "owner": [
+        "LEARN"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/video_intelligence/compare.py",
+        "app/src/components/VideoIntelligenceCompare.tsx",
+        "pipeline/ideogen_pipeline/dataset_factory/contracts.py"
+      ],
+      "current_state": "Same-source/story preferences and reason/history records",
+      "migration": "Preserve compatibility and explicit preference semantics"
+    },
+    {
+      "component": "Professional reference workflows",
+      "disposition": "EXTEND",
+      "owner": [
+        "REVERSE",
+        "KNOWLEDGE"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/dataset_factory/reference_intake.py",
+        "pipeline/ideogen_pipeline/dataset_factory/batches.py",
+        "pipeline/ideogen_pipeline/video_intelligence/reference_shorts.py"
+      ],
+      "current_state": "Paired reference intake and mapped short projections",
+      "migration": "Add professional provenance/verification overlays and optional final-only DNA attachment"
+    },
+    {
+      "component": "Renderer and editor rerender",
+      "disposition": "KEEP",
+      "owner": [
+        "RENDER"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/render/stage.py",
+        "pipeline/ideogen_pipeline/render/renderer.py",
+        "pipeline/ideogen_pipeline/edits/render_clip.py"
+      ],
+      "current_state": "Existing FFmpeg execution, output QA and edit rerender",
+      "migration": "Integrate supported plans in both callers; no engine replacement"
+    },
+    {
+      "component": "Identity jobs storage and backup",
+      "disposition": "DO NOT TOUCH",
+      "owner": [
+        "shared_infrastructure"
+      ],
+      "evidence_paths": [
+        "pipeline/ideogen_pipeline/video_intelligence/identity.py",
+        "pipeline/ideogen_pipeline/video_intelligence/identity_index.py",
+        "pipeline/ideogen_pipeline/jobs/queue.py",
+        "pipeline/ideogen_pipeline/dataset_factory/object_store.py",
+        "pipeline/ideogen_pipeline/dataset_factory/backup.py"
+      ],
+      "current_state": "Existing identity/queue/artifacts/object storage and data protection",
+      "migration": "No source merges, data rewrite, queue replacement or infrastructure migration"
+    }
+  ],
+  "roadmap": [
+    {
+      "phase": "Phase 1",
+      "duration": "1–2 days",
+      "priority": "Coherent opening/context/compression and best supported variant choice",
+      "tasks": [
+        {
+          "id": "P1.1",
+          "title": "Reference DNA v1 and eligibility overlay",
+          "estimate": "3–4h",
+          "depends_on": [],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/dataset_factory/reference_profiles.py",
+            "pipeline/ideogen_pipeline/dataset_factory/reference_dna.py",
+            "pipeline/tests/test_retention_edit_production_v1.py",
+            "pipeline/tests/test_video_intelligence_reference_shorts_v1.py"
+          ],
+          "acceptance_criteria": [
+            "Eight DNA families expose evidence and unknowns from cached artifacts",
+            "Final-only has no source operations; approved generated output is not Tier A",
+            "Generic aligned status is not verified; Tier A exposes covered verified operations only",
+            "Old registry records remain unchanged"
+          ],
+          "verification": [
+            "Cache-only/synthetic final-only, partial, known-generation, verified-pair, missing-artifact and revocation fixtures",
+            "Original fixture hash comparison"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": [
+            "pipeline/ideogen_pipeline/dataset_factory/reference_dna.py"
+          ]
+        },
+        {
+          "id": "P1.2",
+          "title": "Relevant professional-edit retrieval",
+          "estimate": "2–3h",
+          "depends_on": [
+            "P1.1"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/dataset_factory/reference_profiles.py",
+            "pipeline/ideogen_pipeline/retention_edit_production.py",
+            "pipeline/tests/test_retention_edit_production_v1.py"
+          ],
+          "acceptance_criteria": [
+            "Filter latest approval, professional origin, operation tier and evaluation exclusion",
+            "Rank structural relevance; at most three distinct hints; B/C presentation only",
+            "Review/profile/verification changes invalidate cache; no eligible reference works"
+          ],
+          "verification": [
+            "Deterministic relevance/tie ordering and stale-approval tests",
+            "Same-source held-out exclusion and no-copy words/timestamps fixtures"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": []
+        },
+        {
+          "id": "P1.3",
+          "title": "Separate selection from construction",
+          "estimate": "3–4h",
+          "depends_on": [
+            "P1.1"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/candidates/clip_plan.py",
+            "pipeline/ideogen_pipeline/candidates/stage.py",
+            "pipeline/ideogen_pipeline/retention_semantic_decision.py",
+            "pipeline/tests/test_clip_plan_v2.py",
+            "pipeline/tests/test_production_clipping_fix_v1.py"
+          ],
+          "acceptance_criteria": [
+            "Ranking emits story envelope/rationale and supported headline basis, no compressed variants",
+            "Construction edits only the immutable selected-story portfolio",
+            "Provider failure preserves valid dynamic portfolios and old artifact compatibility",
+            "One semantic call per selected story; zero per variant"
+          ],
+          "verification": [
+            "Mocked call counts and zero/one/many portfolio fixtures",
+            "Duration, dedupe/diversity, context and no-fabrication checks"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": []
+        },
+        {
+          "id": "P1.4",
+          "title": "Editor Brain v2 variants and Critic v1",
+          "estimate": "4–5h",
+          "depends_on": [
+            "P1.3",
+            "P1.2"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/retention_edit_production.py",
+            "pipeline/ideogen_pipeline/retention_planner/variant_decision_planner_v1.py",
+            "pipeline/tests/test_retention_edit_production_v1.py",
+            "pipeline/tests/test_experimental_planner_orchestrator_v1.py",
+            "pipeline/ideogen_pipeline/selection_trace.py"
+          ],
+          "acceptance_criteria": [
+            "Deduplicated Safe/Tight/Aggressive plans derive from one semantic analysis",
+            "Unsafe/uncertain variants hold; shortest duration is not the objective",
+            "Winner/feature deltas/reasons/fallback persist; failed baseline remains review-only",
+            "Final cleanup/safety preserve protected context and selected count"
+          ],
+          "verification": [
+            "Source-only cached Anton/Boxer/Lacy plan comparison without rendering",
+            "Synthetic question/antecedent/payoff/tie/provider-failure fixtures",
+            "Gold/manual held-out leakage checks"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": []
+        }
+      ],
+      "checkpoint": [
+        "Focused contract and existing stage path checks pass",
+        "Readable before/after plans",
+        "No new UI/renderer needed",
+        "No missing-data shortcut to Tier A"
+      ]
+    },
+    {
+      "phase": "Phase 2",
+      "duration": "2–4 days",
+      "priority": "Structured motion/B-roll tied to winning edit using existing capabilities",
+      "tasks": [
+        {
+          "id": "P2.1",
+          "title": "Motion B-roll Attention DNA and conditional cadence",
+          "estimate": "0.5–1 day",
+          "depends_on": [
+            "P1.1"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/reverse_edit/short_only.py",
+            "pipeline/ideogen_pipeline/reverse_edit/aggregation.py",
+            "pipeline/ideogen_pipeline/dataset_factory/reference_dna.py",
+            "pipeline/tests/test_reverse_edit_v1.py",
+            "pipeline/tests/test_dataset_factory_v1.py"
+          ],
+          "acceptance_criteria": [
+            "Event vocabulary includes purpose, timing and speech/audio offsets",
+            "Creator/style/story cadence records coverage and unique sources",
+            "Sparse trajectories/origins remain unknown; simultaneous changes grouped"
+          ],
+          "verification": [
+            "Cached final-only/paired observations and manual event fixtures",
+            "Coverage and cadence grouping assertions"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": [
+            "pipeline/ideogen_pipeline/dataset_factory/reference_dna.py"
+          ]
+        },
+        {
+          "id": "P2.2",
+          "title": "Structured plans through existing layout and camera",
+          "estimate": "1–1.5 days",
+          "depends_on": [
+            "P1.4",
+            "P2.1"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/presentation_plans.py",
+            "pipeline/ideogen_pipeline/clipping_styles.py",
+            "pipeline/ideogen_pipeline/generation_config.py",
+            "pipeline/tests/test_dynamic_layout_mvp_v1.py",
+            "pipeline/tests/test_creative_variants_v1.py"
+          ],
+          "acceptance_criteria": [
+            "One resolved IDEOGEN policy outputs MotionPlan BrollPlan LayoutPlan",
+            "Supported local assets and camera/caption motion use shared final output remap",
+            "B-roll Off and manual crop/frame win; required proof preserved",
+            "Missing optional assets fall back; no added model calls"
+          ],
+          "verification": [
+            "Source-gap and removed-anchor remap fixtures",
+            "Caption-safe geometry, missing/provenance-free assets and override checks"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": [
+            "pipeline/ideogen_pipeline/presentation_plans.py"
+          ]
+        },
+        {
+          "id": "P2.3",
+          "title": "Minimal CompositionGraph and caller parity",
+          "estimate": "0.5–1 day",
+          "depends_on": [
+            "P2.2"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/edit_timeline.py",
+            "pipeline/ideogen_pipeline/composition_graph.py",
+            "pipeline/ideogen_pipeline/render/stage.py",
+            "pipeline/ideogen_pipeline/edits/render_clip.py",
+            "pipeline/tests/test_edit_timeline_v1.py"
+          ],
+          "acceptance_criteria": [
+            "EditTimeline stays canonical; graph derives from identical revision/hash",
+            "Source ranges duration and track/layer targets agree",
+            "Legacy timelines replay; unsupported effects hold/fall back explicitly",
+            "FFmpeg interface remains current"
+          ],
+          "verification": [
+            "Structured current-capability fixture projection and timing assertions",
+            "Normal render/manual rerender adapter parity without introducing another engine"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": [
+            "pipeline/ideogen_pipeline/composition_graph.py"
+          ]
+        },
+        {
+          "id": "P2.4",
+          "title": "Quality checkpoint and learning linkage",
+          "estimate": "0.5 day",
+          "depends_on": [
+            "P2.3"
+          ],
+          "likely_files": [
+            "pipeline/ideogen_pipeline/dataset_factory/importers.py",
+            "pipeline/ideogen_pipeline/video_intelligence/learning.py",
+            "pipeline/tests/test_dataset_factory_v1.py",
+            "pipeline/tests/test_video_intelligence_learning_v1.py"
+          ],
+          "acceptance_criteria": [
+            "AI plan variants winner realized presentation profile retrieval and output hashes link",
+            "Human corrections/preferences preserve history; no automatic approval or training",
+            "Relevant reviewed quality improves without changing facts counts or overrides"
+          ],
+          "verification": [
+            "Schema/read compatibility and lineage fixtures",
+            "During future implementation only: small authorized cached comparison render, visual review and join audition",
+            "Report paired review and latency; no unsupported retention uplift"
+          ],
+          "status": "planned_not_implemented",
+          "proposed_new_files": []
+        }
+      ],
+      "checkpoint": [
+        "Reviewed supported presentation improves relevant clips",
+        "Facts count manual settings preserved",
+        "Missing assets explicit fallback",
+        "Report paired preference and latency, not retention uplift",
+        "If gate fails retain Phase 1 and disable optional integration"
+      ]
+    },
+    {
+      "phase": "Phase 3",
+      "duration": "later",
+      "tasks": [
+        "Expand professional coverage and verified alignments",
+        "Prototype dense motion/B-roll observations only for measured gaps",
+        "Small rankers after preference coverage and held-out baseline",
+        "HyperFrames then matched Remotion prototype after demonstrated FFmpeg gap",
+        "OTIO rich graphics/Lottie additional profile families spoken MOVE fine-tuning after measured need"
+      ],
+      "checkpoint": [
+        "No six-month rewrite or mandatory infrastructure foundation",
+        "Promote experiments only with evidence and compatibility"
+      ]
+    }
+  ],
+  "research_backlog": [
+    {
+      "bucket": "IMPLEMENT NOW",
+      "candidate": "Professional edit reverse engineering",
+      "decision": "Extend existing Reverse and verification/DNA projections",
+      "promotion_gate": "Verified covered decisions with explicit uncertainty",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "IMPLEMENT NOW",
+      "candidate": "Retrieval from approved edits",
+      "decision": "Local deterministic relevance ranking with approval/professional/tier/split filters",
+      "promotion_gate": "Measure retrieval errors before adding embeddings or infrastructure",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "IMPLEMENT NOW",
+      "candidate": "Reference DNA Editor Brain variants Critic",
+      "decision": "Phase 1 current-path improvements",
+      "promotion_gate": "Focused plan/contract tests and source-only review",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "IMPLEMENT NOW",
+      "candidate": "Motion/B-roll plan integration",
+      "decision": "Phase 2 existing capabilities only",
+      "promotion_gate": "Quality and override/remap parity without more models",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "PROTOTYPE",
+      "candidate": "Lighthouse / Moment-DETR family",
+      "decision": "Query-conditioned retrieval/highlight saliency as candidate recall input",
+      "promotion_gate": "Held-out missed-story recall context completeness latency and cost improvement",
+      "primary_sources": [
+        "https://github.com/line/lighthouse",
+        "https://github.com/jayleicn/moment_detr"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "PROTOTYPE",
+      "candidate": "Multimodal highlight detection",
+      "decision": "Isolated recall experiment with cached features first",
+      "promotion_gate": "Better recall without worsening first-output path; retain semantic guards",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "PROTOTYPE",
+      "candidate": "HyperFrames",
+      "decision": "First renderer prototype when existing FFmpeg limitation is demonstrated",
+      "promotion_gate": "Same frozen graph fixture fidelity determinism timing failure/resource checks; isolated worker",
+      "primary_sources": [
+        "https://github.com/heygen-com/hyperframes"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "PROTOTYPE",
+      "candidate": "Remotion",
+      "decision": "Matched secondary React renderer prototype; no production replacement",
+      "promotion_gate": "Same fixture and actual license checkpoint",
+      "primary_sources": [
+        "https://www.remotion.dev/docs/",
+        "https://github.com/remotion-dev/remotion/blob/main/LICENSE.md"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "PROTOTYPE",
+      "candidate": "OTIO",
+      "decision": "Editorial interchange, not renderer or canonical graphics state",
+      "promotion_gate": "Cut/timing round-trip and explicit unsupported motion/caption loss",
+      "primary_sources": [
+        "https://opentimelineio.readthedocs.io/en/latest/"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "VEU-Bench",
+      "decision": "Editing recognition/reasoning/judging evaluation taxonomy",
+      "promotion_gate": "Internal evaluation tasks before expert-model training; not source operation labels",
+      "primary_sources": [
+        "https://arxiv.org/abs/2504.17828"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "HIVE",
+      "decision": "Human-Inspired automatic video editing with multimodal narrative understanding; not instructional image-editing HIVE",
+      "promotion_gate": "Study highlight/opening-ending/pruning decomposition and DramaAD domain transfer; no reproduction now",
+      "primary_sources": [
+        "https://aclanthology.org/2025.emnlp-industry.185/"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "Motion Canvas",
+      "decision": "Vector-animation and voice-over authoring reference",
+      "promotion_gate": "Demonstrated approved-component authoring need; no third runtime engine",
+      "primary_sources": [
+        "https://motioncanvas.io/docs/"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "Lottie",
+      "decision": "Animated vector asset/component, not editorial intelligence",
+      "promotion_gate": "Licensed fixed asset and capability validation",
+      "primary_sources": [
+        "https://lottie.github.io/"
+      ],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "Small learned rankers",
+      "decision": "Separate selection and same-story edit-Critic targets using interpretable features",
+      "promotion_gate": "Enough preference coverage, source/creator-held-out improvement over deterministic baselines",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "RESEARCH LATER",
+      "candidate": "Eventual fine-tuning",
+      "decision": "After stable contracts verified labels rights and retrieval/ranker baselines",
+      "promotion_gate": "Reproducible held-out gain and measured cost justification",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "AVOID NOW",
+      "candidate": "Three expensive LLM calls per candidate/variant",
+      "decision": "One semantic analysis per selected story; deterministic variants and Critic",
+      "promotion_gate": "No need established",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "AVOID NOW",
+      "candidate": "Wholesale renderer rewrite or broad CompositionGraph runtime",
+      "decision": "Keep FFmpeg and narrow derived projection",
+      "promotion_gate": "Only revisit demonstrated capability gap",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "AVOID NOW",
+      "candidate": "Arbitrary per-short renderer code",
+      "decision": "Structured plans and approved capability/component IDs only",
+      "promotion_gate": "Normal generation must remain structured-data-only",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "AVOID NOW",
+      "candidate": "Models vector database web B-roll synthetic media RL auto-training",
+      "decision": "No install/render/train/retrieval infrastructure in current plan execution",
+      "promotion_gate": "Measure actual coverage/relevance failure first",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    },
+    {
+      "bucket": "AVOID NOW",
+      "candidate": "Global alignment rewrite unattended spoken MOVE destructive cleanup",
+      "decision": "Keep current verification and source-order execution",
+      "promotion_gate": "Validated temporal/audio/semantic reorder and caller/data parity required",
+      "primary_sources": [],
+      "executed_in_this_task": false
+    }
+  ],
+  "rollout": {
+    "strategy": "Additive sidecars and existing config/checkpoint version mechanism",
+    "preserve": [
+      "raw candidates",
+      "original artifacts",
+      "v1 registry records",
+      "source identity",
+      "approved generated mappings",
+      "old timeline replay"
+    ],
+    "missing_sidecars": "existing defaults",
+    "cache_changes": "invalidate downstream plans for changed policy/reviews/verification/spans; no forced source rerun",
+    "rollback": "disable new policy/presentation integration for new runs; keep accepted outputs and old readers",
+    "deprecation_gate": "backend CLI editor resume and fixture parity"
+  },
+  "validation": {
+    "this_task": [
+      "JSON parse",
+      "Markdown/JSON engine task and diagram consistency",
+      "local evidence paths/links",
+      "git index HEAD and existing tracked diff preservation"
+    ],
+    "not_run": [
+      "production tests",
+      "frontend build",
+      "live model/detector jobs",
+      "media renders",
+      "Graphify regeneration"
+    ],
+    "future_implementation": [
+      "facts/context/dependencies",
+      "no fabricated timestamps",
+      "dynamic output counts",
+      "ASR alignment uncertainty",
+      "final-only trust",
+      "approval revocation",
+      "missing assets/B-roll Off",
+      "caption legibility/manual crop",
+      "source-gap remap",
+      "timeline/graph revision parity",
+      "provider/renderer fallback"
+    ]
+  },
+  "risks": [
+    "Sparse visual/OCR cannot precisely reconstruct professional motion",
+    "Existing source alignments are partial",
+    "Editor motives often remain hypotheses",
+    "Acoustic joins need audition",
+    "Cold per-story semantic calls add latency",
+    "Profile families and generated-video gains are unvalidated",
+    "Verified professional corpus coverage not fully inventoried in this task"
+  ],
+  "git_policy": {
+    "stage": false,
+    "commit": false,
+    "production_edits": false,
+    "expected_new_files": [
+      "docs/ideogen_master_architecture_v2.md",
+      "docs/ideogen_master_architecture_v2.json"
+    ],
+    "pre_existing_state": "preserve all staged/unstaged/untracked work"
+  },
+  "diagram": {
+    "format": "mermaid",
+    "source": "flowchart TD\n  RAW[\"RAW SOURCES: media + source identity\"] --> E[\"Existing evidence extraction: speech/story, visual, captions, audio\"]\n  PRO[\"PRO REFERENCES: final only OR source + final\"] --> R\n  E --> R\n  subgraph REVERSE[\"REVERSE — how was this edited?\"]\n    R[\"Existing Reverse Edit + source analysis\"] --> A[\"Audio / transcript / visual alignment + gap validation\"]\n    R --> O[\"Story, edit, visual, Motion, B-roll, caption, audio, Attention DNA\"]\n    A --> D[\"Verified EditorDecisionDNA — Tier A operations only\"]\n  end\n  O --> K\n  D --> K\n  subgraph KNOWLEDGE[\"KNOWLEDGE — existing Dataset Factory + artifact references\"]\n    K[\"ReferenceDNA + ProfessionalEditExample + verified decisions\"] --> P[\"Versioned EditingProfile + bounded retrieval\"]\n  end\n  E --> RECALL\n  P --> RANK\n  P --> SEM\n  P --> PRESENT\n  subgraph CREATE[\"CREATE — selection and construction stay separate\"]\n    RECALL[\"Candidate Recall: story windows + evidence\"] --> RANK[\"Candidate Ranking: source story quality + portfolio\"]\n    RANK --> SEM[\"Selected story → ONE semantic analysis\"]\n    SEM --> V[\"Deterministic Safe / Tight / Aggressive plans\"]\n    V --> CR[\"Edit Critic: vetoes + winner / abstention\"]\n    CR --> CLEAN[\"Mechanical audio/join cleanup + final safety\"]\n    CLEAN --> PRESENT[\"Presentation Policy: captions, headline, audio + layout\"]\n    PRESENT --> PLANS[\"MotionPlan + BrollPlan + LayoutPlan\"]\n    PLANS --> ET[\"Canonical EditTimeline: source spans, speech, captions, audio\"]\n    ET --> CG[\"Derived CompositionGraph: layers, layout, motion, B-roll\"]\n  end\n  ET --> RENDER[\"RENDER: existing FFmpeg adapter\"]\n  CG -. \"current supported subset; future adapters later\" .-> RENDER\n  RENDER --> QA[\"QA: timing, joins, framing, captions, asset availability\"]\n  QA --> REV[\"REVIEW / PERFORMANCE: judgments, corrections, preferences, outcomes\"]\n  subgraph LEARN[\"LEARN — evidence eligibility before policy updates\"]\n    REV --> L[\"Existing learning records + versioned summaries\"]\n    L --> POL[\"Story/edit policy + creator/style/story-specific cadence\"]\n  end\n  L --> K\n  POL --> P\n  POL --> RANK\n  POL --> SEM\n  POL --> PRESENT"
+  }
+}

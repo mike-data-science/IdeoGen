@@ -1,0 +1,510 @@
+{
+  "locators": [
+    {
+      "path": "backend/tests/test_generation_config_api.py",
+      "line": 19,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "backend/tests/test_generation_config_api.py",
+      "line": 51,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "backend/tests/test_generation_config_api.py",
+      "line": 61,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_analyzer_multimodal_v2.py",
+      "line": 22,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_canonical_editing_timeline_v1.py",
+      "line": 19,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_human_validation_calibration_v1.py",
+      "line": 18,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_media_fingerprint_temporal_fusion_v1.py",
+      "line": 23,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_media_fingerprint_temporal_fusion_v1.py",
+      "line": 118,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_motion_sound_design_v1.py",
+      "line": 32,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_regional_source_provenance_v1.py",
+      "line": 24,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_rendered_edits.py",
+      "line": 25,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_temporal_coherence_visual_identity_v2.py",
+      "line": 42,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_temporal_coherence_visual_identity_v2.py",
+      "line": 74,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/benchmark_visual_evidence_repair_v1.py",
+      "line": 19,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/dataset_factory/portability.py",
+      "line": 465,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/reverse_edit/batch.py",
+      "line": 21,
+      "prefix": [
+        "data",
+        "Clipizator"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/reverse_edit/gap_validation.py",
+      "line": 278,
+      "prefix": [
+        "data",
+        "Clipizator"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/visual_provenance/benchmark.py",
+      "line": 95,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/visual_provenance/benchmark.py",
+      "line": 95,
+      "prefix": [
+        "home",
+        "azureuser"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/visual_provenance/benchmark.py",
+      "line": 95,
+      "prefix": [
+        "home",
+        "azureuser"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_creative_variants_v1.py",
+      "line": 47,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_edit_timeline_v1.py",
+      "line": 24,
+      "prefix": [
+        "tmp",
+        "input.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_edit_timeline_v1.py",
+      "line": 49,
+      "prefix": [
+        "tmp",
+        "input.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_edit_timeline_v1.py",
+      "line": 91,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_edit_timeline_v1.py",
+      "line": 169,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_generation_config.py",
+      "line": 18,
+      "prefix": [
+        "tmp",
+        "source.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_pilot.py",
+      "line": 37,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_pilot.py",
+      "line": 53,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_pilot.py",
+      "line": 87,
+      "prefix": [
+        "tmp",
+        "video.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_pilot.py",
+      "line": 108,
+      "prefix": [
+        "tmp",
+        "video.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 70,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 73,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 80,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 88,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 97,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 106,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 115,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 123,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_queue.py",
+      "line": 132,
+      "prefix": [
+        "tmp",
+        "x.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_run_evidence_manifest_v1.py",
+      "line": 16,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_system_lab_sandbox_v1.py",
+      "line": 27,
+      "prefix": [
+        "tmp",
+        "escape"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_video_intelligence_discovery_v1.py",
+      "line": 34,
+      "prefix": [
+        "tmp",
+        "a"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_video_intelligence_intake_v1.py",
+      "line": 85,
+      "prefix": [
+        "tmp",
+        "video.mp4"
+      ],
+      "classification": "SAFE_RUNTIME_DEFAULT",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "pipeline/tests/test_vm_data_pack_v1.py",
+      "line": 125,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/build_system_lab_visual_v2.py",
+      "line": 13,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/build_system_lab_visual_v2.py",
+      "line": 51,
+      "prefix": [
+        "home",
+        "azureuser"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/build_system_lab_visual_v2.py",
+      "line": 52,
+      "prefix": [
+        "home",
+        "azureuser"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/check_migration_restore_v1.py",
+      "line": 32,
+      "prefix": [
+        "data",
+        "Clipizator"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/check_migration_restore_v1.py",
+      "line": 32,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    },
+    {
+      "path": "scripts/check_migration_restore_v1.py",
+      "line": 39,
+      "prefix": [
+        "data",
+        "publikclip"
+      ],
+      "classification": "SHOULD_PARAMETERIZE",
+      "restore": "Preserve current /data and home roots first; no scientific locator mutation"
+    }
+  ],
+  "blockers_fixed": [],
+  "required_roots": [
+    "/data/Clipizator",
+    "/data/publikclip"
+  ],
+  "policy": "No broad path refactor. Browser test harness /tmp dependency must be reinstalled."
+}

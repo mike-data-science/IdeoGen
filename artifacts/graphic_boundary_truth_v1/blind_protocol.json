@@ -1,0 +1,26 @@
+{
+  "steps": [
+    "Seal object identity without machine data",
+    "Choose mask/no-mask/partial/unknown independently",
+    "Optional conservative boundary + temporal judgment",
+    "Save human truth; then inspect frozen machine evidence"
+  ],
+  "boundary_rule": "When uncertain, keep real scene pixels OUT of the mask. Unknown edges are valid.",
+  "semantic_choices": [
+    "GRAPHIC",
+    "PHYSICAL_OBJECT",
+    "SCENE_TEXT",
+    "PERSON",
+    "BACKGROUND",
+    "MIXED",
+    "CANNOT_TELL"
+  ],
+  "truth_quality": [
+    "exact_polygon",
+    "approximate_polygon",
+    "box_only",
+    "semantic_only",
+    "unknown"
+  ],
+  "machine_reveal": "Only after final completion; no predicted mask, scores or semantic state in blind API responses."
+}

@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import ts from '../node_modules/typescript/lib/typescript.js';
+const source=fs.readFileSync(new URL('../src/components/systemLab/visualRetrievalTruthFlow.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const {truthView}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const q={split:'DEVELOPMENT',truth_level:'T1_SOURCE_VIDEO_ONLY',eligible_metrics:{source_video_recall:true,source_window_recall:false,timestamp_error:false,region_source_recall:false}};
+test('truth level and video-only eligibility render independently',()=>{const v=truthView(q);assert.equal(v.level,'T1');assert.equal(v.relation,'KNOWN SOURCE');assert.deepEqual(v.metrics.map(m=>m.eligible),[true,false,false,false])});
+test('holdout hides level, relation and all eligibility even if caller provides answers',()=>{const v=truthView({...q,split:'HOLDOUT'});assert.equal(v.level,'SEALED');assert.equal(v.relation,'HOLDOUT TRUTH SEALED');assert.ok(v.metrics.every(m=>m.eligible===null));assert.equal(JSON.stringify(v).includes('T1'),false)});
+test('missing truth is UNKNOWN and never creates metric eligibility',()=>{const v=truthView({split:'DEVELOPMENT'});assert.equal(v.level,'UNKNOWN');assert.equal(v.relation,'UNKNOWN');assert.ok(v.metrics.every(m=>m.eligible===null))});
+test('verified point does not pretend to be a verified window',()=>{const v=truthView({...q,truth_level:'T4_FRAME_OR_REGION_EXACT'});assert.equal(v.relation,'VERIFIED POINT');assert.equal(v.metrics[1].eligible,false)});
+test('page is read-only with a leakage inspector and no machine execution control',()=>{const s=fs.readFileSync(new URL('../src/components/systemLab/VisualRetrievalTruth.tsx',import.meta.url),'utf8');assert.match(s,/Leakage inspector/);assert.match(s,/Candidate-generating artifacts/);assert.match(s,/SELF REFERENTIAL/);assert.match(s,/no retrieval executed/);assert.doesNotMatch(s,/method:\s*['"]POST/);assert.match(s,/view.sealed\?/)});

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "safe": {
+    "left": 0.09,
+    "right": 0.09,
+    "top": 0.055,
+    "bottom": 0.17,
+    "footer_bottom": 0.08
+  },
+  "regions": {
+    "wide_source": {
+      "primary": [
+        0.04,
+        0.29,
+        0.92,
+        0.32
+      ]
+    },
+    "split_top_broll": {
+      "primary": [
+        0,
+        0.55,
+        1,
+        0.43
+      ],
+      "secondary": [
+        0.04,
+        0.19,
+        0.92,
+        0.34
+      ]
+    },
+    "split_bottom_broll": {
+      "primary": [
+        0,
+        0.19,
+        1,
+        0.43
+      ],
+      "secondary": [
+        0.04,
+        0.64,
+        0.92,
+        0.32
+      ]
+    },
+    "full_broll": {
+      "secondary": [
+        0.04,
+        0.19,
+        0.92,
+        0.79
+      ]
+    }
+  }
+}

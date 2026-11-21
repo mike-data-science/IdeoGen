@@ -1,0 +1,7 @@
+{
+  "semantic": "Graphic vs physical on explicit semantic labels; UNKNOWN/MIXED separate, machine abstention not negative proof.",
+  "pixel": "Exact/approximate polygons only, reported separately. Precision/IoU require explicit outside-outline scene check. Box/semantic truth never yields pixel IoU.",
+  "controls": "Region-level false mask contact, not manufactured physical pixel truth. Development results separate from holdout.",
+  "descriptor": "Recorded ORB metadata only; nominal patch footprints, not exact BRIEF pixel dependencies. Unavailable recordings stay UNKNOWN.",
+  "execution": "Explicit CLI freeze, then explicit evaluation. No save-triggered ORB, inference or policy tuning."
+}

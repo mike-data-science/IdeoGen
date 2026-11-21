@@ -1,0 +1,43 @@
+{
+  "schema_version": "sscd_source_retrieval_baseline_v1",
+  "created_at": "2026-10-20T20:57:40.747561+00:00",
+  "HEAD": "ae986ed4c9b179ff4ade1ec187d68187b5b034b0",
+  "truth_manifest_sha256": "940f13e3b874e3373634077ef870f107955415cece4ace394dcbfb46cabc88ce",
+  "source_pool_sha256": "37b4ef2c780a67e4a4242ee98f28bf709db1f3c0a9420fa2b5646bc6bacf70e0",
+  "query_manifest_sha256": "1e4e23d9c37442599acb2b2f45bd4a602e1ab46f35e142b9377415a1ac48f348",
+  "orb_protocol_sha256": "83076cd9ea5660672c1dfeae0057fac519d651571bdbe9c457280bcda86fb836",
+  "model_sha256": "9f26bd4c848cc19b73d2ae92eea6e04886f61a7b764ceb7a13aeee62e6a6db56",
+  "worker_sha256": "7bd646e2e72fce67dd19ffb14bd9fbcb6ac447e720ca275e25492570cfa7b327",
+  "preprocess": {
+    "resize": [
+      320,
+      320
+    ],
+    "interpolation": "PIL_BILINEAR",
+    "antialias": true,
+    "color": "RGB",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "mask_policy": "NONE",
+  "schedule_sha256": "60be54aeb80eaecf3f9f69366668e4412bbfff19c1bdaafd4ed9fe948f18eee8",
+  "sampling": "Exact original ORB per-query/per-mode global and refinement sets. No new timestamps.",
+  "selection_bias": "Refinement windows were selected by ORB, not SSCD. Representation comparison conditional on this ORB-selected frame pool.",
+  "abstention": "No similarity threshold: raw ranking only, all finite embeddings ranked. No score is a provenance confidence.",
+  "verification": "Existing unchanged ORB900/RANSAC after ranking, top 10 frame hits; no score fusion.",
+  "metrics": "Call unchanged ORB evaluator score_rows; same 62/35/27 video denominators and 22/17/5 T4 diagnostics.",
+  "truth_access": "Both prediction files sealed before evaluator loads private truth. Worker has no truth dependency.",
+  "paired_comparison": "Eligible positives only; win means better correct-video rank; BOTH_FAIL means both top-1 wrong. No hybrid implementation.",
+  "timing_failure_diagnostic_ms": 15000,
+  "batch_size": 32,
+  "workers": 4,
+  "seal_sha256": "164a0fe8b9418bbc2cdf15a082b56d5630d1d22eb862dbf4ba08504cc9d035e9"
+}

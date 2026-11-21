@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "graphic_boundary_human_truth_v1",
+  "title": "Graphic boundary human truth revision",
+  "type": "object",
+  "required": ["schema", "review_id", "reviewer", "candidate_id", "source_family", "frame_id", "timestamp_ms", "semantic_class", "mask_decision", "boundary", "temporal_identity", "screen_locked", "confidence", "blind_phase", "revision", "state", "created_at", "updated_at", "manifest_sha256", "previous_review_id"],
+  "properties": {
+    "schema": {"const": "graphic_boundary_human_truth_v1"},
+    "review_id": {"type": "string", "pattern": "^gbt_[a-f0-9]{64}$"},
+    "reviewer": {"type": "string", "minLength": 1, "maxLength": 80},
+    "candidate_id": {"type": "string"},
+    "source_family": {"type": "string"},
+    "frame_id": {"type": "string"},
+    "timestamp_ms": {"type": "integer", "minimum": 0},
+    "target_bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "semantic_class": {"enum": [null, "GRAPHIC", "PHYSICAL_OBJECT", "SCENE_TEXT", "PERSON", "BACKGROUND", "MIXED", "CANNOT_TELL"]},
+    "mask_decision": {"enum": [null, "MASK", "DO_NOT_MASK", "PARTIAL", "UNKNOWN"]},
+    "boundary": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "required": ["boundary_type", "polygon", "bbox", "outside_polygon", "boundary_action"], "additionalProperties": false,
+          "properties": {
+            "boundary_type": {"enum": ["exact_polygon", "approximate_polygon", "box_only", "semantic_only", "unknown"]},
+            "polygon": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 3, "maxItems": 64, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0, "maximum": 1}}}]},
+            "bbox": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}]},
+            "outside_polygon": {"enum": ["UNKNOWN", "SCENE_CHECKED"]},
+            "boundary_action": {"enum": ["ACCEPT", "SHRINK", "EXPAND", "REDRAW", "UNKNOWN"]}
+          }
+        }
+      ]
+    },
+    "temporal_identity": {"enum": [null, "SAME", "DIFFERENT", "PARTIAL", "UNKNOWN"]},
+    "screen_locked": {"enum": [null, "YES", "NO", "UNKNOWN"]},
+    "temporal_flags": {"type": "array", "uniqueItems": true, "items": {"enum": ["disappears", "moves_with_scene", "stays_screen_fixed", "changes_shape_content", "occluded", "uncertain"]}},
+    "confidence": {"enum": [null, "HIGH", "MEDIUM", "LOW"]},
+    "notes": {"type": "string", "maxLength": 2000},
+    "blind_phase": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["semantic_class", "sealed_at", "machine_visible"], "properties": {"semantic_class": {"type": "string"}, "sealed_at": {"type": "string", "format": "date-time"}, "machine_visible": {"const": false}}}]},
+    "revision": {"type": "integer", "minimum": 1},
+    "state": {"enum": ["SEMANTIC_SEALED", "COMPLETE", "SKIPPED"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "manifest_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "previous_review_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false,
+  "$comment": "Runtime additionally validates polygon simplicity, phase transitions, revisions, hash chain and independent decision fields. Box/semantic truth is never pixel truth."
+}

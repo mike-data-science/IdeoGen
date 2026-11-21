@@ -1,0 +1,4272 @@
+{
+  "schema_version": "system_lab_v1",
+  "source_git_head": null,
+  "snapshot_kind": "Repository evidence, not live pipeline telemetry",
+  "nodes": [
+    {
+      "id": "media",
+      "name": "Media & acquisition",
+      "category": "Input",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Bring a video into the system.",
+      "description_technical": "The ingest stage resolves media and prepares local assets. Authenticated acquisition stays in the existing local-worker boundary.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/ingest/stage.py",
+          "sha256": "e56266dc3d3a464fb2fb8aa0adae41ca0f57a2cb515b89be5536a71b3265bb02",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "URL or local media"
+      ],
+      "outputs": [
+        "media path",
+        "media hash"
+      ],
+      "technologies": [
+        "FFmpeg",
+        "yt-dlp"
+      ],
+      "limitations": [
+        "Media may still require an authenticated local session."
+      ],
+      "implementation_id": "ideogen.media",
+      "compatible_input_contract": [
+        "URL or local media"
+      ],
+      "compatible_output_contract": [
+        "media path",
+        "media hash"
+      ],
+      "consumers": [
+        "asr",
+        "audio",
+        "scenes"
+      ],
+      "features": [
+        "hash"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "asr",
+      "name": "Speech to words",
+      "category": "Speech",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Turn speech into words with timestamps.",
+      "description_technical": "WhisperX reuses faster-whisper recognition and forced alignment. Silero handles voice activity; cached ASR is reused.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/asr/stage.py",
+          "sha256": "3517488e0ea5c82b78c2089aabbcee4bb53e3c2f2e896c256770261aa8b0533a",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "media audio"
+      ],
+      "outputs": [
+        "timed words",
+        "transcript"
+      ],
+      "technologies": [
+        "WhisperX",
+        "faster-whisper",
+        "Silero VAD"
+      ],
+      "limitations": [
+        "Recognition errors remain possible; timestamps are evidence, not perfect ground truth."
+      ],
+      "implementation_id": "ideogen.asr",
+      "compatible_input_contract": [
+        "media audio"
+      ],
+      "compatible_output_contract": [
+        "timed words",
+        "transcript"
+      ],
+      "consumers": [
+        "story",
+        "speakers",
+        "matching",
+        "planning"
+      ],
+      "features": [
+        "words"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": [
+        "asr"
+      ]
+    },
+    {
+      "id": "story",
+      "name": "Story context",
+      "category": "Speech",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Describe how the speech develops into a story.",
+      "description_technical": "Transcript-backed semantic units identify hooks, setup, explanation and payoff. Cheap clipping evidence uses deterministic rules; source analysis may use a configured semantic LLM with an explicit fallback.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/story.py",
+          "sha256": "792691288eb33022c47655d46e8a7d58f9bb281992ef198cfd5465e0e02b328c",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "timed transcript",
+        "speaker turns"
+      ],
+      "outputs": [
+        "semantic units",
+        "story roles"
+      ],
+      "technologies": [],
+      "limitations": [
+        "A predicted hook or payoff remains evidence, not a guaranteed editorial truth."
+      ],
+      "implementation_id": "ideogen.story",
+      "compatible_input_contract": [
+        "timed transcript",
+        "speaker turns"
+      ],
+      "compatible_output_contract": [
+        "semantic units",
+        "story roles"
+      ],
+      "consumers": [
+        "planning"
+      ],
+      "features": [],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "speakers",
+      "name": "Who is speaking?",
+      "category": "Speech",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Group speech by speaker.",
+      "description_technical": "CAM++ embeddings on speech windows are clustered and mapped back to word-level speaker labels.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/diarize/stage.py",
+          "sha256": "101e473250d842f0f7b59e5800155f20a097a30cbffce8dbc0a2c516f3f5c728",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "audio",
+        "timed words"
+      ],
+      "outputs": [
+        "speaker turns",
+        "speaker embeddings"
+      ],
+      "technologies": [
+        "CAM++"
+      ],
+      "limitations": [
+        "Speaker IDs are local labels, not real-world identity."
+      ],
+      "implementation_id": "ideogen.speakers",
+      "compatible_input_contract": [
+        "audio",
+        "timed words"
+      ],
+      "compatible_output_contract": [
+        "speaker turns",
+        "speaker embeddings"
+      ],
+      "consumers": [],
+      "features": [
+        "speakers"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "audio",
+      "name": "Audio evidence",
+      "category": "Audio",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Describe what can be heard beyond words.",
+      "description_technical": "The events stage combines signal features and PANNs AudioSet evidence. Probabilities are not automatically verified sound identities.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/stage.py",
+          "sha256": "5e7acb806dbe005cf15be5788489efbb5e777f7a57b27373d59795480b4a04e3",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "audio"
+      ],
+      "outputs": [
+        "audio curves",
+        "class probabilities"
+      ],
+      "technologies": [
+        "PANNs",
+        "librosa"
+      ],
+      "limitations": [
+        "A loud consonant or drum can resemble an effect."
+      ],
+      "implementation_id": "ideogen.audio",
+      "compatible_input_contract": [
+        "audio"
+      ],
+      "compatible_output_contract": [
+        "audio curves",
+        "class probabilities"
+      ],
+      "consumers": [
+        "multimodal",
+        "matching",
+        "sound"
+      ],
+      "features": [
+        "flux",
+        "rms",
+        "music"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "scenes",
+      "name": "Shots & scene boundaries",
+      "category": "Vision",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Find where the picture changes.",
+      "description_technical": "Scene boundaries support candidate generation and sparse visual sampling. Source analysis reuses cached scenes when available.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/candidates/stage.py",
+          "sha256": "4f7628abd16451cab17957fee5e476ddce6072e482653320c3f93d3ab3502bd2",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "video frames"
+      ],
+      "outputs": [
+        "scene boundaries"
+      ],
+      "technologies": [
+        "PySceneDetect"
+      ],
+      "limitations": [
+        "A cut does not prove a new location or inserted footage."
+      ],
+      "implementation_id": "ideogen.scenes",
+      "compatible_input_contract": [
+        "video frames"
+      ],
+      "compatible_output_contract": [
+        "scene boundaries"
+      ],
+      "consumers": [
+        "text",
+        "layout",
+        "motion"
+      ],
+      "features": [
+        "scenes"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "text",
+      "name": "Text & captions",
+      "category": "Vision",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Find visible text and its placement.",
+      "description_technical": "RapidOCR observations are grouped into tracks with geometry and role evidence. Caption ownership can remain uncertain.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/stage.py",
+          "sha256": "fbc03ede7ec29107f03d739eeed3fe6b866b27733076a929b12899e0c263bd44",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "sampled frames"
+      ],
+      "outputs": [
+        "OCR boxes",
+        "text tracks"
+      ],
+      "technologies": [
+        "RapidOCR",
+        "OpenCV"
+      ],
+      "limitations": [
+        "Broadcast lower-thirds may look like editor captions."
+      ],
+      "implementation_id": "ideogen.text",
+      "compatible_input_contract": [
+        "sampled frames"
+      ],
+      "compatible_output_contract": [
+        "OCR boxes",
+        "text tracks"
+      ],
+      "consumers": [
+        "multimodal",
+        "fusion"
+      ],
+      "features": [
+        "boxes"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "layout",
+      "name": "Frame & layout",
+      "category": "Vision",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Describe how the screen is arranged.",
+      "description_technical": "Normalized geometry and visual observations support layout signatures. A split layout does not itself establish visual provenance.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/core.py",
+          "sha256": "279a0c5e44080b117dc15e886364d9ecb9024efe20336cbdf011355dc144d19a",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "frames",
+        "face boxes",
+        "text boxes"
+      ],
+      "outputs": [
+        "layout observations"
+      ],
+      "technologies": [
+        "OpenCV"
+      ],
+      "limitations": [
+        "Weak seams and end cards can confuse split detection."
+      ],
+      "implementation_id": "ideogen.layout",
+      "compatible_input_contract": [
+        "frames",
+        "face boxes",
+        "text boxes"
+      ],
+      "compatible_output_contract": [
+        "layout observations"
+      ],
+      "consumers": [
+        "fusion"
+      ],
+      "features": [
+        "faces",
+        "layout"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "motion",
+      "name": "Motion intelligence",
+      "category": "Vision",
+      "status": "EXPERIMENTAL",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Separate punches, zooms and reframes from cuts.",
+      "description_technical": "Robust feature transforms and temporal trajectories describe scale, translation and subject tracking. Cuts remain transitions.",
+      "version": "motion_intelligence_v1.1",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/motion_intelligence_v1.py",
+          "sha256": "89733e6b31734bdd1a1fa0e56f67e3519183d0a2a000db373be573d2c9b86311",
+          "version": "motion_intelligence_v1.1"
+        }
+      ],
+      "inputs": [
+        "sampled frames",
+        "geometry"
+      ],
+      "outputs": [
+        "motion events",
+        "transforms"
+      ],
+      "technologies": [
+        "OpenCV"
+      ],
+      "limitations": [
+        "Source-native versus editorial origin requires trustworthy comparison."
+      ],
+      "implementation_id": "ideogen.motion",
+      "compatible_input_contract": [
+        "sampled frames",
+        "geometry"
+      ],
+      "compatible_output_contract": [
+        "motion events",
+        "transforms"
+      ],
+      "consumers": [
+        "fusion"
+      ],
+      "features": [
+        "flow",
+        "scale",
+        "translation"
+      ],
+      "experiment_refs": [
+        "motion_sound_design_intelligence_v1"
+      ],
+      "glossary_refs": [
+        "motion"
+      ]
+    },
+    {
+      "id": "sound",
+      "name": "Sound design",
+      "category": "Audio",
+      "status": "EXPERIMENTAL",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Describe music beds and meaningful sound accents.",
+      "description_technical": "Transient shape, spectral features and existing class evidence support bounded sound candidates, kept separate from continuous beds.",
+      "version": "sound_design_intelligence_v1.2",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/sound_design_v1.py",
+          "sha256": "e4be1711fc4bf0cc2855c7d771c5fc9392ca63e52a7db22f6c4c5c2be51346c3",
+          "version": "sound_design_intelligence_v1.2"
+        }
+      ],
+      "inputs": [
+        "audio curves",
+        "class probabilities"
+      ],
+      "outputs": [
+        "music beds",
+        "sound events"
+      ],
+      "technologies": [
+        "librosa"
+      ],
+      "limitations": [
+        "Fine SFX subtype and audio origin may remain unknown."
+      ],
+      "implementation_id": "ideogen.sound",
+      "compatible_input_contract": [
+        "audio curves",
+        "class probabilities"
+      ],
+      "compatible_output_contract": [
+        "music beds",
+        "sound events"
+      ],
+      "consumers": [
+        "fusion"
+      ],
+      "features": [
+        "flux",
+        "rms",
+        "music",
+        "beats"
+      ],
+      "experiment_refs": [
+        "motion_sound_design_intelligence_v1"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "matching",
+      "name": "Source matching",
+      "category": "Evidence",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Find the original passage behind an edited clip.",
+      "description_technical": "ASR-first retrieval chooses bounded source windows before word, vocal, raw-audio and selective visual verification. Text alone cannot establish EXACT.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/automated/matching_v2.py",
+          "sha256": "1d14923005e41d96b0ca8d6bce2c48ea70d4854b353b02b3bf88f0ad79352dfe",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "timed words",
+        "source signatures"
+      ],
+      "outputs": [
+        "candidate windows",
+        "pair evidence"
+      ],
+      "technologies": [],
+      "limitations": [
+        "PROBABLE is not a verified EXACT pair; incomplete catalogs limit conclusions."
+      ],
+      "implementation_id": "ideogen.matching",
+      "compatible_input_contract": [
+        "timed words",
+        "source signatures"
+      ],
+      "compatible_output_contract": [
+        "candidate windows",
+        "pair evidence"
+      ],
+      "consumers": [
+        "identity",
+        "reverse"
+      ],
+      "features": [
+        "words",
+        "source-spans"
+      ],
+      "experiment_refs": [
+        "source_matching_v2"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "identity",
+      "name": "Regional visual identity",
+      "category": "Evidence",
+      "status": "FAILED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Test which visible region comes from the source.",
+      "description_technical": "An experimental local cascade uses perceptual signatures and ORB/RANSAC near aligned source times. It is not promoted into canonical production.",
+      "version": "regional_source_provenance_v1.0",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ],
+      "inputs": [
+        "aligned frames",
+        "panel regions"
+      ],
+      "outputs": [
+        "experimental provenance tracks"
+      ],
+      "technologies": [
+        "OpenCV",
+        "ORB",
+        "RANSAC"
+      ],
+      "limitations": [
+        "The held-out experiment abstained on all 19 reviewed cases. This path failed its adoption gate."
+      ],
+      "implementation_id": "ideogen.identity",
+      "compatible_input_contract": [
+        "aligned frames",
+        "panel regions"
+      ],
+      "compatible_output_contract": [
+        "experimental provenance tracks"
+      ],
+      "consumers": [],
+      "features": [
+        "similarity",
+        "visual",
+        "provenance",
+        "inliers"
+      ],
+      "experiment_refs": [
+        "regional_source_provenance_v1"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "multimodal",
+      "name": "Multimodal evidence",
+      "category": "Evidence",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Put observations from different senses on one timeline.",
+      "description_technical": "Incremental Analyzer v2 combines cached transcript, audio, visual and source evidence into ReferenceDNA v2 and a MultimodalEditingTimeline. This existing descriptive DNA is not the future Editing DNA learning layer.",
+      "version": "analyzer_multimodal_v2.6",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/multimodal_v2.py",
+          "sha256": "4e5c2df2a19f65f0d35e3c6cca01ba1a469dafcb675546d052d26e90c7877c00",
+          "version": "analyzer_multimodal_v2.6"
+        }
+      ],
+      "inputs": [
+        "cached transcript",
+        "audio evidence",
+        "visual grammar",
+        "source evidence"
+      ],
+      "outputs": [
+        "ReferenceDNA v2",
+        "multimodal timeline"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Coverage and UNKNOWN remain explicit; this is not a new detector or an automatic learning decision."
+      ],
+      "implementation_id": "ideogen.multimodal",
+      "compatible_input_contract": [
+        "cached transcript",
+        "audio evidence",
+        "visual grammar",
+        "source evidence"
+      ],
+      "compatible_output_contract": [
+        "ReferenceDNA v2",
+        "multimodal timeline"
+      ],
+      "consumers": [
+        "fusion"
+      ],
+      "features": [],
+      "experiment_refs": [
+        "analyzer_multimodal_v2"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "fusion",
+      "name": "Temporal fusion",
+      "category": "Evidence",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Combine small observations into meaningful regions.",
+      "description_technical": "Evidence continuity combines related detections while retaining child evidence and uncertainty. Temporal proximity alone is insufficient.",
+      "version": "temporal_fusion_v1.0",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ],
+      "inputs": [
+        "layout",
+        "text",
+        "audio",
+        "motion"
+      ],
+      "outputs": [
+        "editing regions"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Fusion cannot repair missing visual evidence by guessing."
+      ],
+      "implementation_id": "ideogen.fusion",
+      "compatible_input_contract": [
+        "layout",
+        "text",
+        "audio",
+        "motion"
+      ],
+      "compatible_output_contract": [
+        "editing regions"
+      ],
+      "consumers": [
+        "canonical"
+      ],
+      "features": [
+        "scenes",
+        "boxes",
+        "flow",
+        "scale",
+        "translation",
+        "similarity",
+        "visual",
+        "confidence",
+        "inliers",
+        "beats"
+      ],
+      "experiment_refs": [
+        "media_fingerprint_temporal_fusion_v1"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "canonical",
+      "name": "Canonical timeline",
+      "category": "Evidence",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Keep one coherent account of the edit.",
+      "description_technical": "Canonical v1.1 keeps layout, provenance, captions, audio, motion and narrative operations as independent coexisting dimensions.",
+      "version": "canonical_editing_timeline_v1.1",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/human_timeline_calibration_v1.py",
+          "sha256": "c847ff83ecef6d6b82214551b53a24f4192f69884373691cce2b2203fb9a3652",
+          "version": "canonical_editing_timeline_v1.1"
+        }
+      ],
+      "inputs": [
+        "fused regions",
+        "calibration rules"
+      ],
+      "outputs": [
+        "canonical states"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Visual-evidence candidates failed independent promotion; v1.1 remains the safe baseline."
+      ],
+      "implementation_id": "ideogen.canonical",
+      "compatible_input_contract": [
+        "fused regions",
+        "calibration rules"
+      ],
+      "compatible_output_contract": [
+        "canonical states"
+      ],
+      "consumers": [
+        "review",
+        "registry"
+      ],
+      "features": [
+        "layout",
+        "provenance"
+      ],
+      "experiment_refs": [
+        "canonical_editing_timeline_v1",
+        "human_validation_calibration_v1"
+      ],
+      "glossary_refs": [
+        "canonical"
+      ]
+    },
+    {
+      "id": "reverse",
+      "name": "Reverse engineering",
+      "category": "Evidence",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Explain what the editor retained, removed or moved.",
+      "description_technical": "Verified source/edit alignment supports narrative span operations, independently of any inserted visual overlays.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/reference_video.py",
+          "sha256": "1bea9a853562cf071c79b660534b54376c1a905c6bf51ef9fe863df5b80a5724",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "source alignment",
+        "reference evidence"
+      ],
+      "outputs": [
+        "KEEP / REMOVE / MOVE"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Unknown gaps must not become verified source removals."
+      ],
+      "implementation_id": "ideogen.reverse",
+      "compatible_input_contract": [
+        "source alignment",
+        "reference evidence"
+      ],
+      "compatible_output_contract": [
+        "KEEP / REMOVE / MOVE"
+      ],
+      "consumers": [
+        "canonical"
+      ],
+      "features": [
+        "source-spans"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": [
+        "reverse-engineering"
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Teach IDEOGEN",
+      "category": "Learning",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Let a person check what the system understood.",
+      "description_technical": "Append-only observation reviews preserve prediction hashes and versioned identities. Correct, partial, wrong and unverifiable remain distinct.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/calibration.py",
+          "sha256": "970cb545b64cfe7b4d80fff18541866fd7d600ff286bbcc00674e875621ea0af",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "frozen observations"
+      ],
+      "outputs": [
+        "human reviews",
+        "quality reports"
+      ],
+      "technologies": [],
+      "limitations": [
+        "An aggregate review does not independently verify every subfield."
+      ],
+      "implementation_id": "ideogen.review",
+      "compatible_input_contract": [
+        "frozen observations"
+      ],
+      "compatible_output_contract": [
+        "human reviews",
+        "quality reports"
+      ],
+      "consumers": [
+        "profiles",
+        "registry"
+      ],
+      "features": [
+        "confidence"
+      ],
+      "experiment_refs": [
+        "human_validation_calibration_v1"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "profiles",
+      "name": "Validated style profiles",
+      "category": "Learning",
+      "status": "EXPERIMENTAL",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Turn supported observations into conservative style preferences.",
+      "description_technical": "Population-scoped profiles and learned template contracts retain confirmation states. Unreviewed geometry is preview-only, not a hard CREATE instruction.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/style_learning.py",
+          "sha256": "e0c85f4aa712b55ed6c19349a70850a5eb6841e43fa5d4d2a24699bbfa637701",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "confirmed observations",
+        "source facts"
+      ],
+      "outputs": [
+        "style profile",
+        "template preferences"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Broad Editing DNA has not started. Learned CREATE styles require confirmation."
+      ],
+      "implementation_id": "ideogen.profiles",
+      "compatible_input_contract": [
+        "confirmed observations",
+        "source facts"
+      ],
+      "compatible_output_contract": [
+        "style profile",
+        "template preferences"
+      ],
+      "consumers": [],
+      "features": [],
+      "experiment_refs": [
+        "reference_style_learning_v1"
+      ],
+      "glossary_refs": []
+    },
+    {
+      "id": "planning",
+      "name": "Clip & edit planning",
+      "category": "Editing",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Choose an edit structure while protecting the story.",
+      "description_technical": "Existing candidate, scoring, retention and speech-cleanup stages feed safe execution; this is separate from observational analysis.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/retention_edit_production.py",
+          "sha256": "6a8903b76933f6f7f7499770004e4eca919323eceb91375da293c5aba30465e8",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "candidates",
+        "transcript",
+        "story evidence"
+      ],
+      "outputs": [
+        "safe edit plan"
+      ],
+      "technologies": [],
+      "limitations": [
+        "Planning has its own safety gates; experiments cannot bypass them."
+      ],
+      "implementation_id": "ideogen.planning",
+      "compatible_input_contract": [
+        "candidates",
+        "transcript",
+        "story evidence"
+      ],
+      "compatible_output_contract": [
+        "safe edit plan"
+      ],
+      "consumers": [
+        "timeline"
+      ],
+      "features": [
+        "speakers"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "timeline",
+      "name": "EditTimeline",
+      "category": "Editing",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Describe what should be rendered in a structured timeline.",
+      "description_technical": "Renderer-neutral timeline contracts carry edit decisions and geometry. This executable plan differs from the observational canonical timeline.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/edit_timeline.py",
+          "sha256": "0cc709715d37584d148ad83d509e28e5b7d2b2007dae73417d6afc1787ef8d29",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "edit plan",
+        "presentation settings"
+      ],
+      "outputs": [
+        "EditTimeline"
+      ],
+      "technologies": [],
+      "limitations": [
+        "A descriptive detected operation is not automatically an executable instruction."
+      ],
+      "implementation_id": "ideogen.timeline",
+      "compatible_input_contract": [
+        "edit plan",
+        "presentation settings"
+      ],
+      "compatible_output_contract": [
+        "EditTimeline"
+      ],
+      "consumers": [
+        "render"
+      ],
+      "features": [],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "camera",
+      "name": "Face-aware framing",
+      "category": "Editing",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Keep the intended subject in frame.",
+      "description_technical": "The camera stage produces framing decisions using existing tracking evidence for the output viewport.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/camera/stage.py",
+          "sha256": "d1bdd5c5c077837f192ec6b3e4620cafd2ba704c134e93d96c6e02dcd97c3f69",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "source frames",
+        "speaker evidence"
+      ],
+      "outputs": [
+        "camera track"
+      ],
+      "technologies": [
+        "OpenCV"
+      ],
+      "limitations": [
+        "Weak or occluded faces require conservative fallbacks."
+      ],
+      "implementation_id": "ideogen.camera",
+      "compatible_input_contract": [
+        "source frames",
+        "speaker evidence"
+      ],
+      "compatible_output_contract": [
+        "camera track"
+      ],
+      "consumers": [
+        "render"
+      ],
+      "features": [
+        "faces"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "render",
+      "name": "Renderer",
+      "category": "Editing",
+      "status": "LIVE",
+      "implemented": true,
+      "production": true,
+      "description_simple": "Turn approved instructions into a video.",
+      "description_technical": "The existing rendering stage executes the current edit/framing/caption pipeline. System Lab never invokes it.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/render/stage.py",
+          "sha256": "ffb6e784c406c03ca47ac8532ce6bd9a6ca6b7e0eff3206e912a18056d508b69",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "safe instructions",
+        "media",
+        "camera track"
+      ],
+      "outputs": [
+        "rendered clips"
+      ],
+      "technologies": [
+        "FFmpeg"
+      ],
+      "limitations": [
+        "Rendering costs time and storage; no render is launched from this workspace."
+      ],
+      "implementation_id": "ideogen.render",
+      "compatible_input_contract": [
+        "safe instructions",
+        "media",
+        "camera track"
+      ],
+      "compatible_output_contract": [
+        "rendered clips"
+      ],
+      "consumers": [],
+      "features": [],
+      "experiment_refs": [],
+      "glossary_refs": []
+    },
+    {
+      "id": "registry",
+      "name": "Persistent evidence",
+      "category": "Storage",
+      "status": "IMPLEMENTED",
+      "implemented": true,
+      "production": false,
+      "description_simple": "Keep evidence, reviews and references portable.",
+      "description_technical": "The Dataset Registry persists canonical metadata and references to artifacts. Content hashes separate identity from a provider URL.",
+      "version": "File hash pinned; no module version declared",
+      "implementation_files": [
+        {
+          "path": "pipeline/ideogen_pipeline/dataset_factory/registry.py",
+          "sha256": "3c1e1c0cc4bee3caa8aeef8186de1e0aac1a18eae95510a9fd5d324e3c956119",
+          "version": null
+        }
+      ],
+      "inputs": [
+        "metadata",
+        "artifact references"
+      ],
+      "outputs": [
+        "persistent records"
+      ],
+      "technologies": [],
+      "limitations": [
+        "A registered file still needs integrity verification; existence is not enough."
+      ],
+      "implementation_id": "ideogen.registry",
+      "compatible_input_contract": [
+        "metadata",
+        "artifact references"
+      ],
+      "compatible_output_contract": [
+        "persistent records"
+      ],
+      "consumers": [],
+      "features": [
+        "hash"
+      ],
+      "experiment_refs": [],
+      "glossary_refs": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "media-asr",
+      "source": "media",
+      "target": "asr",
+      "name": "Audio → words",
+      "fields": [
+        "audio path",
+        "media hash"
+      ],
+      "explanation": "Audio → timed transcript",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/asr/stage.py",
+          "sha256": "3517488e0ea5c82b78c2089aabbcee4bb53e3c2f2e896c256770261aa8b0533a",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "asr-story",
+      "source": "asr",
+      "target": "story",
+      "name": "Transcript context",
+      "fields": [
+        "timed segments",
+        "word evidence"
+      ],
+      "explanation": "Story roles build on existing words without another ASR model",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/story.py",
+          "sha256": "792691288eb33022c47655d46e8a7d58f9bb281992ef198cfd5465e0e02b328c",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "story-planning",
+      "source": "story",
+      "target": "planning",
+      "name": "Semantic units",
+      "fields": [
+        "story role",
+        "time span",
+        "evidence"
+      ],
+      "explanation": "Clipping evidence and cached source semantics inform the existing planner",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/retention_edit_production.py",
+          "sha256": "6a8903b76933f6f7f7499770004e4eca919323eceb91375da293c5aba30465e8",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "text-multimodal",
+      "source": "text",
+      "target": "multimodal",
+      "name": "Visual observations",
+      "fields": [
+        "text geometry",
+        "role evidence"
+      ],
+      "explanation": "Existing Analyzer v2 consumes cached observational evidence",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/multimodal_v2.py",
+          "sha256": "4e5c2df2a19f65f0d35e3c6cca01ba1a469dafcb675546d052d26e90c7877c00",
+          "version": "analyzer_multimodal_v2.6"
+        }
+      ]
+    },
+    {
+      "id": "audio-multimodal",
+      "source": "audio",
+      "target": "multimodal",
+      "name": "Audio observations",
+      "fields": [
+        "curves",
+        "audio regions"
+      ],
+      "explanation": "Sound evidence can coexist with speech and visuals",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/multimodal_v2.py",
+          "sha256": "4e5c2df2a19f65f0d35e3c6cca01ba1a469dafcb675546d052d26e90c7877c00",
+          "version": "analyzer_multimodal_v2.6"
+        }
+      ]
+    },
+    {
+      "id": "multimodal-fusion",
+      "source": "multimodal",
+      "target": "fusion",
+      "name": "Versioned observational tracks",
+      "fields": [
+        "ReferenceDNA v2",
+        "multimodal timeline"
+      ],
+      "explanation": "Fusion works above cached predictions without overwriting them",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "asr-speakers",
+      "source": "asr",
+      "target": "speakers",
+      "name": "Timed speech",
+      "fields": [
+        "word",
+        "start_ms",
+        "end_ms"
+      ],
+      "explanation": "Speaker labels attach to recognized words",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/diarize/stage.py",
+          "sha256": "101e473250d842f0f7b59e5800155f20a097a30cbffce8dbc0a2c516f3f5c728",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "media-audio",
+      "source": "media",
+      "target": "audio",
+      "name": "Audio signal",
+      "fields": [
+        "samples",
+        "sample_rate"
+      ],
+      "explanation": "The same media can be analyzed without transcribing again",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/stage.py",
+          "sha256": "5e7acb806dbe005cf15be5788489efbb5e777f7a57b27373d59795480b4a04e3",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "media-scenes",
+      "source": "media",
+      "target": "scenes",
+      "name": "Frames",
+      "fields": [
+        "media path",
+        "duration"
+      ],
+      "explanation": "Sparse visual sampling starts from known media",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/candidates/stage.py",
+          "sha256": "4f7628abd16451cab17957fee5e476ddce6072e482653320c3f93d3ab3502bd2",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "scenes-text",
+      "source": "scenes",
+      "target": "text",
+      "name": "Representative frames",
+      "fields": [
+        "timestamp_ms",
+        "frame identity"
+      ],
+      "explanation": "Text detection works on selected frames",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/stage.py",
+          "sha256": "fbc03ede7ec29107f03d739eeed3fe6b866b27733076a929b12899e0c263bd44",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "scenes-layout",
+      "source": "scenes",
+      "target": "layout",
+      "name": "Frame structure",
+      "fields": [
+        "timestamp_ms",
+        "content bbox"
+      ],
+      "explanation": "Layout describes arrangement, not origin",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/core.py",
+          "sha256": "279a0c5e44080b117dc15e886364d9ecb9024efe20336cbdf011355dc144d19a",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "scenes-motion",
+      "source": "scenes",
+      "target": "motion",
+      "name": "Temporal visual evidence",
+      "fields": [
+        "frame pair",
+        "scene boundaries"
+      ],
+      "explanation": "Motion estimation needs continuity, not pixel differences alone",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/motion_intelligence_v1.py",
+          "sha256": "89733e6b31734bdd1a1fa0e56f67e3519183d0a2a000db373be573d2c9b86311",
+          "version": "motion_intelligence_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "asr-matching",
+      "source": "asr",
+      "target": "matching",
+      "name": "Timed transcript",
+      "fields": [
+        "word",
+        "start_ms",
+        "end_ms"
+      ],
+      "explanation": "Cheap transcript retrieval narrows expensive verification",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/automated/matching_v2.py",
+          "sha256": "1d14923005e41d96b0ca8d6bce2c48ea70d4854b353b02b3bf88f0ad79352dfe",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "audio-matching",
+      "source": "audio",
+      "target": "matching",
+      "name": "Audio signatures",
+      "fields": [
+        "spectral signature",
+        "time_ms"
+      ],
+      "explanation": "Independent audio can corroborate text",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/automated/matching_v2.py",
+          "sha256": "1d14923005e41d96b0ca8d6bce2c48ea70d4854b353b02b3bf88f0ad79352dfe",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "matching-identity",
+      "source": "matching",
+      "target": "identity",
+      "name": "Aligned source window",
+      "fields": [
+        "source_id",
+        "start_ms",
+        "end_ms"
+      ],
+      "explanation": "Experimental regional checks use local source timing",
+      "relationship": "experimental",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "text-fusion",
+      "source": "text",
+      "target": "fusion",
+      "name": "Text tracks",
+      "fields": [
+        "bbox",
+        "role",
+        "observed intervals"
+      ],
+      "explanation": "Phrases can become one caption style track",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "layout-fusion",
+      "source": "layout",
+      "target": "fusion",
+      "name": "Layout observations",
+      "fields": [
+        "layout",
+        "confidence",
+        "evidence_refs"
+      ],
+      "explanation": "Independent visual layout evidence enters fusion",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "motion-fusion",
+      "source": "motion",
+      "target": "fusion",
+      "name": "Semantic motion",
+      "fields": [
+        "type",
+        "start_ms",
+        "end_ms"
+      ],
+      "explanation": "Cuts remain separate from camera/editorial motion",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "audio-sound",
+      "source": "audio",
+      "target": "sound",
+      "name": "Acoustic evidence",
+      "fields": [
+        "RMS",
+        "spectral flux",
+        "class evidence"
+      ],
+      "explanation": "A sound needs acoustic evidence before visual correlation",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/sound_design_v1.py",
+          "sha256": "e4be1711fc4bf0cc2855c7d771c5fc9392ca63e52a7db22f6c4c5c2be51346c3",
+          "version": "sound_design_intelligence_v1.2"
+        }
+      ]
+    },
+    {
+      "id": "sound-fusion",
+      "source": "sound",
+      "target": "fusion",
+      "name": "Audio regions & events",
+      "fields": [
+        "type",
+        "start_ms",
+        "end_ms"
+      ],
+      "explanation": "Continuous music beds coexist with discrete SFX",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "fusion-canonical",
+      "source": "fusion",
+      "target": "canonical",
+      "name": "Fused evidence",
+      "fields": [
+        "regions",
+        "child evidence",
+        "uncertainty"
+      ],
+      "explanation": "Canonical states reconcile meaningful dimensions",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/human_timeline_calibration_v1.py",
+          "sha256": "c847ff83ecef6d6b82214551b53a24f4192f69884373691cce2b2203fb9a3652",
+          "version": "canonical_editing_timeline_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "matching-reverse",
+      "source": "matching",
+      "target": "reverse",
+      "name": "Source alignment",
+      "fields": [
+        "source spans",
+        "reference spans",
+        "verification"
+      ],
+      "explanation": "Narrative operations need verified alignment",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/reference_video.py",
+          "sha256": "1bea9a853562cf071c79b660534b54376c1a905c6bf51ef9fe863df5b80a5724",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "reverse-canonical",
+      "source": "reverse",
+      "target": "canonical",
+      "name": "Narrative operations",
+      "fields": [
+        "KEEP",
+        "REMOVE",
+        "MOVE"
+      ],
+      "explanation": "Retained speech can coexist with replaced visuals",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/human_timeline_calibration_v1.py",
+          "sha256": "c847ff83ecef6d6b82214551b53a24f4192f69884373691cce2b2203fb9a3652",
+          "version": "canonical_editing_timeline_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "canonical-review",
+      "source": "canonical",
+      "target": "review",
+      "name": "Frozen observations",
+      "fields": [
+        "observation_id",
+        "prediction hash",
+        "time range"
+      ],
+      "explanation": "A human reviews semantic decisions, not every raw sample",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/calibration.py",
+          "sha256": "970cb545b64cfe7b4d80fff18541866fd7d600ff286bbcc00674e875621ea0af",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "review-profiles",
+      "source": "review",
+      "target": "profiles",
+      "name": "Validated evidence",
+      "fields": [
+        "verdict",
+        "correction",
+        "review lineage"
+      ],
+      "explanation": "Only confirmed/supportable evidence may become preferences",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/style_learning.py",
+          "sha256": "e0c85f4aa712b55ed6c19349a70850a5eb6841e43fa5d4d2a24699bbfa637701",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "asr-planning",
+      "source": "asr",
+      "target": "planning",
+      "name": "Story evidence",
+      "fields": [
+        "transcript",
+        "timing"
+      ],
+      "explanation": "CREATE planning reuses speech evidence",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/retention_edit_production.py",
+          "sha256": "6a8903b76933f6f7f7499770004e4eca919323eceb91375da293c5aba30465e8",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "planning-timeline",
+      "source": "planning",
+      "target": "timeline",
+      "name": "Execution structure",
+      "fields": [
+        "source spans",
+        "join boundaries",
+        "preferences"
+      ],
+      "explanation": "Plans must stay within the canonical execution contract",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/edit_timeline.py",
+          "sha256": "0cc709715d37584d148ad83d509e28e5b7d2b2007dae73417d6afc1787ef8d29",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "timeline-render",
+      "source": "timeline",
+      "target": "render",
+      "name": "Render instructions",
+      "fields": [
+        "canvas",
+        "tracks",
+        "timing"
+      ],
+      "explanation": "Conceptual contract connection; adapters preserve existing execution",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/render/stage.py",
+          "sha256": "ffb6e784c406c03ca47ac8532ce6bd9a6ca6b7e0eff3206e912a18056d508b69",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "camera-render",
+      "source": "camera",
+      "target": "render",
+      "name": "Viewport trajectory",
+      "fields": [
+        "time_ms",
+        "crop bbox"
+      ],
+      "explanation": "Framing is applied by the existing renderer",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/render/stage.py",
+          "sha256": "ffb6e784c406c03ca47ac8532ce6bd9a6ca6b7e0eff3206e912a18056d508b69",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "canonical-registry",
+      "source": "canonical",
+      "target": "registry",
+      "name": "Artifact references",
+      "fields": [
+        "artifact hash",
+        "schema version"
+      ],
+      "explanation": "Analysis evidence persists independently of this explorer",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/dataset_factory/registry.py",
+          "sha256": "3c1e1c0cc4bee3caa8aeef8186de1e0aac1a18eae95510a9fd5d324e3c956119",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "review-registry",
+      "source": "review",
+      "target": "registry",
+      "name": "Append-only reviews",
+      "fields": [
+        "review_id",
+        "observation_id",
+        "verdict"
+      ],
+      "explanation": "Original predictions and review history survive",
+      "relationship": "data_contract",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/dataset_factory/registry.py",
+          "sha256": "3c1e1c0cc4bee3caa8aeef8186de1e0aac1a18eae95510a9fd5d324e3c956119",
+          "version": null
+        }
+      ]
+    }
+  ],
+  "pipelines": [
+    {
+      "id": "speech",
+      "name": "Speech to transcript",
+      "description": "From sound to words you can locate in time.",
+      "nodes": [
+        "media",
+        "asr",
+        "speakers"
+      ],
+      "steps": [
+        "Audio enters as a continuous signal.",
+        "Speech recognition produces words; alignment anchors them to time.",
+        "Speaker embeddings group turns without identifying a real person."
+      ],
+      "visual_steps": [
+        "Waveform",
+        "Chunks",
+        "Timed words",
+        "Speaker turns"
+      ]
+    },
+    {
+      "id": "vision",
+      "name": "Text & visual structure",
+      "description": "From sampled frames to understandable visual evidence.",
+      "nodes": [
+        "media",
+        "scenes",
+        "text",
+        "layout",
+        "fusion"
+      ],
+      "steps": [
+        "Known media supplies frames, not a new download.",
+        "Shot boundaries guide sparse sampling.",
+        "OCR finds text regions and geometry.",
+        "Layout describes how visual regions share the screen.",
+        "Fusion keeps coherent tracks and child evidence."
+      ],
+      "visual_steps": [
+        "Frames",
+        "Regions",
+        "Text boxes",
+        "Text tracks"
+      ]
+    },
+    {
+      "id": "motion",
+      "name": "Motion, explained",
+      "description": "Why a zoom is different from a cut.",
+      "nodes": [
+        "scenes",
+        "motion",
+        "fusion",
+        "canonical"
+      ],
+      "steps": [
+        "Choose neighboring frames around meaningful visual events.",
+        "Feature correspondences estimate scale and translation.",
+        "Temporal fusion retains semantic events instead of every transform.",
+        "The canonical timeline keeps motion independent from layout."
+      ],
+      "visual_steps": [
+        "Sample",
+        "Feature points",
+        "Transform",
+        "Motion event"
+      ]
+    },
+    {
+      "id": "matching",
+      "name": "Find the original source",
+      "description": "Retrieval first. Independent verification second.",
+      "nodes": [
+        "asr",
+        "matching",
+        "reverse",
+        "canonical"
+      ],
+      "steps": [
+        "Reuse the reference transcript and source transcripts.",
+        "Search cheap source windows, then verify a bounded shortlist with words and audio.",
+        "Verified alignment supports retained, removed and moved passages.",
+        "Visual replacement is a separate dimension; a source pair does not prove every pixel is original."
+      ],
+      "visual_steps": [
+        "Reference words",
+        "Top windows",
+        "Alignment",
+        "Verified evidence"
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "Understand the soundtrack",
+      "description": "Continuous beds and individual accents are different things.",
+      "nodes": [
+        "media",
+        "audio",
+        "sound",
+        "fusion"
+      ],
+      "steps": [
+        "Reuse audio from the cached media.",
+        "Measure energy, spectral change and existing class probabilities.",
+        "Distinguish music beds from transient sound candidates.",
+        "Join supported continuity; preserve discrete effects."
+      ],
+      "visual_steps": [
+        "Waveform",
+        "Spectrum",
+        "Candidates",
+        "Bed + events"
+      ]
+    },
+    {
+      "id": "create",
+      "name": "From decisions to a video",
+      "description": "An observation is not a renderer command.",
+      "nodes": [
+        "planning",
+        "timeline",
+        "camera",
+        "render"
+      ],
+      "steps": [
+        "Existing planning protects the story and safe source spans.",
+        "Structured instructions express an edit without copying a reference asset.",
+        "Framing follows the intended subject using available evidence.",
+        "The existing renderer executes approved instructions. This explainer launches nothing."
+      ],
+      "visual_steps": [
+        "Decisions",
+        "Timeline",
+        "Viewport",
+        "Render"
+      ]
+    }
+  ],
+  "technologies": [
+    {
+      "id": "whisperx",
+      "name": "WhisperX",
+      "category": "Speech",
+      "status": "LIVE",
+      "purpose": "Forced alignment and recognition wrapper",
+      "use": "Forced alignment and recognition wrapper",
+      "cost": "CPU / GPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/asr/stage.py",
+          "sha256": "3517488e0ea5c82b78c2089aabbcee4bb53e3c2f2e896c256770261aa8b0533a",
+          "version": null,
+          "line": 1
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Forced alignment and recognition wrapper",
+      "learning": null
+    },
+    {
+      "id": "faster-whisper",
+      "name": "faster-whisper",
+      "category": "Speech",
+      "status": "IMPLEMENTED",
+      "purpose": "Recognition backend through WhisperX",
+      "use": "Recognition backend through WhisperX",
+      "cost": "CPU / GPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/models/specs.py",
+          "sha256": "2c7ca96c1aa740c968fb097097c86e7698952c8722b9be2e1cf7edc1a768b694",
+          "version": null,
+          "line": 3
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Recognition backend through WhisperX",
+      "learning": null
+    },
+    {
+      "id": "silero-vad",
+      "name": "Silero VAD",
+      "category": "Speech",
+      "status": "IMPLEMENTED",
+      "purpose": "Voice activity for ASR",
+      "use": "Voice activity for ASR",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/asr/stage.py",
+          "sha256": "3517488e0ea5c82b78c2089aabbcee4bb53e3c2f2e896c256770261aa8b0533a",
+          "version": null,
+          "line": 9
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Voice activity for ASR",
+      "learning": null
+    },
+    {
+      "id": "camplusplus",
+      "name": "CAM++",
+      "category": "Speech",
+      "status": "LIVE",
+      "purpose": "Speaker embeddings and clustering",
+      "use": "Speaker embeddings and clustering",
+      "cost": "CPU / GPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/diarize/stage.py",
+          "sha256": "101e473250d842f0f7b59e5800155f20a097a30cbffce8dbc0a2c516f3f5c728",
+          "version": null,
+          "line": 33
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Speaker embeddings and clustering",
+      "learning": null
+    },
+    {
+      "id": "panns",
+      "name": "PANNs",
+      "category": "Audio",
+      "status": "LIVE",
+      "purpose": "AudioSet class evidence",
+      "use": "AudioSet class evidence",
+      "cost": "CPU / GPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/panns_channel.py",
+          "sha256": "69484fb203522dcd9beb9f60659af5bba2d810b6a14614b97c1e72a1a8507c8b",
+          "version": null,
+          "line": 1
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "AudioSet class evidence",
+      "learning": {
+        "input": "Audio windows",
+        "measures": "AudioSet class evidence",
+        "feeds": "Audio / sound design fusion",
+        "cannot_prove": "A class score is not proof of an exact SFX identity or editorial origin.",
+        "node": "audio",
+        "recorded_example": "Only saved audio observations and curves."
+      }
+    },
+    {
+      "id": "librosa",
+      "name": "librosa",
+      "category": "Audio",
+      "status": "IMPLEMENTED",
+      "purpose": "Signal features for sound analysis",
+      "use": "Signal features for sound analysis",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/dsp.py",
+          "sha256": "b803117dedb648ca15b69f7f182254e25ec71c993f13d5ef6ab5a88fa838e664",
+          "version": null,
+          "line": 12
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Signal features for sound analysis",
+      "learning": null
+    },
+    {
+      "id": "opencv",
+      "name": "OpenCV",
+      "category": "Vision",
+      "status": "IMPLEMENTED",
+      "purpose": "Visual descriptors and robust transforms",
+      "use": "Visual descriptors and robust transforms",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+          "sha256": "3faf439417bfa7e43b8d6a04117688541c0f0ce05ccb6068c919c991f21e05c6",
+          "version": null,
+          "line": 10
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Visual descriptors and robust transforms",
+      "learning": {
+        "input": "Sampled frames / regions",
+        "measures": "Saved visual geometry and image features",
+        "feeds": "Motion / layout / local verification",
+        "cannot_prove": "Library availability does not establish which method ran.",
+        "node": "motion",
+        "recorded_example": "Use only saved transforms, not synthetic feature points."
+      }
+    },
+    {
+      "id": "orb",
+      "name": "ORB",
+      "category": "Vision",
+      "status": "EXPERIMENTAL",
+      "purpose": "Local visual feature correspondence",
+      "use": "Local visual feature correspondence",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+          "sha256": "3faf439417bfa7e43b8d6a04117688541c0f0ce05ccb6068c919c991f21e05c6",
+          "version": null,
+          "line": 1
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Local visual feature correspondence",
+      "learning": {
+        "input": "Edited region + candidate source frame",
+        "measures": "Local keypoint descriptor correspondence",
+        "feeds": "RANSAC / regional verification",
+        "cannot_prove": "Tentative matches do not establish whole-region source identity.",
+        "node": null,
+        "recorded_example": "No recorded matched point pairs in this run projection."
+      }
+    },
+    {
+      "id": "ransac",
+      "name": "RANSAC",
+      "category": "Vision",
+      "status": "EXPERIMENTAL",
+      "purpose": "Geometric verification of correspondences",
+      "use": "Geometric verification of correspondences",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+          "sha256": "3faf439417bfa7e43b8d6a04117688541c0f0ce05ccb6068c919c991f21e05c6",
+          "version": null,
+          "line": 48
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Geometric verification of correspondences",
+      "learning": {
+        "input": "Tentative point correspondences",
+        "measures": "Geometrically consistent support and an affine transform",
+        "feeds": "Motion interpretation / regional verification",
+        "cannot_prove": "A fitted patch does not prove the origin of unexplained pixels.",
+        "node": "motion",
+        "recorded_example": "Saved transform metrics may exist; no inlier/rejected point coordinates are projected."
+      }
+    },
+    {
+      "id": "rapidocr",
+      "name": "RapidOCR",
+      "category": "Vision",
+      "status": "LIVE",
+      "purpose": "Text detection and recognition using ONNX",
+      "use": "Text detection and recognition using ONNX",
+      "cost": "CPU / GPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/stage.py",
+          "sha256": "fbc03ede7ec29107f03d739eeed3fe6b866b27733076a929b12899e0c263bd44",
+          "version": null,
+          "line": 114
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Text detection and recognition using ONNX",
+      "learning": {
+        "input": "Sampled frame",
+        "measures": "Visible text and bounding boxes",
+        "feeds": "Caption/text track projection",
+        "cannot_prove": "Text geometry does not prove font identity, ownership or source provenance.",
+        "node": "text",
+        "recorded_example": "Only saved OCR boxes at the selected moment."
+      }
+    },
+    {
+      "id": "pyscenedetect",
+      "name": "PySceneDetect",
+      "category": "Vision",
+      "status": "LIVE",
+      "purpose": "Shot boundary detection",
+      "use": "Shot boundary detection",
+      "cost": "CPU",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/candidates/stage.py",
+          "sha256": "4f7628abd16451cab17957fee5e476ddce6072e482653320c3f93d3ab3502bd2",
+          "version": null,
+          "line": 17
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Shot boundary detection",
+      "learning": null
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "category": "Media",
+      "status": "LIVE",
+      "purpose": "Media decoding and rendering",
+      "use": "Media decoding and rendering",
+      "cost": "CPU / optional hardware",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/render/stage.py",
+          "sha256": "ffb6e784c406c03ca47ac8532ce6bd9a6ca6b7e0eff3206e912a18056d508b69",
+          "version": null,
+          "line": 43
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Media decoding and rendering",
+      "learning": null
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "category": "Acquisition",
+      "status": "IMPLEMENTED",
+      "purpose": "Media acquisition; authentication remains local when needed",
+      "use": "Media acquisition; authentication remains local when needed",
+      "cost": "CPU / network",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/ingest/ytdlp.py",
+          "sha256": "e57e565ae8bc1aa356e0690d654262f3aa30d49364bdfc27769081450666fc4d",
+          "version": null,
+          "line": 1
+        }
+      ],
+      "notes": "Code-backed use. Availability of weights/hardware is not tested by this snapshot.",
+      "competitor": "See related technologies; no automatic replacement.",
+      "could_help": "Media acquisition; authentication remains local when needed",
+      "learning": null
+    },
+    {
+      "id": "remotion",
+      "name": "Remotion",
+      "category": "captions, dynamic_layout, motion_graphics, composition, browser_editor, rendering",
+      "status": "RESEARCH",
+      "purpose": "Programmatic video creation and preview using React components and frame-based timing.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Prototype only as an execution adapter behind EditTimeline + CompositionGraph. Require a license checkpoint before any production dependency decision.",
+      "competitor": "Do not let normal generation models emit arbitrary React compositions per video.",
+      "could_help": "Frame-deterministic component and timing concepts., Reusable composition/component contracts driven by validated props., Player-versus-render separation and render orchestration patterns.",
+      "recommendation": "secondary_prototype",
+      "learning": null
+    },
+    {
+      "id": "hyperframes",
+      "name": "HyperFrames",
+      "category": "dynamic_layout, motion_graphics, composition, browser_editor, timeline, rendering, agent_skill",
+      "status": "RESEARCH",
+      "purpose": "Deterministic HTML/CSS/JavaScript-to-video composition, browser preview, validation, and headless rendering.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Preferred first motion-graphics execution-engine prototype because its Apache license and HTML composition model fit an adapter experiment. The prototype must consume a fixed CompositionGraph fixture and approved templates, not model-generated arbitrary code.",
+      "competitor": "Do not allow untrusted or normal-generation HTML/JavaScript to execute without a sandbox and policy layer.",
+      "could_help": "CompositionSpec, timeline-element, parser, compiler, linter, and frame-adapter concepts., Seek protocol separating interactive browser preview from deterministic frame capture., Streaming and chunked FFmpeg encoding architecture.",
+      "recommendation": "primary_prototype",
+      "learning": null
+    },
+    {
+      "id": "motion-canvas",
+      "name": "Motion Canvas",
+      "category": "dynamic_layout, motion_graphics, composition, browser_editor, timeline, rendering",
+      "status": "RESEARCH",
+      "purpose": "Code-driven Canvas animations with generator-based sequencing and an interactive editor.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Study as the strongest Canvas/generator comparison point for the future template-authoring workflow. Defer runtime prototype until CompositionGraph requirements are concrete.",
+      "competitor": "Do not expose generator code as the normal model output format.",
+      "could_help": "Generator-based timing and signal concepts for expressive template authoring., Scene graph, editor scrubbing, and code-to-preview feedback patterns., Image-sequence and FFmpeg exporter separation.",
+      "recommendation": "study",
+      "learning": null
+    },
+    {
+      "id": "lottiefiles-motion-design-skill",
+      "name": "LottieFiles Motion Design Skill",
+      "category": "motion_graphics, agent_skill",
+      "status": "RESEARCH",
+      "purpose": "Implementation-independent guidance for timing, easing, choreography, motion personality, and animation review.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "none",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Adopt as non-runtime reference material for the future reviewed template-authoring workflow. Translate useful principles into IDEOGEN-owned template guidelines rather than creating a runtime dependency.",
+      "competitor": "Do not treat prose recommendations as executable CompositionGraph data.",
+      "could_help": "Motion vocabulary, timing/easing tables, choreography heuristics, and quality checklist., Motion-personality and emotion-to-motion concepts for template metadata., Accessibility and reduced-motion considerations during template review.",
+      "recommendation": "adopt_guidance",
+      "learning": null
+    },
+    {
+      "id": "latent-spaces-brag",
+      "name": "latent-spaces/brag",
+      "category": "semantic_analysis, motion_graphics, composition, asset_library, agent_skill",
+      "status": "RESEARCH",
+      "purpose": "Agent workflow that inspects a software project, plans a short launch-video story, delegates composition, validates output, and prepares share copy.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "none",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Study the planning gates and artifact flow; keep IDEOGEN generation model output structured. Potential reference for a separate human-reviewed template-authoring agent, not ordinary clip generation.",
+      "competitor": "Do not use autonomous renderer-code generation in normal IDEOGEN generation.",
+      "could_help": "Inspection-to-plan gates and explicit planning rubric., Separation of story/creative brief from low-level composition implementation., Beat-by-beat storyboard, audio cue guidance, validation, and handoff artifact patterns.",
+      "recommendation": "study_container",
+      "learning": null
+    },
+    {
+      "id": "supoclip",
+      "name": "SupoClip",
+      "category": "acquisition, clipping, semantic_analysis, visual_analysis, captions, framing, dynamic_layout, browser_editor, timeline, rendering",
+      "status": "RESEARCH",
+      "purpose": "Full-stack, self-hostable AI-assisted long-video clipping and browser editing product used only as an architecture and product reference.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "STUDY only unless IDEOGEN repository policy and legal review explicitly permit AGPL reuse. Use public architecture and UX concepts as research prompts; implement IDEOGEN-owned contracts independently.",
+      "competitor": "Do not copy SupoClip code or add it as a dependency.",
+      "could_help": "Reference concepts for AI clip selection and virality scoring., Reference concepts for face-aware crop, caption templates, and hook titles., Reference concepts for B-roll and multimodal edit planning.",
+      "recommendation": "study_low_priority",
+      "learning": null
+    },
+    {
+      "id": "opentimelineio",
+      "name": "OpenTimelineIO",
+      "category": "timeline, professional_export",
+      "status": "RESEARCH",
+      "purpose": "Mature editorial timeline interchange model and adapter ecosystem for professional post-production workflows.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "none",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Prototype a one-way EditTimeline-to-OTIO mapping using tiny fixtures as the next professional-export experiment. Keep EditTimeline canonical and treat OTIO as an interchange adapter.",
+      "competitor": "Do not replace EditTimeline with OTIO as IDEOGEN's canonical edit state without a mapping study.",
+      "could_help": "Time, track, clip, transition, media-reference, and metadata semantics., Adapter boundary for future FCPXML, AAF, and EDL workflows., Mapping tests between IDEOGEN EditTimeline and a professional interchange representation.",
+      "recommendation": "prototype",
+      "learning": null
+    },
+    {
+      "id": "omnivoice",
+      "name": "OmniVoice",
+      "category": "audio_generation",
+      "status": "RESEARCH",
+      "purpose": "Omnilingual zero-shot text-to-speech, voice cloning, voice design, and batch speech generation research candidate.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "recommended",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Study only; the model-weight license currently blocks normal commercial adoption. Any future evaluation needs consent controls, generated-audio provenance, watermarking review, and isolated deployment.",
+      "competitor": "Do not use the CC-BY-NC pretrained weights in commercial production without explicit license clearance.",
+      "could_help": "Reference API shape for voice cloning, voice design, automatic voice selection, duration, and speed controls., Batch inference and heterogeneous-device support concepts., Potential multilingual voiceover evaluation target using isolated synthetic fixtures.",
+      "recommendation": "study",
+      "learning": null
+    },
+    {
+      "id": "mediabunny",
+      "name": "Mediabunny",
+      "category": "browser_editor, timeline, rendering",
+      "status": "RESEARCH",
+      "purpose": "Candidate browser media I/O layer for preview, decoding, and export experiments.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Prototype only; no dependency adopted.",
+      "competitor": "Do not replace FFmpeg or make it canonical media storage.",
+      "could_help": "Evaluate browser media metadata, decode, and export behind an adapter.",
+      "recommendation": "prototype",
+      "learning": null
+    },
+    {
+      "id": "canvas-timeline",
+      "name": "Canvas Timeline",
+      "category": "browser_editor, timeline",
+      "status": "RESEARCH",
+      "purpose": "Candidate browser timeline interaction layer.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "optional",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Prototype only; browser timeline candidate, not adopted.",
+      "competitor": "Do not replace EditTimeline or adopt the editor now.",
+      "could_help": "Prototype read-only timeline interaction against canonical EditTimeline data.",
+      "recommendation": "prototype",
+      "learning": null
+    },
+    {
+      "id": "agent-reach",
+      "name": "Agent Reach",
+      "category": "acquisition, agent_skill",
+      "status": "REJECTED",
+      "purpose": "Research-only acquisition workflow reference.",
+      "use": "Recorded research recommendation; not proof of production integration.",
+      "cost": "none",
+      "evidence": [
+        {
+          "path": "docs/technology_registry_v1.json",
+          "sha256": "5a846d93c1e9cb161b54994f137266f0e031fb362bdfa710f540d1405b38a6dc",
+          "version": null
+        }
+      ],
+      "notes": "Rejected for the development VM; not a judgment that every version or deployment is unsafe.",
+      "competitor": "Do not install or run on a development VM with credentials, Managed Identity, or broad filesystem access.",
+      "could_help": "Retain only high-level acquisition workflow observations.",
+      "recommendation": "reject_dev_vm",
+      "learning": null
+    },
+    {
+      "id": "demucs",
+      "name": "Demucs",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        },
+        {
+          "path": "docs/analyzer_multimodal_v2.md",
+          "sha256": "9df61bf46dcd083d8d050484e08a3fd01a26f20dc21ceee1d758ea4d94d95606",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "transnetv2",
+      "name": "TransNetV2",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        },
+        {
+          "path": "docs/analyzer_multimodal_v2.md",
+          "sha256": "9df61bf46dcd083d8d050484e08a3fd01a26f20dc21ceee1d758ea4d94d95606",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "autoshot",
+      "name": "AutoShot",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        },
+        {
+          "path": "docs/analyzer_multimodal_v2.md",
+          "sha256": "9df61bf46dcd083d8d050484e08a3fd01a26f20dc21ceee1d758ea4d94d95606",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "doctr",
+      "name": "docTR",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "clip",
+      "name": "CLIP",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        },
+        {
+          "path": "docs/analyzer_multimodal_v2.md",
+          "sha256": "9df61bf46dcd083d8d050484e08a3fd01a26f20dc21ceee1d758ea4d94d95606",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "siglip",
+      "name": "SigLIP",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "yolo",
+      "name": "YOLO",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/ideogen_research_synthesis_audit_v1.md",
+          "sha256": "6e0e22b765a574d1967a3d2fadcd3cfedc8fcd5c63d0901e83b415761593cd53",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "sscd",
+      "name": "SSCD",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Copy-oriented visual descriptors; proposed regional source retrieval.",
+      "use": "Research candidate only. E2 recorded NOT_RUN; no weights or inference added.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/media_fingerprint_temporal_fusion_v1.md",
+          "sha256": "697e75b98b80632bffb8e02e0c1eadad6dbccf85fa3ce0f7a3d5d085ee2c6db0",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": {
+        "input": "Edited region + cached source views",
+        "measures": "Copy-oriented embedding similarity (proposed)",
+        "feeds": "FAISS top-K source candidates → existing verifier",
+        "cannot_prove": "Embedding similarity alone is not verified pixel identity.",
+        "node": null,
+        "recorded_example": "No recorded example for this run. Research candidate only."
+      }
+    },
+    {
+      "id": "chromaprint",
+      "name": "Chromaprint",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/media_fingerprint_temporal_fusion_v1.md",
+          "sha256": "697e75b98b80632bffb8e02e0c1eadad6dbccf85fa3ce0f7a3d5d085ee2c6db0",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    },
+    {
+      "id": "pdq",
+      "name": "PDQ",
+      "category": "Research",
+      "status": "RESEARCH",
+      "purpose": "Alternative method discussed in saved research.",
+      "use": "Research mention only; not certified as an active pipeline dependency.",
+      "cost": "Not benchmarked here",
+      "evidence": [
+        {
+          "path": "docs/media_fingerprint_temporal_fusion_v1.md",
+          "sha256": "697e75b98b80632bffb8e02e0c1eadad6dbccf85fa3ce0f7a3d5d085ee2c6db0",
+          "version": null
+        }
+      ],
+      "notes": "Inspect the referenced audit before adoption. A mention is not integration.",
+      "competitor": "Not established",
+      "could_help": "Candidate for a controlled benchmark, not node swapping.",
+      "learning": null
+    }
+  ],
+  "experiments": [
+    {
+      "id": "analyzer_human_calibration_v1",
+      "name": "Analyzer human calibration v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/analyzer_human_calibration_v1.md",
+          "sha256": "ad9a4538ddbc39da1a58bd43addf903dfe70bae47e2c57f86d174dedba816df1",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "analyzer_multimodal_v2",
+      "name": "Analyzer multimodal v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/analyzer_multimodal_v2/benchmark.json",
+          "sha256": "2136d7ae156c3998666ecc1ba3cef141fb9b02684ae1322a6e7b1d46f915c03f",
+          "version": null
+        },
+        {
+          "path": "artifacts/analyzer_multimodal_v2/technology_audit.json",
+          "sha256": "606f78e2202f7e41bec1777cbddaa15f4cd996fcbb8d75225a5f674344136433",
+          "version": null
+        },
+        {
+          "path": "docs/analyzer_multimodal_v2.md",
+          "sha256": "9df61bf46dcd083d8d050484e08a3fd01a26f20dc21ceee1d758ea4d94d95606",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "automated_analyzer_real_collection_v1",
+      "name": "Automated analyzer real collection v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "Historical registry entry; no stable current benchmark artifact normalized. A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/system_lab_experiment_workspace_v1.json",
+          "sha256": "694a5360eaed4e0f1aa1bff745df86b6e560267d1233ab3c2036ccaa45c3e7d6",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "canonical_editing_timeline_v1",
+      "name": "Canonical editing timeline v1.0",
+      "version": "v1",
+      "status": "SUPERSEDED",
+      "goal": "Separate independent layout/provenance/semantic dimensions.",
+      "methods": "Deterministic track reconciliation",
+      "dataset": "Bounded cached reference set",
+      "result": "v1.1 human calibration is the current safe projection.",
+      "lesson": "Original observations and reviews remain readable.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/canonical_editing_timeline_v1/runtime.json",
+          "sha256": "7d2e5263dfb8776ebc9aaa57565696277798d3423659009e51f313e28cc13138",
+          "version": null
+        },
+        {
+          "path": "docs/canonical_editing_timeline_v1.md",
+          "sha256": "0260d640f04a60f485944ca6c962cfd0bc89b80f8b4b4a180e73b45abfbdeb24",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "captions_mvp_v2",
+      "name": "Captions mvp v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/captions_mvp_v2.md",
+          "sha256": "feaeeaa73052a878def8d6ed1642478ee6edaf178a763bf144e96798602c2851",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "clipping_mvp_v1",
+      "name": "Clipping mvp v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/clipping_mvp_v1.md",
+          "sha256": "01177f8af2ab3611889c4e8f40ea14c1d84d623c220b4f4672543cde8313eabc",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "collection_streaming_analysis_v1",
+      "name": "Collection streaming analysis v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/collection_streaming_analysis_v1.md",
+          "sha256": "afb9ab5a4847aed91b446ccebc260d579198e8ef9e9aa142fe9f6609090e25c0",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "editor_brain_v2",
+      "name": "Editor brain v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/editor_brain_v2.md",
+          "sha256": "d6767a9041c23f1e2f1731eaea9d97170b62cb5da6a2ba3cc3b1ed69e88fed00",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "editor_brain_v2_1",
+      "name": "Editor brain v2 1",
+      "version": "1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/editor_brain_v2_1/benchmark.json",
+          "sha256": "21f1b9b45fa6deff6626fc895e1f3aac77dd230233a3a1fdb1ddaaffcd49fced",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "human_review_ux_v2",
+      "name": "Human review ux v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/human_review_ux_v2.md",
+          "sha256": "d88329d688c8b70b5069f25cef5abf0fca2b4d3bd10f491e588a656131b008dc",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "human_validation_calibration_v1",
+      "name": "Human calibration → canonical v1.1",
+      "version": "v1",
+      "status": "ADOPTED",
+      "goal": "Use saved judgments for conservative projection fixes.",
+      "methods": "Append-only labels, modality metrics, deterministic projection",
+      "dataset": "12 frozen professional references",
+      "result": "157 canonical observations reviewed in the saved report.",
+      "lesson": "Keep uncertainty; visual categories remain weaker than source edits/music.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/human_validation_calibration_v1/runtime.json",
+          "sha256": "8a93310c890c836c74ac4611ce7bf76797d62712cd66680aa3145c870fb5fe02",
+          "version": null
+        },
+        {
+          "path": "docs/human_validation_calibration_v1.md",
+          "sha256": "4bb071531e9c6350a431a64b8c4e53c06afbb44537c947ececfe47a09f161c92",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "laptop_worker_v2",
+      "name": "Laptop worker v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/laptop_worker_v2.md",
+          "sha256": "1cccae7e6f1f20daa1045c81210a625ccd3ee3681384e3d9d1b11bc0bc549ecf",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "media_fingerprint_temporal_fusion_v1",
+      "name": "Media fingerprint temporal fusion v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/media_fingerprint_temporal_fusion_v1/technology_audit.json",
+          "sha256": "3860ea86da1499e59ecd3b56607f4b23bb02e9bf666ee4c5b7bd270856100574",
+          "version": null
+        },
+        {
+          "path": "docs/media_fingerprint_temporal_fusion_v1.md",
+          "sha256": "697e75b98b80632bffb8e02e0c1eadad6dbccf85fa3ce0f7a3d5d085ee2c6db0",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "motion_sound_design_intelligence_v1",
+      "name": "Motion sound design intelligence v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/motion_sound_design_intelligence_v1/runtime.json",
+          "sha256": "d25eadba67fd70ec2d17a2ff2953184743458a7243c803244a0ba08de04b95b6",
+          "version": null
+        },
+        {
+          "path": "artifacts/motion_sound_design_intelligence_v1/technology_audit.json",
+          "sha256": "7769ebd39ce5894c078bd91320232c0b66e1127a9bf99351ca1611844ef7b7a5",
+          "version": null
+        },
+        {
+          "path": "docs/motion_sound_design_intelligence_v1.md",
+          "sha256": "f919ee8bb70abff3f36e42a6fa64019b29fc860d2653d5cd7feec11991405232",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "portability_v1",
+      "name": "Portability v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "Historical registry entry; no stable current benchmark artifact normalized. A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/system_lab_experiment_workspace_v1.json",
+          "sha256": "694a5360eaed4e0f1aa1bff745df86b6e560267d1233ab3c2036ccaa45c3e7d6",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "publishable_variants_v1",
+      "name": "Publishable variants v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "Historical registry entry; no stable current benchmark artifact normalized. A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/system_lab_experiment_workspace_v1.json",
+          "sha256": "694a5360eaed4e0f1aa1bff745df86b6e560267d1233ab3c2036ccaa45c3e7d6",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "reference_reverse_engineering_v1",
+      "name": "Reference reverse engineering v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "Historical registry entry; no stable current benchmark artifact normalized. A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/system_lab_experiment_workspace_v1.json",
+          "sha256": "694a5360eaed4e0f1aa1bff745df86b6e560267d1233ab3c2036ccaa45c3e7d6",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "reference_style_blueprint_v1",
+      "name": "Reference style blueprint v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/reference_style_blueprint_v1.md",
+          "sha256": "e6dca36388a6794b8f057cd4dcfa9e42b5cfa1936798938e414bf7d5223cdc06",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "reference_style_learning_v1",
+      "name": "Reference style → CREATE bridge",
+      "version": "v1",
+      "status": "PARKED",
+      "goal": "Transfer supported presentation grammar to new clips.",
+      "methods": "Population profiles, normalized geometry, template contracts",
+      "dataset": "Double Coverage and regression references",
+      "result": "Normal CREATE activation remains review-gated.",
+      "lesson": "Do not turn unreviewed geometry into hard instructions.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/reference_style_learning_v1/runtime.json",
+          "sha256": "9ae4e64dde1aad782d0518413ac2344bb49c9f212326adc4d7cfde3abdcffeb7",
+          "version": null
+        },
+        {
+          "path": "docs/reference_style_learning_v1.md",
+          "sha256": "f798df84e575a2169039df3fec89a6cb32c3d0f1b17d28ef6fa707865539ec6b",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "reference_visual_grammar_v1",
+      "name": "Reference visual grammar v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/reference_visual_grammar_v1/benchmark.json",
+          "sha256": "f2ee2be34c93a0c9eb0168baae368cfd663978bf7099a9d3bd19e27012b2d089",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "regional_source_provenance_v1",
+      "name": "Regional source provenance",
+      "version": "v1",
+      "status": "FAILED",
+      "goal": "Attribute source versus inserted pixels with a cheap local cascade.",
+      "methods": "pHash, ORB, RANSAC, bounded source timing",
+      "dataset": "Reviewed Double Coverage + Gold holdout",
+      "result": "0/19 held-out agreement; 19 abstentions. No material improvement.",
+      "lesson": "Stay experimental. Better visual retrieval is needed before canonical integration.",
+      "metrics": [
+        {
+          "label": "Held-out agreement",
+          "value": "0/19"
+        },
+        {
+          "label": "Abstentions",
+          "value": "19"
+        },
+        {
+          "label": "False inserted",
+          "value": "0/3"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "artifacts/regional_source_provenance_v1/holdout_results.json",
+          "sha256": "53148b28c504d0d2a1ce8c5b6987461db582a739daeb7679f4dae3a85f351c9f",
+          "version": null
+        },
+        {
+          "path": "artifacts/regional_source_provenance_v1/runtime.json",
+          "sha256": "d78098df299f45e762fe7ec5dedddf098ed8d4e128941797315c88a03fe52c8f",
+          "version": null
+        },
+        {
+          "path": "docs/regional_source_provenance_v1.md",
+          "sha256": "03106734d57bc87832a16c936aadedb5cbaa7951ee2ea1bcd2978d24fbdda95b",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "source_match_calibration_v1",
+      "name": "Source match calibration v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/source_match_calibration_v1/benchmark.json",
+          "sha256": "b35574beef86746fd07d2694b62aba8f2c6ea3db467c5a1197545c5253128e56",
+          "version": null
+        },
+        {
+          "path": "docs/source_match_calibration_v1.md",
+          "sha256": "2436d49055f67405760f80f05f80f35eba96bf3bbf9e7010ceed8cf69a2b90a9",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "source_matching_v2",
+      "name": "ASR-first source matching",
+      "version": "v2",
+      "status": "ADOPTED",
+      "goal": "Reduce expensive verification using transcript windows.",
+      "methods": "Lexical retrieval, ordered words, vocal/audio cascade",
+      "dataset": "Double Coverage, 32 source catalog",
+      "result": "Historical snapshot: 9 EXACT, 139 PROBABLE, 31 NO_MATCH.",
+      "lesson": "Existing engine imports matching_v2; PROBABLE is not EXACT.",
+      "metrics": [
+        {
+          "label": "PROBABLE",
+          "value": "139"
+        },
+        {
+          "label": "EXACT",
+          "value": "9"
+        },
+        {
+          "label": "NO_MATCH",
+          "value": "31"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "artifacts/source_matching_v2/benchmark.json",
+          "sha256": "96f9b94465dba4f62ae92d0e058405d06a9d8a12e45524883093acf5f79140a1",
+          "version": null
+        },
+        {
+          "path": "artifacts/source_matching_v2/live_after.json",
+          "sha256": "64233aeeaa74afb75c10b3553d738ded6c251dfd46ec3666c051bc71ccc906dd",
+          "version": null
+        },
+        {
+          "path": "docs/source_matching_v2.md",
+          "sha256": "b16c83fa44a04510e3e20a2b2cfe3ebe27fc5ce364bba0b6f91becb27758258a",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "source_operations_ui_v1",
+      "name": "Source operations ui v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/source_operations_ui_v1.md",
+          "sha256": "1e0c373a4af33510c8fe4c051421a64fdc6d5dafc01dee133989e65ab0bb139d",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "temporal_coherence_visual_identity_v2",
+      "name": "Temporal coherence visual identity v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/temporal_coherence_visual_identity_v2/runtime.json",
+          "sha256": "6737f8a7946dcacfe1d153ffd1c19f5bac450374a9453d158867a812456555ab",
+          "version": null
+        },
+        {
+          "path": "docs/temporal_coherence_visual_identity_v2.md",
+          "sha256": "86bb63be688d2c4457e4e26785271047c26ed381383096351237426b82bfae13",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "video_intelligence_ux_v2",
+      "name": "Video intelligence ux v2",
+      "version": "v2",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "docs/video_intelligence_ux_v2.md",
+          "sha256": "7ede0df5d7b06d11d1a77c74ac1d27a84ec0774f688ece7354d1e5523fde03ea",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "id": "visual_evidence_repair_v1",
+      "name": "Visual evidence repair",
+      "version": "v1",
+      "status": "FAILED",
+      "goal": "Repair layout, caption continuity and provenance without new models.",
+      "methods": "Cached evidence, temporal rules, independent revalidation",
+      "dataset": "Frozen reviewed calibration and holdout references",
+      "result": "Promotion gate failed; caption placement and provenance regressed.",
+      "lesson": "Canonical v1.1 remains in place; do not stack more heuristics.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/visual_evidence_repair_v1/independent_revalidation.json",
+          "sha256": "b6f64c71511730302949f6c4955b18b0ae44bdb69d7fbbff09ea382d01677b07",
+          "version": null
+        },
+        {
+          "path": "artifacts/visual_evidence_repair_v1/runtime.json",
+          "sha256": "3cdb06cb0354cfbe6f014e0d02e5507a3d530598230c4139109f38b3027bd61f",
+          "version": null
+        },
+        {
+          "path": "docs/visual_evidence_repair_v1.md",
+          "sha256": "60926e5c3b7203200c5597578aaa1daf151468389a6c4fa347672182c974d316",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    {
+      "version": "v1",
+      "metrics": [],
+      "runtime": "UNKNOWN",
+      "evidence": [
+        {
+          "path": "artifacts/regional_visual_provenance_v1/metrics.json",
+          "sha256": "e20a794d8bfce434b2abd7a61f50a6ab542c85ff4373d8098e0e2fb854ab4670",
+          "version": null
+        },
+        {
+          "path": "artifacts/regional_visual_provenance_v1/runtime.json",
+          "sha256": "726f4b5f6a2ef7a7aa25955618e3f21db70f234c87778d80047f136b447829d9",
+          "version": null
+        },
+        {
+          "path": "artifacts/regional_visual_provenance_v1/benchmark_manifest.json",
+          "sha256": "8604f548cc89b211aee7f822287a78166da415e7b7f5ec3fb9eb89f512955ac9",
+          "version": null
+        },
+        {
+          "path": "artifacts/regional_visual_provenance_v1/model_audit.json",
+          "sha256": "c9ba62a9791d96a2f1a897ee4b9a3871672c694337fd06d511a4b554b2f33852",
+          "version": null
+        }
+      ],
+      "baseline": "Current pHash / ORB retrieval path",
+      "candidate": "SSCD embedding + FAISS retrieval",
+      "verifier": "Existing ORB / RANSAC local geometric verification",
+      "truth_version": "E2 historical controls: 5 source labels / 40 queries; not independent regional truth",
+      "coverage": "40 queries · 5 labeled · 35 unlabeled",
+      "measurements": {
+        "Top-1 retrieval recall": null,
+        "Top-5 retrieval recall": null,
+        "Verified precision": null,
+        "Verified recall": null,
+        "Abstention": 0.925,
+        "Runtime ms/query": 26.964743324970186,
+        "VRAM": null
+      },
+      "flow": [
+        "Edited region",
+        "Temporal prior",
+        "ORB retrieval",
+        "RANSAC verification",
+        "Regional hypothesis"
+      ],
+      "explanation": "Retrieval proposes candidates. Local/geometric verification proves correspondence.",
+      "limitation": "Only recorded support is attributable; whole-region and inserted provenance can remain UNKNOWN.",
+      "id": "regional_visual_provenance_v1",
+      "name": "Regional Visual Provenance E2",
+      "status": "EXPERIMENTAL",
+      "goal": "Compare cheap retrieval and geometry on frozen regional queries.",
+      "methods": "Temporal prior → ORB → RANSAC",
+      "dataset": "E2 · 40 regional queries / 6 references",
+      "result": "CONTINUE_EXPERIMENT · insufficient truth for false-source safety.",
+      "lesson": "Do not promote; unknown precision/recall is not zero and not a demonstrated gain."
+    },
+    {
+      "version": "v1",
+      "metrics": [],
+      "runtime": "UNKNOWN",
+      "evidence": [
+        {
+          "path": "docs/system_lab_experiment_workspace_v1.json",
+          "sha256": "694a5360eaed4e0f1aa1bff745df86b6e560267d1233ab3c2036ccaa45c3e7d6",
+          "version": null
+        },
+        {
+          "path": "artifacts/regional_visual_provenance_v1/model_audit.json",
+          "sha256": "c9ba62a9791d96a2f1a897ee4b9a3871672c694337fd06d511a4b554b2f33852",
+          "version": null
+        }
+      ],
+      "baseline": "Current pHash / ORB retrieval path",
+      "candidate": "SSCD embedding + FAISS retrieval",
+      "verifier": "Existing ORB / RANSAC local geometric verification",
+      "truth_version": "regional_provenance_contract_v2 · no labels collected by this task",
+      "coverage": "UNKNOWN · no benchmark execution",
+      "measurements": {
+        "Top-1 retrieval recall": null,
+        "Top-5 retrieval recall": null,
+        "Verified precision": null,
+        "Verified recall": null,
+        "Abstention": null,
+        "Runtime ms/query": null,
+        "VRAM": null
+      },
+      "flow": [
+        "Edited region",
+        "SSCD embedding",
+        "FAISS retrieval",
+        "Top-K source windows",
+        "ORB / RANSAC verification",
+        "Verified source correspondence"
+      ],
+      "explanation": "Retrieval proposes candidates. Local/geometric verification proves correspondence.",
+      "limitation": "Correspondence applies only to supported pixels; it does not prove every pixel is source-derived. Retrieval failure remains UNKNOWN.",
+      "id": "sscd_retrieval_candidate_v1",
+      "name": "SSCD Retrieval Candidate v1",
+      "status": "NOT_TESTED",
+      "goal": "Test copy-oriented retrieval with the existing verifier after scoped human truth is frozen.",
+      "methods": "SSCD embedding → FAISS top-K → ORB / RANSAC",
+      "dataset": "Frozen source-grouped regional human truth; not ready yet",
+      "result": "NOT TESTED",
+      "lesson": "Freeze scoped truth before testing. No download, inference or promotion."
+    }
+  ],
+  "features": [
+    {
+      "id": "words",
+      "name": "Word timestamps",
+      "produced_by": "asr",
+      "used_by": [
+        "matching"
+      ],
+      "shape": "intervals",
+      "description_simple": "Each recognized word has a place in time.",
+      "description_technical": "Timed token intervals support retrieval and alignment.",
+      "example": "word: hello · 120–480 ms",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/asr/stage.py",
+          "sha256": "3517488e0ea5c82b78c2089aabbcee4bb53e3c2f2e896c256770261aa8b0533a",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "speakers",
+      "name": "Speaker embeddings",
+      "produced_by": "speakers",
+      "used_by": [
+        "planning"
+      ],
+      "shape": "embedding",
+      "description_simple": "A compact voice description helps group speakers.",
+      "description_technical": "A vector used for speaker similarity, not a person identity.",
+      "example": "Vector dimensions hidden",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/diarize/stage.py",
+          "sha256": "101e473250d842f0f7b59e5800155f20a097a30cbffce8dbc0a2c516f3f5c728",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "name": "Scene boundaries",
+      "produced_by": "scenes",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "events",
+      "description_simple": "Times where a shot may change.",
+      "description_technical": "Boundary candidates are evidence, not semantic scene truth.",
+      "example": "Cut candidate at 8.20 s",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/candidates/stage.py",
+          "sha256": "4f7628abd16451cab17957fee5e476ddce6072e482653320c3f93d3ab3502bd2",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "boxes",
+      "name": "OCR boxes",
+      "produced_by": "text",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "bbox",
+      "description_simple": "Where visible text sits on the picture.",
+      "description_technical": "Normalized x, y, width and height independent of resolution.",
+      "example": "[0.18, 0.62, 0.64, 0.09]",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/stage.py",
+          "sha256": "fbc03ede7ec29107f03d739eeed3fe6b866b27733076a929b12899e0c263bd44",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "name": "Optical flow",
+      "produced_by": "motion",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "vectors",
+      "description_simple": "How image points move between frames.",
+      "description_technical": "Sparse trajectories support temporal geometric estimates.",
+      "example": "Illustrative point displacements",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/motion_intelligence_v1.py",
+          "sha256": "89733e6b31734bdd1a1fa0e56f67e3519183d0a2a000db373be573d2c9b86311",
+          "version": "motion_intelligence_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "Scale delta",
+      "produced_by": "motion",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "series",
+      "description_simple": "How much the same visual content grows or shrinks.",
+      "description_technical": "A robust transform scale trajectory supports punch/zoom evidence.",
+      "example": "1.00 → 1.14",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/motion_intelligence_v1.py",
+          "sha256": "89733e6b31734bdd1a1fa0e56f67e3519183d0a2a000db373be573d2c9b86311",
+          "version": "motion_intelligence_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "translation",
+      "name": "Translation delta",
+      "produced_by": "motion",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "series",
+      "description_simple": "How far the frame shifts sideways or vertically.",
+      "description_technical": "Normalized transform translation does not by itself prove editorial motion.",
+      "example": "x +0.08",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/motion_intelligence_v1.py",
+          "sha256": "89733e6b31734bdd1a1fa0e56f67e3519183d0a2a000db373be573d2c9b86311",
+          "version": "motion_intelligence_v1.1"
+        }
+      ]
+    },
+    {
+      "id": "flux",
+      "name": "Spectral flux",
+      "produced_by": "audio",
+      "used_by": [
+        "sound"
+      ],
+      "shape": "series",
+      "description_simple": "How quickly the sound spectrum changes.",
+      "description_technical": "Positive spectral change helps find acoustic onsets.",
+      "example": "Relative feature units",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/stage.py",
+          "sha256": "5e7acb806dbe005cf15be5788489efbb5e777f7a57b27373d59795480b4a04e3",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "rms",
+      "name": "RMS energy",
+      "produced_by": "audio",
+      "used_by": [
+        "sound"
+      ],
+      "shape": "series",
+      "description_simple": "A short-time measure of signal strength.",
+      "description_technical": "Root mean square amplitude; loudness alone does not establish an impact.",
+      "example": "Normalized curve",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/stage.py",
+          "sha256": "5e7acb806dbe005cf15be5788489efbb5e777f7a57b27373d59795480b4a04e3",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Music probability",
+      "produced_by": "audio",
+      "used_by": [
+        "sound"
+      ],
+      "shape": "series",
+      "description_simple": "Model evidence that a sound window includes music.",
+      "description_technical": "A class probability is not calibrated detector correctness.",
+      "example": "Probability in [0, 1]",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/events/stage.py",
+          "sha256": "5e7acb806dbe005cf15be5788489efbb5e777f7a57b27373d59795480b4a04e3",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "similarity",
+      "name": "Source similarity",
+      "produced_by": "identity",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "scalar",
+      "description_simple": "Evidence that a region resembles known source footage.",
+      "description_technical": "Similarity needs geometric and temporal support before provenance attribution.",
+      "example": "UNKNOWN is a valid result",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "visual",
+      "name": "Visual fingerprint",
+      "produced_by": "identity",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "embedding",
+      "description_simple": "A compact visual signature for comparing pictures.",
+      "description_technical": "Perceptual/copy evidence differs from general semantic embeddings.",
+      "example": "Signature, not a stored frame",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "faces",
+      "name": "Face positions",
+      "produced_by": "layout",
+      "used_by": [
+        "camera"
+      ],
+      "shape": "bbox",
+      "description_simple": "Where a detected face appears in the frame.",
+      "description_technical": "Normalized face boxes support framing; not face recognition.",
+      "example": "[0.40, 0.18, 0.20, 0.24]",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "IMPLEMENTED",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/core.py",
+          "sha256": "279a0c5e44080b117dc15e886364d9ecb9024efe20336cbdf011355dc144d19a",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "name": "Layout state",
+      "produced_by": "layout",
+      "used_by": [
+        "canonical"
+      ],
+      "shape": "intervals",
+      "description_simple": "How panels share the screen over time.",
+      "description_technical": "Structural layout is independent from provenance and semantic role.",
+      "example": "Top/bottom split",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "IMPLEMENTED",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/source_analysis/core.py",
+          "sha256": "279a0c5e44080b117dc15e886364d9ecb9024efe20336cbdf011355dc144d19a",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "provenance",
+      "name": "Visual provenance",
+      "produced_by": "identity",
+      "used_by": [
+        "canonical"
+      ],
+      "shape": "intervals",
+      "description_simple": "Where the visible pixels came from.",
+      "description_technical": "SOURCE_MATCH, INSERTED_VISUAL or UNKNOWN in experimental evidence.",
+      "example": "Panel attribution",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "confidence",
+      "name": "Observation confidence",
+      "produced_by": "fusion",
+      "used_by": [
+        "review"
+      ],
+      "shape": "scalar",
+      "description_simple": "How strongly a method supports its own observation.",
+      "description_technical": "Confidence is method-specific and must be checked against human judgments.",
+      "example": "Not a universal accuracy score",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "IMPLEMENTED",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/temporal_fusion.py",
+          "sha256": "2cecdaf6a11adf7dbb09cdc956400e38751794371d1844ca389c255b3d1b46df",
+          "version": "temporal_fusion_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "hash",
+      "name": "Content hash",
+      "produced_by": "media",
+      "used_by": [
+        "registry"
+      ],
+      "shape": "scalar",
+      "description_simple": "A stable identity for exact file bytes.",
+      "description_technical": "SHA-256 detects content changes; it is not perceptual similarity.",
+      "example": "64 hexadecimal characters",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/ingest/stage.py",
+          "sha256": "e56266dc3d3a464fb2fb8aa0adae41ca0f57a2cb515b89be5536a71b3265bb02",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "source-spans",
+      "name": "Source alignment spans",
+      "produced_by": "matching",
+      "used_by": [
+        "reverse"
+      ],
+      "shape": "intervals",
+      "description_simple": "Where an edited passage sits in the original.",
+      "description_technical": "Reference-time to source-time correspondence can be non-contiguous.",
+      "example": "Edit 0–5 s → source 120–125 s",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "LIVE",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/video_intelligence/automated/matching_v2.py",
+          "sha256": "1d14923005e41d96b0ca8d6bce2c48ea70d4854b353b02b3bf88f0ad79352dfe",
+          "version": null
+        }
+      ]
+    },
+    {
+      "id": "inliers",
+      "name": "RANSAC inlier ratio",
+      "produced_by": "identity",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "scalar",
+      "description_simple": "How many feature matches agree on one transformation.",
+      "description_technical": "Geometric consistency is useful but cannot alone resolve all provenance.",
+      "example": "Inliers / candidate correspondences",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/regional_source_provenance_v1.py",
+          "sha256": "96f55667d0631fbf490ee5d89a2fac21868b883f7feb49c1510b5e0841204f4f",
+          "version": "regional_source_provenance_v1.0"
+        }
+      ]
+    },
+    {
+      "id": "beats",
+      "name": "Editorial beat timing",
+      "produced_by": "sound",
+      "used_by": [
+        "fusion"
+      ],
+      "shape": "events",
+      "description_simple": "How a sound accent lines up with an edit.",
+      "description_technical": "Temporal associations preserve individual event IDs and deltas.",
+      "example": "Impact +18 ms from cut",
+      "example_kind": "Illustration, not live telemetry",
+      "status": "EXPERIMENTAL",
+      "evidence": [
+        {
+          "path": "pipeline/ideogen_pipeline/reverse_edit/sound_design_v1.py",
+          "sha256": "e4be1711fc4bf0cc2855c7d771c5fc9392ca63e52a7db22f6c4c5c2be51346c3",
+          "version": "sound_design_intelligence_v1.2"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "id": "provenance",
+      "name": "Provenance",
+      "simple": "Where visible or audible content came from.",
+      "technical": "Attribution of a region or segment to a source.",
+      "use": "Separates source-native footage from candidate inserts."
+    },
+    {
+      "id": "canonical",
+      "name": "Canonical",
+      "simple": "The shared representation other parts can rely on.",
+      "technical": "A versioned authoritative projection with defined invariants.",
+      "use": "The canonical timeline keeps independent evidence dimensions coherent."
+    },
+    {
+      "id": "embedding",
+      "name": "Embedding",
+      "simple": "A compact list of numbers describing something.",
+      "technical": "A learned vector whose distance represents model-specific similarity.",
+      "use": "Speaker embeddings group voices; semantic similarity is not copy proof."
+    },
+    {
+      "id": "faiss",
+      "name": "FAISS",
+      "simple": "A tool for finding nearby vectors quickly.",
+      "technical": "An approximate/exact vector similarity search library.",
+      "use": "A research option for stronger retrieval, not an active regional-provenance implementation."
+    },
+    {
+      "id": "orb",
+      "name": "ORB",
+      "simple": "A fast way to find repeatable visual points.",
+      "technical": "Oriented FAST keypoints with rotated BRIEF descriptors.",
+      "use": "Local features test crop/scale-tolerant source similarity."
+    },
+    {
+      "id": "ransac",
+      "name": "RANSAC",
+      "simple": "Find the agreement hidden among noisy matches.",
+      "technical": "Robust model estimation using random samples and inlier consensus.",
+      "use": "Checks whether feature points support one plausible transform."
+    },
+    {
+      "id": "temporal-alignment",
+      "name": "Temporal alignment",
+      "simple": "Line up moments that belong together.",
+      "technical": "Estimate correspondence between two time axes.",
+      "use": "Connects edited words/audio to source passages."
+    },
+    {
+      "id": "temporal-segment-matching",
+      "name": "Temporal segment matching",
+      "simple": "Match short stretches rather than whole videos.",
+      "technical": "Retrieve and verify bounded temporal windows.",
+      "use": "ASR-first matching avoids aligning every full source."
+    },
+    {
+      "id": "source-attribution",
+      "name": "Source attribution",
+      "simple": "Identify the original behind an edit.",
+      "technical": "Evidence-supported association to source media.",
+      "use": "EXACT and PROBABLE are deliberately different."
+    },
+    {
+      "id": "split-screen-source-attribution",
+      "name": "Split-screen source attribution",
+      "simple": "Check where each panel came from.",
+      "technical": "Regional rather than whole-canvas provenance estimation.",
+      "use": "Two source-native panels must not automatically become B-roll."
+    },
+    {
+      "id": "holdout",
+      "name": "Holdout",
+      "simple": "Examples kept aside until a method is fixed.",
+      "technical": "Evaluation data excluded from current calibration.",
+      "use": "Regional provenance reports held-out results and historical exposure limitations."
+    },
+    {
+      "id": "precision",
+      "name": "Precision",
+      "simple": "Of accepted predictions, how many were right?",
+      "technical": "True positives divided by predicted positives under a defined labeling policy.",
+      "use": "Review correctness excludes unverifiable labels; denominators matter."
+    },
+    {
+      "id": "recall",
+      "name": "Recall",
+      "simple": "How many real cases did the method find?",
+      "technical": "True positives divided by all labeled positives.",
+      "use": "No recall is claimed without sufficient ground truth."
+    },
+    {
+      "id": "false-positive",
+      "name": "False positive",
+      "simple": "A confident detection that should not have happened.",
+      "technical": "A predicted positive on a labeled negative.",
+      "use": "False inserted visuals are more dangerous than an honest UNKNOWN."
+    },
+    {
+      "id": "confidence",
+      "name": "Confidence",
+      "simple": "How strongly this method supports a result.",
+      "technical": "A method-specific score, not necessarily a calibrated probability.",
+      "use": "Human review checks whether high confidence actually means correctness."
+    },
+    {
+      "id": "feature",
+      "name": "Feature",
+      "simple": "A measurable clue.",
+      "technical": "A scalar, vector, region or temporal observation consumed by a method.",
+      "use": "Scale, spectral flux and OCR geometry are different kinds of clues."
+    },
+    {
+      "id": "model",
+      "name": "Model",
+      "simple": "A learned mapping from inputs to predictions.",
+      "technical": "Parameterized inference learned from training data.",
+      "use": "Whisper recognition differs from deterministic geometry rules."
+    },
+    {
+      "id": "inference",
+      "name": "Inference",
+      "simple": "Using a model to make a prediction.",
+      "technical": "Forward execution with fixed learned parameters.",
+      "use": "System Lab performs no model inference."
+    },
+    {
+      "id": "asr",
+      "name": "ASR",
+      "simple": "Turn speech into text.",
+      "technical": "Automatic speech recognition.",
+      "use": "Existing WhisperX artifacts supply words and timing."
+    },
+    {
+      "id": "ocr",
+      "name": "OCR",
+      "simple": "Read text visible in an image.",
+      "technical": "Optical character recognition.",
+      "use": "RapidOCR gives text and geometry; ownership needs extra evidence."
+    },
+    {
+      "id": "optical-flow",
+      "name": "Optical flow",
+      "simple": "How visual points move over time.",
+      "technical": "Apparent image motion between neighboring frames.",
+      "use": "Motion evidence uses trajectories rather than raw pixel difference alone."
+    },
+    {
+      "id": "homography",
+      "name": "Homography",
+      "simple": "A geometric map between two views of a plane.",
+      "technical": "A projective transformation represented by a 3×3 matrix.",
+      "use": "Local source verification may use robust geometric correspondence."
+    },
+    {
+      "id": "scene-boundary",
+      "name": "Scene boundary",
+      "simple": "A moment where a shot may change.",
+      "technical": "A temporal boundary detected from visual differences.",
+      "use": "Internal cuts do not necessarily end an inserted-visual region."
+    },
+    {
+      "id": "b-roll",
+      "name": "B-roll",
+      "simple": "Supporting visuals shown alongside the main story.",
+      "technical": "A semantic role independent from screen layout and provenance.",
+      "use": "A mismatch alone cannot prove B-roll."
+    },
+    {
+      "id": "motion",
+      "name": "Motion",
+      "simple": "How the frame or its contents change position or size.",
+      "technical": "Temporal geometry supporting zoom, pan, reframe or tracking.",
+      "use": "CUT is a transition, not camera/editorial motion."
+    },
+    {
+      "id": "artifact",
+      "name": "Artifact",
+      "simple": "A saved result that can be reused.",
+      "technical": "A versioned evidence payload referenced by identity/hash.",
+      "use": "Cached analysis prevents unnecessary expensive recomputation."
+    },
+    {
+      "id": "pipeline",
+      "name": "Pipeline",
+      "simple": "A series of steps passing results forward.",
+      "technical": "A dependency graph of stages and typed contracts.",
+      "use": "Source analysis and CREATE are related but distinct paths."
+    },
+    {
+      "id": "edit-timeline",
+      "name": "EditTimeline",
+      "simple": "The structured instructions for an edit.",
+      "technical": "A renderer-neutral execution timeline.",
+      "use": "Different from the observational canonical editing timeline."
+    },
+    {
+      "id": "reverse-engineering",
+      "name": "Reverse engineering",
+      "simple": "Explain what a professional editor changed.",
+      "technical": "Recover supported operations from source/edit correspondence.",
+      "use": "KEEP, REMOVE and MOVE remain verification-aware."
+    },
+    {
+      "id": "editing-dna",
+      "name": "Editing DNA",
+      "simple": "Validated recurring editing behavior.",
+      "technical": "A future evidence-grounded learning layer, not raw detector averages.",
+      "use": "Not started; visual evidence reliability remains a gate."
+    },
+    {
+      "id": "source-native",
+      "name": "Source-native",
+      "simple": "Already present in the original source.",
+      "technical": "Content or motion attributable to the matched original.",
+      "use": "An alternate source camera angle is not automatically an insert."
+    },
+    {
+      "id": "inserted-visual",
+      "name": "Inserted visual",
+      "simple": "Picture content added from somewhere else.",
+      "technical": "A region not derived from the aligned source with sufficient evidence.",
+      "use": "Experimental attribution can abstain instead of guessing."
+    },
+    {
+      "id": "diarization",
+      "name": "Diarization",
+      "simple": "Work out who spoke when.",
+      "technical": "Cluster speech windows and assign local speaker labels.",
+      "use": "CAM++ supplies reusable voice embeddings."
+    },
+    {
+      "id": "spectral-flux",
+      "name": "Spectral flux",
+      "simple": "How quickly the sound changes in frequency content.",
+      "technical": "A measure of positive change across spectral bins.",
+      "use": "Supports sound onset detection; not an exact SFX classifier."
+    },
+    {
+      "id": "hysteresis",
+      "name": "Hysteresis",
+      "simple": "Do not change state because of one noisy sample.",
+      "technical": "Different evidence requirements for entering and retaining a temporal state.",
+      "use": "Layout and provenance tracks need sustained support."
+    },
+    {
+      "id": "unknown",
+      "name": "UNKNOWN",
+      "simple": "There is not enough evidence to say.",
+      "technical": "Explicit abstention instead of an unsupported positive or negative.",
+      "use": "Unavailable evidence must never be presented as zero events."
+    },
+    {
+      "id": "human-review",
+      "name": "Human review",
+      "simple": "Check what IDEOGEN understood.",
+      "technical": "Append-only labels attached to immutable predictions.",
+      "use": "Confirmed observations can support later learning; old reviews remain intact."
+    },
+    {
+      "id": "reference-dna",
+      "name": "ReferenceDNA",
+      "simple": "A structured description of one analyzed reference.",
+      "technical": "A versioned observational artifact referencing cached multimodal evidence.",
+      "use": "ReferenceDNA v2 already exists. It is distinct from the future Editing DNA pattern-learning stage."
+    },
+    {
+      "id": "fingerprint",
+      "name": "Fingerprint",
+      "simple": "A small signature for comparing media.",
+      "technical": "A content/version-addressed perceptual or acoustic representation.",
+      "use": "Cheap comparisons precede local feature verification."
+    }
+  ],
+  "stage_registration": {
+    "clipping": [
+      "IngestStage",
+      "AsrStage",
+      "DiarizeStage",
+      "EventsStage",
+      "ClippingEvidenceStage",
+      "CandidatesStage",
+      "ScoreStage",
+      "RetentionEditPlannerStage",
+      "MicroSpeechCleanupStage",
+      "RetentionSafetyStage",
+      "CameraStage",
+      "VisualJoinTreatmentStage",
+      "AiEditPlanStage",
+      "RenderStage",
+      "SourceAnalysisStage"
+    ],
+    "research": [
+      "IngestStage",
+      "AsrStage",
+      "DiarizeStage",
+      "EventsStage",
+      "SourceAnalysisStage"
+    ],
+    "evidence": {
+      "path": "backend/server.py",
+      "sha256": "4f54361bfb1777d6b5b400c8913546cc27d733f20c146a46067573e19a10e2db",
+      "version": null
+    }
+  },
+  "research_crosswalk": [
+    {
+      "idea": "ORB / RANSAC",
+      "state": "experimental",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/local_verify.py",
+      "decision": "Keep frozen baseline; support remains regional, not whole-canvas proof."
+    },
+    {
+      "idea": "pHash",
+      "state": "experimental",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/fingerprint.py",
+      "decision": "Cheap near-copy prefilter; no crop-complete absence claim."
+    },
+    {
+      "idea": "SSCD",
+      "state": "candidate for next experiment",
+      "evidence": "artifacts/regional_visual_provenance_v1/model_audit.json",
+      "decision": "NOT_TESTED; no weights downloaded or execution enabled."
+    },
+    {
+      "idea": "FAISS",
+      "state": "researched only",
+      "evidence": "claudev2.md",
+      "decision": "Future top-K retrieval index; exact search is a valid small-benchmark control."
+    },
+    {
+      "idea": "CLIP / OpenCLIP",
+      "state": "partially implemented",
+      "evidence": "pipeline/ideogen_pipeline/reverse_edit/visual_embeddings.py",
+      "decision": "Optional offline semantic path exists; not E2 copy-verification evidence."
+    },
+    {
+      "idea": "DINO / DINOv2",
+      "state": "researched only",
+      "evidence": "perplexity2.md",
+      "decision": "Reserve patch retrieval for demonstrated hard-crop failures."
+    },
+    {
+      "idea": "Temporal segment matching",
+      "state": "partially implemented",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/temporal.py",
+      "decision": "Simple sample coherence exists; Hough/DTW not implemented in E2."
+    },
+    {
+      "idea": "Regional / split-screen source attribution",
+      "state": "failed",
+      "evidence": "artifacts/regional_source_provenance_v1/research_needed.md",
+      "decision": "Earlier 0/19 strict agreement; E2 remains experimental, no canonical promotion."
+    },
+    {
+      "idea": "Motion transforms",
+      "state": "already implemented",
+      "evidence": "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+      "decision": "Saved affine measurements are evidence; motion origin may be UNKNOWN."
+    },
+    {
+      "idea": "Audio events",
+      "state": "already implemented",
+      "evidence": "pipeline/ideogen_pipeline/events/panns_channel.py",
+      "decision": "Reuse saved class evidence; no inference in System Lab."
+    },
+    {
+      "idea": "Long-form / sports intelligence",
+      "state": "researched only",
+      "evidence": "gemini_deep.txt",
+      "decision": "No new tracking/sports production claim from these research notes."
+    },
+    {
+      "idea": "HyperFrames / Remotion / OpenTimelineIO",
+      "state": "researched only",
+      "evidence": "gemini.txt",
+      "decision": "Do not replace the existing renderer/EditTimeline from illustrative research code."
+    }
+  ],
+  "evolution": [
+    {
+      "name": "Editing DNA",
+      "status": "PLANNED",
+      "description": "Blocked on trustworthy visual evidence and validation. No learning run starts here."
+    },
+    {
+      "name": "Long-form intelligence",
+      "status": "RESEARCH",
+      "description": "A future extension of current media/evidence contracts, not a shipped product path."
+    },
+    {
+      "name": "Sports intelligence",
+      "status": "RESEARCH",
+      "description": "Player/ball tracking, scoreboard OCR, replay detection and sports graphics need separate datasets and benchmarks."
+    }
+  ],
+  "source_content_sha256": "f9b73712dd9f9ec40a36c82ee06322ffbdfa684efd2034a993c1e165d172359e"
+}

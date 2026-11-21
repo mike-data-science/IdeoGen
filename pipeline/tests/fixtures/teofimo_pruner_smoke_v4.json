@@ -1,0 +1,167 @@
+{
+  "version": "gold_fixtures_v4_teofimo_smoke_subset",
+  "notes": [
+    "Transcribed from supplied chat fixtures; machine-aligned truth is unreviewed; approximate ASR text is preserved including errors. This subset is a regression diagnostic only. No media or source hash independently verified."
+  ],
+  "boundary_tolerance_s": 0.3,
+  "sources": {
+    "teofimo_episode": {
+      "expected_source_sha256": "2fdc321a2cb8ec96cb60056ce2710ffbd36926f346cd7872149f93f5b0a9c926"
+    }
+  },
+  "edits": [
+    {
+      "id": "teofimo_garcia",
+      "source_group": "teofimo_episode",
+      "scored_region_s": [
+        358.07,
+        416.9
+      ],
+      "verified_keep_s": [
+        [
+          358.07,
+          366.97
+        ],
+        [
+          374.24,
+          378.15
+        ],
+        [
+          397.0,
+          416.9
+        ]
+      ],
+      "verified_remove_s": [
+        [
+          366.97,
+          374.24
+        ],
+        [
+          378.15,
+          397.0
+        ]
+      ],
+      "exposure": [
+        "pruner_regexes",
+        "selection_literals",
+        "headline_templates"
+      ],
+      "review": {
+        "status": "unreviewed",
+        "reviewer": null,
+        "date": null
+      },
+      "holdout_attested": false,
+      "piece_evidence": [
+        {
+          "source_s": [
+            358.07,
+            366.97
+          ],
+          "review_status": "unreviewed"
+        },
+        {
+          "source_s": [
+            374.24,
+            378.15
+          ],
+          "review_status": "unreviewed"
+        },
+        {
+          "source_s": [
+            397.0,
+            416.9
+          ],
+          "review_status": "unreviewed"
+        }
+      ],
+      "smoke_units_approx": [
+        {
+          "source_start_s": 358.2,
+          "source_end_s": 367.5,
+          "text": "Do you think you're a different animal compared to Ryan in the ring?"
+        },
+        {
+          "source_start_s": 367.5,
+          "source_end_s": 369.82,
+          "text": "needed that in that moment in that moment in time."
+        },
+        {
+          "source_start_s": 369.82,
+          "source_end_s": 372.01,
+          "text": "Let's just say, yeah, man, it hits differently."
+        },
+        {
+          "source_start_s": 372.01,
+          "source_end_s": 374.8,
+          "text": "I think that the mental strength of it, you know, you don't."
+        },
+        {
+          "source_start_s": 374.8,
+          "source_end_s": 376.08,
+          "text": "clothes in moments like that."
+        },
+        {
+          "source_start_s": 376.08,
+          "source_end_s": 378.6,
+          "text": "That's when you got to show everyone your best, you know."
+        },
+        {
+          "source_start_s": 378.6,
+          "source_end_s": 380.37,
+          "text": "and why you're able to come back."
+        },
+        {
+          "source_start_s": 380.37,
+          "source_end_s": 383.8,
+          "text": "It meant a lot to me earlier today on the FaceTime with Florida."
+        },
+        {
+          "source_start_s": 383.8,
+          "source_end_s": 390.17,
+          "text": "He said, \"You're a true example of you can lose and come back.\" And then he said, amongst others, but he said me first."
+        },
+        {
+          "source_start_s": 390.17,
+          "source_end_s": 397.4,
+          "text": "And it was just like, for someone that I watched a lot as a kid, to hear him say that to me, then I know I'm doing a great job at that."
+        },
+        {
+          "source_start_s": 397.4,
+          "source_end_s": 416.9,
+          "text": "I think if me and Ryan Garcia we met we meet up we match up I think that's what's gonna be the difference right there You know you not to put me to sleep in order for me not to get back up because if I get back up That's it you messed up I'm gonna bring everything to the table and I'm gonna make sure I come out victorious as a true champion should as a world champion does right as a heart of a champion"
+        },
+        {
+          "source_start_s": 416.9,
+          "source_end_s": 419.21,
+          "text": "And I think it's because of that upbringing."
+        },
+        {
+          "source_start_s": 419.21,
+          "source_end_s": 422.41,
+          "text": "It's because of the amount of doors being slammed in my face."
+        },
+        {
+          "source_start_s": 422.41,
+          "source_end_s": 426.6,
+          "text": "The amount of times I've earned my shot at becoming something and I'm saying no."
+        },
+        {
+          "source_start_s": 426.6,
+          "source_end_s": 428.75,
+          "text": "It's just, it's not that you're not good."
+        },
+        {
+          "source_start_s": 428.75,
+          "source_end_s": 431.42,
+          "text": "It's just that you're not the person we want in it."
+        },
+        {
+          "source_start_s": 431.42,
+          "source_end_s": 432.0,
+          "text": "Now we gon'"
+        }
+      ]
+    }
+  ]
+}

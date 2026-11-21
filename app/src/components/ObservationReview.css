@@ -1,0 +1,28 @@
+.cal-review { min-width: 0; }
+.cal-review label { display: grid; gap: .35rem; margin-block: .7rem; font-size: .85rem; }
+.cal-review input,.cal-review select,.cal-review textarea { width: 100%; min-width: 0; color: inherit; border: 1px solid var(--border, #ddd); background: var(--surface, #fff); border-radius: 6px; padding: .55rem; font: inherit; }
+.cal-observation-list { display: grid; max-height: 14rem; overflow: auto; border-block: 1px solid var(--border, #ddd); }
+.cal-observation { display: flex; justify-content: space-between; gap: .7rem; padding: .6rem; text-align: left; border: 0; border-bottom: 1px solid var(--border, #eee); background: transparent; color: inherit; cursor: pointer; }
+.cal-observation[aria-pressed="true"] { background: var(--purple-soft, #f1eef9); }
+.cal-observation small { flex-shrink: 0; }
+.cal-review-form { display: grid; gap: .4rem; margin-top: 1rem; }
+.cal-review-form > .vic-text-link { justify-self: start; border: 0; padding: .3rem 0; background: transparent; color: var(--pc-accent); cursor: pointer; font: inherit; }
+.cal-review-actions,.cal-time-fields { display: flex; gap: .5rem; flex-wrap: wrap; }
+.cal-time-fields label { flex: 1; min-width: 7rem; }
+.cal-review fieldset { min-width: 0; border: 1px solid var(--border, #ddd); padding: .8rem; }
+.cal-review button:focus-visible,.cal-review input:focus-visible,.cal-review select:focus-visible,.cal-review textarea:focus-visible { outline: 2px solid var(--accent, #6e52b5); outline-offset: 2px; }
+.cal-learning { border-top: 1px solid var(--pc-border, #ddd); margin-block: 2rem; padding: 1.5rem; background: var(--pc-card, #fff); }
+.cal-learning h2 { margin-block: .5rem 1rem; font-size: 1.35rem; }
+.cal-learning h3 { font-size: 1rem; }
+.cal-queue-label { display: grid; gap: .5rem; margin-top: 1.5rem; }
+.cal-queue-label select { max-width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--pc-border, #ddd); border-radius: 6px; color: inherit; background: var(--pc-card, #fff); }
+.cal-learning-stats { display: flex; gap: 2rem; flex-wrap: wrap; }
+.cal-learning-stats strong { display: block; font-size: 1.7rem; }
+.cal-patterns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1.5rem; margin-block: 1.5rem; }
+.cal-patterns h3 { margin-bottom: .5rem; }
+.cal-patterns ul { list-style: none; padding: 0; }
+.cal-patterns li { margin-bottom: .8rem; }
+.cal-patterns a { display: inline-block; margin-right: .6rem; font-size: .8rem; }
+.cal-review-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.5rem; margin-top: 1.5rem; }
+.cal-review-workspace video { width: 100%; max-height: 75vh; background: #171717; }
+@media(max-width:760px) { .cal-review-workspace { grid-template-columns: 1fr; } }

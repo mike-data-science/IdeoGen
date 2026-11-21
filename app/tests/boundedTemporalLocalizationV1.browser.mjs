@@ -1,0 +1,30 @@
+// Real sealed experiment only; block writes and keep truth behind explicit reveal.
+import fs from 'node:fs';import assert from 'node:assert/strict';import {chromium} from '/tmp/ideogen-ui-test/node_modules/playwright/index.mjs';
+const origin=process.env.TEST_ORIGIN||'http://127.0.0.1:5173',out='/tmp/ideogen-temporal-screenshots';fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1000}});let writes=0;const errors=[];
+page.on('pageerror',e=>errors.push(String(e)));
+await page.route('**/api/**',r=>{if(!['GET','HEAD'].includes(r.request().method())){writes++;return r.abort()}return r.continue()});
+await page.goto(origin+'/#/system-lab/experiments?experiment=bounded-temporal-localization');
+await page.getByRole('heading',{name:'Bounded temporal localization v1',exact:true}).waitFor();
+await page.getByRole('combobox',{name:'Temporal query'}).waitFor();
+const data=await (await page.request.get(origin+'/api/system-lab/visual-retrieval-v1/temporal-localization')).json();
+assert.equal(data.queries.length,80);assert.equal(data.truth,undefined);assert.equal(JSON.stringify(data.metrics).includes('point_rows'),false);
+assert.equal(await page.locator('.orb-table').first().locator('tbody tr').count(),5);
+await page.waitForFunction(()=>document.querySelector('.temporal-query-grid img')?.naturalWidth>0);
+assert.ok(await page.locator('.temporal-plot circle').count()>0);
+await page.waitForFunction(()=>Array.from(document.querySelectorAll('.orb-candidates img')).every(i=>i.complete&&i.naturalWidth>0));
+await page.getByRole('combobox',{name:'Temporal method'}).selectOption('PRIOR_ONLY_CONTROL');
+await page.getByText('No recorded visual score curve for this method.',{exact:true}).waitFor();
+assert.equal(await page.locator('.temporal-plot circle').count(),0);
+await page.getByRole('combobox',{name:'Temporal method'}).selectOption('SSCD_COARSE_ORB_FINE');
+await page.getByRole('button',{name:'Coarse samples',exact:true}).click();assert.ok(await page.locator('.temporal-plot circle').count()>0);
+await page.getByRole('button',{name:'Load evaluated truth',exact:true}).click();
+const revealed=await(await page.request.get(origin+'/api/system-lab/visual-retrieval-v1/temporal-localization?include_truth=true')).json();
+assert.equal(revealed.truth.length,80);const held=revealed.truth.find(t=>t.split==='HOLDOUT');
+await page.getByRole('combobox',{name:'Temporal query'}).selectOption(held.query_id);
+await page.getByText(new RegExp('HOLDOUT · '+held.truth_level.split('_')[0])).waitFor();
+await page.getByRole('combobox',{name:'Temporal metric split'}).selectOption('HOLDOUT');
+await page.locator('.orb-verified-frames summary').click();await page.getByText(/Raw: .*First accepted:/).waitFor();
+await page.waitForFunction(()=>Array.from(document.querySelectorAll('.orb-candidates img')).every(i=>i.complete&&i.naturalWidth>0));
+for(const width of [1440,1024]){await page.setViewportSize({width,height:1000});await page.screenshot({path:`${out}/temporal-${width}.png`,fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)}
+assert.equal(writes,0);assert.deepEqual(errors,[]);await browser.close();console.log(JSON.stringify({queries:80,writes,errors,screenshots:out}));

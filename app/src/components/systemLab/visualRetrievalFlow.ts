@@ -1,0 +1,11 @@
+export const retrievalStages=[
+ {id:'query',name:'Edited frame / region',input:'Pinned edited frame + explicit target box',output:'One query identity and normalized region',measures:'The exact pixels we want to locate',cannot:'The region name does not say where its pixels came from.'},
+ {id:'representation',name:'Representation',input:'The target pixels + independent mask policy',output:'ORB descriptors or a future embedding',measures:'A searchable description of appearance',cannot:'Similar vectors are not proof of shared source footage.'},
+ {id:'index',name:'Index search',input:'Representation + frozen source pool',output:'Ranked source-frame IDs and distances',measures:'Nearest candidates under one documented distance',cannot:'FAISS searches vectors; it does not understand provenance.'},
+ {id:'candidates',name:'Top-K source frames',input:'Ranked hits, including weak candidates',output:'A bounded shortlist before any verifier gate',measures:'Did retrieval put the true source in the shortlist?',cannot:'A candidate is NOT a verified match. A miss is not proof of an insert.'},
+ {id:'temporal',name:'Temporal grouping',input:'Hits at neighboring query/source times',output:'Candidate source windows and raw consistency evidence',measures:'Which hits could belong to the same time sequence?',cannot:'Timing or ASR alignment cannot prove that the picture is source footage.'},
+ {id:'verification',name:'ORB / RANSAC verification',input:'Candidate frame + query-region correspondences',output:'VERIFIED / REJECTED / ABSTAIN / INSUFFICIENT GEOMETRY',measures:'Does local geometry support correspondence?',cannot:'A reused logo can fit geometry. A partial match does not prove the whole region.'},
+ {id:'provenance',name:'Provenance decision',input:'Independent visual, temporal and target-scope evidence',output:'Target-scoped provenance or UNKNOWN',measures:'What the evidence actually supports',cannot:'Retrieval similarity alone cannot establish exact source or inserted footage.'},
+] as const
+export function candidateSlots(){return Array.from({length:5},(_,i)=>({rank:i+1,status:'NOT RUN',image_url:null}))}
+export function recordedFrame(url:string|null|undefined){return !!url&&/^\/api\/system-lab\/visual-retrieval-v1\/frames\/[a-f0-9]{64}$/.test(url)}

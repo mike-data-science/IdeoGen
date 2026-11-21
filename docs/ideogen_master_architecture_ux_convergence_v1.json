@@ -1,0 +1,1752 @@
+{
+  "schema_version": 1,
+  "document_id": "ideogen_master_architecture_ux_convergence_v1",
+  "as_of": "2026-10-10",
+  "scope": "architecture_product_ux_migration_only",
+  "source_documents": [
+    "docs/ideogen_architecture_freeze_v1.md",
+    "docs/ideogen_architecture_freeze_v1.json",
+    "docs/technology_registry_v1.md",
+    "docs/technology_registry_v1.json",
+    "docs/video_intelligence_convergence_audit_v1.md",
+    "docs/video_intelligence_review_compare_convergence_v1.md",
+    "docs/video_intelligence_analyzer_parity_audit_v1.md",
+    "docs/source_identity_bridge_v1.md",
+    "docs/video_intelligence_library_v1.md",
+    "docs/dataset_factory_v1.md",
+    "docs/dataset_backup_strategy_v1.md",
+    "docs/dataset_workspace_v1.md",
+    "docs/edit_timeline_v1.md",
+    "docs/reverse_edit_analyzer_v1.md",
+    "docs/ideogen_visual_system_v1.md"
+  ],
+  "referenced_paths": [
+    "docs/ideogen_architecture_freeze_v1.md",
+    "docs/ideogen_architecture_freeze_v1.json",
+    "docs/technology_registry_v1.md",
+    "docs/technology_registry_v1.json",
+    "docs/video_intelligence_convergence_audit_v1.md",
+    "docs/video_intelligence_review_compare_convergence_v1.md",
+    "docs/video_intelligence_analyzer_parity_audit_v1.md",
+    "docs/source_identity_bridge_v1.md",
+    "docs/video_intelligence_library_v1.md",
+    "docs/dataset_factory_v1.md",
+    "docs/dataset_backup_strategy_v1.md",
+    "docs/dataset_workspace_v1.md",
+    "docs/edit_timeline_v1.md",
+    "docs/reverse_edit_analyzer_v1.md",
+    "docs/ideogen_visual_system_v1.md",
+    "app/src/App.tsx",
+    "app/src/api.ts",
+    "app/src/types.ts",
+    "app/src/styles/product-system.css",
+    "backend/server.py",
+    "backend/analyzer_views.py",
+    "backend/dataset_api.py",
+    "backend/video_intelligence_api.py",
+    "app/src/components/RedesignedStudio.tsx",
+    "app/src/components/Analyzer.tsx",
+    "app/src/components/DatasetExplorer.tsx",
+    "app/src/components/VideoIntelligenceLibrary.tsx",
+    "app/src/components/VideoIntelligenceSource.tsx",
+    "app/src/components/VideoIntelligenceAnalyze.tsx",
+    "app/src/components/VideoIntelligenceShortDetail.tsx",
+    "app/src/components/VideoIntelligenceSourceShorts.tsx",
+    "app/src/components/VideoIntelligenceTimeline.tsx",
+    "app/src/components/VideoIntelligenceReferenceShort.tsx",
+    "app/src/components/useSourceEvidence.ts",
+    "app/src/components/sourceTimeline.ts",
+    "app/src/components/referenceShorts.ts",
+    "app/src/components/videoIntelligenceRoute.ts",
+    "app/src/components/ProjectClips.tsx",
+    "app/src/components/ClipDetails.tsx",
+    "app/src/components/ClipEditor.tsx",
+    "app/src/components/Analytics.tsx",
+    "app/src/components/Campaigns.tsx",
+    "app/src/components/Loop.tsx",
+    "app/src/components/dataset/ReviewQueue.tsx",
+    "app/src/components/dataset/Comparison.tsx",
+    "app/src/components/dataset/CollectionWizard.tsx",
+    "app/src/components/dataset/EvidenceWorkspace.tsx",
+    "pipeline/ideogen_pipeline/video_intelligence/identity.py",
+    "pipeline/ideogen_pipeline/video_intelligence/identity_index.py",
+    "pipeline/ideogen_pipeline/video_intelligence/library.py",
+    "pipeline/ideogen_pipeline/video_intelligence/intake.py",
+    "pipeline/ideogen_pipeline/video_intelligence/visibility.py",
+    "pipeline/ideogen_pipeline/video_intelligence/analysis.py",
+    "pipeline/ideogen_pipeline/video_intelligence/reference_shorts.py",
+    "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+    "pipeline/ideogen_pipeline/dataset_factory/registry.py",
+    "pipeline/ideogen_pipeline/dataset_factory/importers.py",
+    "pipeline/ideogen_pipeline/dataset_factory/batches.py",
+    "pipeline/ideogen_pipeline/dataset_factory/backup.py",
+    "pipeline/ideogen_pipeline/dataset_factory/object_store.py",
+    "pipeline/ideogen_pipeline/creator_sources.py",
+    "pipeline/ideogen_pipeline/research_queue.py",
+    "pipeline/ideogen_pipeline/analysis_runs.py",
+    "pipeline/ideogen_pipeline/video_dna.py",
+    "pipeline/ideogen_pipeline/jobs/queue.py",
+    "pipeline/ideogen_pipeline/edit_timeline.py",
+    "pipeline/ideogen_pipeline/render/stage.py",
+    "pipeline/ideogen_pipeline/scoring/stage.py",
+    "pipeline/ideogen_pipeline/source_analysis/stage.py",
+    "pipeline/ideogen_pipeline/retention_planner",
+    "pipeline/ideogen_pipeline/reverse_edit",
+    "pipeline/ideogen_pipeline/insights/instagram.py",
+    "pipeline/ideogen_pipeline/insights/calibration.py",
+    "pipeline/ideogen_pipeline/campaigns/store.py",
+    "data/dataset_registry/ideogen_dataset/manifest_v1.json"
+  ],
+  "precedence": "Current code establishes implemented behavior; owner requirements establish target intent; master navigation supersedes conflicting prior proposals, not schemas.",
+  "product_loop": [
+    {
+      "id": "discover",
+      "owner": "Catalog/acquisition"
+    },
+    {
+      "id": "intelligence",
+      "owner": "Source/reference inspection"
+    },
+    {
+      "id": "learn",
+      "owner": "Durable evidence and eligibility"
+    },
+    {
+      "id": "create",
+      "owner": "Output/project/edit intent"
+    },
+    {
+      "id": "publish",
+      "owner": "Post/account/distribution"
+    },
+    {
+      "id": "measure",
+      "owner": "Raw performance context"
+    },
+    {
+      "id": "learn_feedback",
+      "owner": "Explicit outcomes/corrections joined to learning"
+    }
+  ],
+  "architecture_flow": [
+    "MediaAsset",
+    "EvidenceTimeline",
+    "SelectionPolicy + EditingPresentationPolicy + future StyleFormatPolicy",
+    "EditPlan",
+    "EditTimeline + CompositionGraph",
+    "ExecutionAdapters"
+  ],
+  "implementation_authorized_by_document": false,
+  "top_level_areas": [
+    {
+      "id": "video_intelligence",
+      "status": "FROZEN_BOUNDARY",
+      "role": "Source/reference/evidence/review/learning"
+    },
+    {
+      "id": "create",
+      "status": "FROZEN_BOUNDARY_NAMES_OPEN",
+      "role": "Projects/editor/output"
+    },
+    {
+      "id": "publish",
+      "status": "WORKING HYPOTHESIS",
+      "role": "Campaign/calendar/distribution; final grouping OPEN"
+    },
+    {
+      "id": "measure",
+      "status": "WORKING HYPOTHESIS",
+      "role": "Analytics and raw outcomes; naming/scope OPEN"
+    },
+    {
+      "id": "settings",
+      "status": "WORKING HYPOTHESIS",
+      "role": "Integrations/accounts/data/operations"
+    },
+    {
+      "id": "home",
+      "status": "OPEN",
+      "role": "Lightweight creation/resume entry"
+    }
+  ],
+  "video_intelligence": {
+    "global_navigation": [
+      "Library",
+      "Discover",
+      "Review",
+      "Learning"
+    ],
+    "source_workspace_navigation": [
+      "Overview",
+      "Analyze",
+      "Shorts",
+      "Compare",
+      "Learning"
+    ],
+    "navigation_status": "WORKING HYPOTHESIS",
+    "short_detail_inspectors": [
+      "Story",
+      "Edit",
+      "Visual",
+      "Captions",
+      "Audio",
+      "Review"
+    ],
+    "global_compare": "OPEN; source-contextual default; optional launcher only",
+    "current_routes": [
+      "#video-intelligence/library",
+      "#video-intelligence/source/{identity_id}",
+      "#video-intelligence/analyze/{identity_id}"
+    ],
+    "proposed_routes": [
+      "#video-intelligence/discover",
+      "#video-intelligence/review",
+      "#video-intelligence/learning",
+      "#video-intelligence/source/{identity_id}/short/{short_id}",
+      "#video-intelligence/source/{identity_id}/compare?shortA={id}&shortB={id}"
+    ]
+  },
+  "entity_roles": {
+    "MediaAsset": {
+      "current_implementation": "ArtifactRef/SourceRecord/ShortRecord are foundations; unified MediaAsset not implemented",
+      "owner_subsystem": "Media identity/storage",
+      "canonical_future_role": "Media identity, cache/durable availability",
+      "user_projection": "Media identity, cache/durable availability",
+      "implementation_path": "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+      "state": "extension"
+    },
+    "SourceIdentity": {
+      "current_implementation": "Conservative bridge links with native subsystem IDs preserved",
+      "owner_subsystem": "Source Identity Bridge",
+      "canonical_future_role": "Library membership, match warnings",
+      "user_projection": "Library membership, match warnings",
+      "implementation_path": "pipeline/ideogen_pipeline/video_intelligence/identity.py",
+      "state": "implemented"
+    },
+    "Source": {
+      "current_implementation": "LibraryItem/source workspace projection, not a new canonical store",
+      "owner_subsystem": "Video Intelligence",
+      "canonical_future_role": "One source context over relationships",
+      "user_projection": "One source context over relationships",
+      "implementation_path": "pipeline/ideogen_pipeline/video_intelligence/library.py",
+      "state": "projection"
+    },
+    "AnalysisRun": {
+      "current_implementation": "analysis_runs SQL + immutable DNA snapshots; VI run capture incomplete",
+      "owner_subsystem": "Jobs/provenance",
+      "canonical_future_role": "Latest attempt, last usable evidence, actual version/history",
+      "user_projection": "Latest attempt, last usable evidence, actual version/history",
+      "implementation_path": "pipeline/ideogen_pipeline/analysis_runs.py",
+      "state": "partial"
+    },
+    "EvidenceTimeline": {
+      "current_implementation": "Perception extension over cached artifacts; source UI tracks exist",
+      "owner_subsystem": "Analysis producers",
+      "canonical_future_role": "Source timeline, factual inspectors",
+      "user_projection": "Source timeline, factual inspectors",
+      "implementation_path": "app/src/components/sourceTimeline.ts",
+      "state": "contract_planned_ui_exists"
+    },
+    "StoryEvidence": {
+      "current_implementation": "Cached story_semantics/roles/units/relationships",
+      "owner_subsystem": "Source analysis",
+      "canonical_future_role": "Story inspector and supported pattern summary",
+      "user_projection": "Story inspector and supported pattern summary",
+      "implementation_path": "pipeline/ideogen_pipeline/source_analysis/stage.py",
+      "state": "implemented"
+    },
+    "VisualEvidence": {
+      "current_implementation": "Cached scene/layout/OCR/motion/person observations",
+      "owner_subsystem": "Source analysis",
+      "canonical_future_role": "Visual inspector with class/method/uncertainty",
+      "user_projection": "Visual inspector with class/method/uncertainty",
+      "implementation_path": "backend/video_intelligence_api.py",
+      "state": "implemented"
+    },
+    "AudioEvidence": {
+      "current_implementation": "Cached PANNs/events/intelligence and measured signals",
+      "owner_subsystem": "Audio/source analysis",
+      "canonical_future_role": "Separate measured/detector/interpreted observations",
+      "user_projection": "Separate measured/detector/interpreted observations",
+      "implementation_path": "backend/video_intelligence_api.py",
+      "state": "implemented"
+    },
+    "Transcript": {
+      "current_implementation": "Cached ASR/diarized wording/time/speakers",
+      "owner_subsystem": "ASR/diarization",
+      "canonical_future_role": "Searchable source transcript and seek",
+      "user_projection": "Searchable source transcript and seek",
+      "implementation_path": "backend/video_intelligence_api.py",
+      "state": "implemented"
+    },
+    "ReferenceShort": {
+      "current_implementation": "ShortRecord + source mapping/examples; reference is a usage role",
+      "owner_subsystem": "Dataset Factory / VI projection",
+      "canonical_future_role": "Reference cards, overlay, detail",
+      "user_projection": "Reference cards, overlay, detail",
+      "implementation_path": "pipeline/ideogen_pipeline/video_intelligence/reference_shorts.py",
+      "state": "implemented_projection"
+    },
+    "GeneratedClip": {
+      "current_implementation": "Job/candidate/clip index/render/EditTimeline",
+      "owner_subsystem": "Create/jobs",
+      "canonical_future_role": "Project candidate output and editor",
+      "user_projection": "Project candidate output and editor",
+      "implementation_path": "app/src/components/ProjectClips.tsx",
+      "state": "implemented"
+    },
+    "PublishedClip": {
+      "current_implementation": "Existing campaign/Instagram post link; unified publication projection missing",
+      "owner_subsystem": "Publishing/integrations",
+      "canonical_future_role": "Actual post/account/time + output performance",
+      "user_projection": "Actual post/account/time + output performance",
+      "implementation_path": "pipeline/ideogen_pipeline/insights/calibration.py",
+      "state": "partial"
+    },
+    "HumanReview": {
+      "current_implementation": "HumanLabelRecord.label_id + verdict/reasons/issues/note",
+      "owner_subsystem": "Dataset Factory",
+      "canonical_future_role": "Current verdict and immutable history",
+      "user_projection": "Current verdict and immutable history",
+      "implementation_path": "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+      "state": "storage_exists_vi_read_only"
+    },
+    "Preference": {
+      "current_implementation": "Preference outcomes; same-source/story API guard",
+      "owner_subsystem": "Dataset Factory",
+      "canonical_future_role": "Source-aware pair judgment/history",
+      "user_projection": "Source-aware pair judgment/history",
+      "implementation_path": "backend/dataset_api.py",
+      "state": "storage_exists_vi_write_ui_missing"
+    },
+    "CorrectionRepair": {
+      "current_implementation": "HumanEditLog/HumanOperation; lineage/request/editor capture missing",
+      "owner_subsystem": "Create capture / Dataset learning",
+      "canonical_future_role": "AI predecessor, human operations, reviewed successor",
+      "user_projection": "AI predecessor, human operations, reviewed successor",
+      "implementation_path": "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+      "state": "contracts_exist_capture_missing"
+    },
+    "PerformanceRecord": {
+      "current_implementation": "Raw metrics/context; catalog/Instagram metrics are separate stores",
+      "owner_subsystem": "Dataset Factory explicit imports",
+      "canonical_future_role": "Collapsed performance context",
+      "user_projection": "Collapsed performance context",
+      "implementation_path": "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+      "state": "contract_exists_integration_partial"
+    },
+    "EditPlan": {
+      "current_implementation": "AI/retention/repair plans; no replacement universal executable schema",
+      "owner_subsystem": "Editing policy/Create",
+      "canonical_future_role": "Reviewable decisions and gates",
+      "user_projection": "Reviewable decisions and gates",
+      "implementation_path": "pipeline/ideogen_pipeline/retention_planner",
+      "state": "experimental"
+    },
+    "EditTimeline": {
+      "current_implementation": "Executable v1 intent, tracks and source/output ranges",
+      "owner_subsystem": "Create",
+      "canonical_future_role": "Editor/export/exact generation mapping",
+      "user_projection": "Editor/export/exact generation mapping",
+      "implementation_path": "pipeline/ideogen_pipeline/edit_timeline.py",
+      "state": "implemented"
+    },
+    "CompositionGraph": {
+      "current_implementation": "Renderer-neutral layered composition, no runtime adapter yet",
+      "owner_subsystem": "Composition/Create",
+      "canonical_future_role": "Approved components/assets/parameters",
+      "user_projection": "Approved components/assets/parameters",
+      "implementation_path": "docs/ideogen_architecture_freeze_v1.json",
+      "state": "planned"
+    },
+    "Project": {
+      "current_implementation": "Job-backed project lifecycle and clips",
+      "owner_subsystem": "Create/jobs",
+      "canonical_future_role": "Lifecycle/generated outputs/editor",
+      "user_projection": "Lifecycle/generated outputs/editor",
+      "implementation_path": "app/src/App.tsx",
+      "state": "implemented"
+    },
+    "Campaign": {
+      "current_implementation": "Campaign store and output/research relationships",
+      "owner_subsystem": "Campaign/publishing",
+      "canonical_future_role": "Organization/analytics context; placement open",
+      "user_projection": "Organization/analytics context; placement open",
+      "implementation_path": "pipeline/ideogen_pipeline/campaigns/store.py",
+      "state": "implemented_placement_open"
+    }
+  },
+  "source_contract": {
+    "kind": "read_projection",
+    "ui_children": [
+      "Overview",
+      "Analyze",
+      "Shorts",
+      "Compare",
+      "Learning"
+    ],
+    "relationships": [
+      "native_source_identity_refs",
+      "media",
+      "metadata",
+      "analysis_jobs_runs",
+      "evidence",
+      "creator_catalog",
+      "reference_shorts",
+      "generated_outputs",
+      "labels",
+      "preferences",
+      "examples",
+      "corrections_when_captured",
+      "performance",
+      "actual_project_edit_timeline_refs"
+    ],
+    "visibility": [
+      "active",
+      "archived"
+    ],
+    "no_probable_merge": true,
+    "no_cascade_deletion": true,
+    "computed_identity_rekey_policy": "OPEN; preserve native refs",
+    "identifier_names": {
+      "SourceIdentity.source_id": "bridge group identifier",
+      "LibraryItem.identity_id": "same bridge identity in the Library projection",
+      "SourceRecord.source_id": "native Dataset identifier; join only through dataset_source_ids"
+    }
+  },
+  "current_to_future_routes": [
+    {
+      "screen": "Home",
+      "current": "Studio home state",
+      "future": "Create goals / resume projects",
+      "action": "OPEN",
+      "constraint": "Home/Create/Projects exact relationship pending"
+    },
+    {
+      "screen": "Analytics",
+      "current": "Studio analytics tab + standalone Analytics",
+      "future": "Measure/account/project context",
+      "action": "OPEN",
+      "constraint": "Both current surfaces retained until inventory/placement decision"
+    },
+    {
+      "screen": "API & Integrations",
+      "current": "Studio integrations tab",
+      "future": "Settings > Integrations",
+      "action": "MIGRATE",
+      "constraint": "Advertised cards do not prove execution support"
+    },
+    {
+      "screen": "Calendar",
+      "current": "Studio calendar tab",
+      "future": "Publish schedule or primary Calendar",
+      "action": "OPEN",
+      "constraint": "Top-level placement undecided"
+    },
+    {
+      "screen": "Clips",
+      "current": "Studio clips tab",
+      "future": "Output library / Projects or separate Clips",
+      "action": "OPEN",
+      "constraint": "Exact Create/Clips relation undecided"
+    },
+    {
+      "screen": "Campaigns",
+      "current": "Studio tab + standalone Campaigns",
+      "future": "Global publishing or project context",
+      "action": "OPEN",
+      "constraint": "Global versus per-project undecided"
+    },
+    {
+      "screen": "Analyzer",
+      "current": "App analyzer/creator/queue/detail local views",
+      "future": "Library/Discover/source Analyze/runs",
+      "action": "MIGRATE_THEN_RETIRE",
+      "constraint": "No generic existing Analyzer hash redirect; map native IDs conservatively"
+    },
+    {
+      "screen": "Dataset",
+      "current": "App dataset and local sections",
+      "future": "VI source/review/compare/learning + Settings",
+      "action": "MIGRATE_THEN_RETIRE",
+      "constraint": "Virtual collections/batches/history remain reachable"
+    },
+    {
+      "screen": "VI Library",
+      "current": "#video-intelligence/library",
+      "future": "Same route",
+      "action": "KEEP",
+      "constraint": "Active/archived/all and selection safety retained"
+    },
+    {
+      "screen": "VI Source",
+      "current": "#video-intelligence/source/{identity_id}",
+      "future": "Same source context",
+      "action": "KEEP_EXTEND",
+      "constraint": "Membership and future bridge rekey behavior validated"
+    },
+    {
+      "screen": "VI Analyze",
+      "current": "#video-intelligence/analyze/{identity_id}",
+      "future": "Source Analyze; preserve alias",
+      "action": "EVENTUAL_REDIRECT",
+      "constraint": "Return/time/window/tab preserved; no global duplicate"
+    },
+    {
+      "screen": "VI no-source Analyze",
+      "current": "#video-intelligence/analyze",
+      "future": "Source picker in Library",
+      "action": "EVENTUAL_REDIRECT",
+      "constraint": "Never guess source"
+    },
+    {
+      "screen": "Reference Detail",
+      "current": "history.state.viReferenceDetail inside Source",
+      "future": "Proposed #video-intelligence/source/{identity_id}/short/{short_id}",
+      "action": "MIGRATE_STATE",
+      "constraint": "Not a currently registered URL"
+    },
+    {
+      "screen": "Projects",
+      "current": "#project/{job_id} with optional /lifecycle or /clips",
+      "future": "Same lifecycle/output context",
+      "action": "KEEP",
+      "constraint": "Existing job identity"
+    },
+    {
+      "screen": "Clip detail",
+      "current": "App clip-details state/job_id + clip index",
+      "future": "Create clip context",
+      "action": "KEEP_NAMING_OPEN",
+      "constraint": "No invented stable project/clip IDs"
+    },
+    {
+      "screen": "Editor/trim",
+      "current": "App clip-editor / ClipEditor",
+      "future": "Create editor + future correction capture",
+      "action": "KEEP",
+      "constraint": "Existing EditTimeline/editor retained"
+    },
+    {
+      "screen": "Instagram loop",
+      "current": "App loop / Loop",
+      "future": "Settings Accounts + performance context",
+      "action": "MIGRATE_LATER",
+      "constraint": "Connect/sync/link/outcome retained; no multi-platform publish claim"
+    },
+    {
+      "screen": "Download Queue",
+      "current": "App queue",
+      "future": "Current-work activity + Operations",
+      "action": "MIGRATE_LATER",
+      "constraint": "Ownership/retry remains accessible"
+    },
+    {
+      "screen": "Transcribe Queue",
+      "current": "App transcribe_queue",
+      "future": "Current-work activity + Operations",
+      "action": "MIGRATE_LATER",
+      "constraint": "Existing transcription controls preserved"
+    }
+  ],
+  "analyzer_convergence": [
+    {
+      "capability": "landing",
+      "current_location": "AnalyzerVideos / GET /api/analyzer/videos",
+      "target": "Library",
+      "action": "REPLACE",
+      "dependencies_and_parity": "Library projection; every source remains accessible",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "creator_discovery",
+      "current_location": "CreatorSources / creator_sources.py",
+      "target": "Discover > Creators",
+      "action": "MIGRATE",
+      "dependencies_and_parity": "YouTube lookup/refresh/errors; unsupported catalogs explicit",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "creator_catalog",
+      "current_location": "CreatorSourceDetail / creator store",
+      "target": "Discover catalog",
+      "action": "KEEP_BACKEND_MIGRATE_UI",
+      "dependencies_and_parity": "Videos/Shorts, metrics, flags, selection and native IDs",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "ranked_videos",
+      "current_location": "Catalog views/recency and creator-relative classification",
+      "target": "Discover controls",
+      "action": "MIGRATE",
+      "dependencies_and_parity": "Preserve metric/date/method; no quality inference",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "acquisition",
+      "current_location": "research queue/yt-dlp and VI intake",
+      "target": "Library Add source / Add selected",
+      "action": "MERGE",
+      "dependencies_and_parity": "Supported workers/direct paths; explicit download, no clips",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "research_queue",
+      "current_location": "ResearchQueue / research_queue.py",
+      "target": "Discover activity and source status",
+      "action": "KEEP_INFRA",
+      "dependencies_and_parity": "Claims/leases/background recovery stay internal; progress/retry reachable",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "retry",
+      "current_location": "Failed research retry and owned VI resume",
+      "target": "Source attempt / catalog activity",
+      "action": "MERGE",
+      "dependencies_and_parity": "Same job/checkpoints; foreign incomplete jobs remain guarded",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "run_history",
+      "current_location": "analysis_runs and Analyzer detail",
+      "target": "Source Analysis history",
+      "action": "MIGRATE",
+      "dependencies_and_parity": "Latest attempt distinct from usable evidence; synthesized descriptors labeled",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "provenance",
+      "current_location": "Video DNA/checkpoints/component metadata",
+      "target": "Source technical disclosure",
+      "action": "MERGE",
+      "dependencies_and_parity": "Persisted versus derived-on-read provenance explicit",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "video_dna",
+      "current_location": "video_dna.py schema v2",
+      "target": "Compact source summary + existing inspectors",
+      "action": "REPLACE_PRESENTATION",
+      "dependencies_and_parity": "Preserve supported field coverage/limitations; no mega-panel",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "long_form",
+      "current_location": "analyzer_summary/detail → _run_job persistence",
+      "target": "Duration-independent DNA normalizer",
+      "action": "FIX_IN_FUTURE",
+      "dependencies_and_parity": "49:39 run persistence; old compatibility explicitly preserved/tested",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "evidence",
+      "current_location": "Legacy speech/story/visual/audio stacks",
+      "target": "Existing Analyze",
+      "action": "MERGE_RETIRE_DUPLICATE_UI",
+      "dependencies_and_parity": "Missing relationships/coverage tracked; no detectors repeated",
+      "retirement_gate": "analyzer_ui"
+    },
+    {
+      "capability": "diagnostics",
+      "current_location": "Candidate/score/camera/render and pilot QA",
+      "target": "Create/Project or operator tools; explicit Learning imports",
+      "action": "INTERNAL_ONLY_OR_HANDOFF",
+      "dependencies_and_parity": "No editorial outputs promoted into source perception; no silent data loss",
+      "retirement_gate": "analyzer_ui"
+    }
+  ],
+  "dataset_convergence": [
+    {
+      "capability": "collections",
+      "current_location": "Wizard/batches/virtual imported collections",
+      "target": "Source Workspace + reference intake",
+      "action": "MIGRATE",
+      "parity": "Local/existing/URL drafts, build/resume/error/group parity",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "sources",
+      "current_location": "SourceRecord/native IDs/logical refs",
+      "target": "Library/Source",
+      "action": "KEEP_INFRA_PROJECT",
+      "parity": "No media copying or probable identity merge",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "shorts",
+      "current_location": "ShortRecord and origins/media",
+      "target": "Shorts + Reference Detail",
+      "action": "KEEP_INFRA_MIGRATE_UI",
+      "parity": "Every registered short reachable; no mapping means unavailable",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "alignment",
+      "current_location": "Reverse Edit/Example/EditTimeline",
+      "target": "Source overlay and detail",
+      "action": "MERGE",
+      "parity": "Candidate gap != verified removal; known generation != independent verification",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "examples",
+      "current_location": "TrainingExample/import/build",
+      "target": "Learning",
+      "action": "KEEP_INFRA",
+      "parity": "Explicit evidence build/import only",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "labels",
+      "current_location": "HumanLabelRecord / POST /api/dataset/reviews",
+      "target": "Review + detail + Learning history",
+      "action": "KEEP_INFRA_MIGRATE_UI",
+      "parity": "Verdicts/tags/issues/notes/write/history parity",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "preferences",
+      "current_location": "Preference / POST /api/dataset/preferences",
+      "target": "Source Compare + Learning history",
+      "action": "KEEP_INFRA_MIGRATE_UI",
+      "parity": "Source/story guard, all outcomes, append history",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "performance",
+      "current_location": "Raw PerformanceRecord",
+      "target": "Short/Compare context + Learning",
+      "action": "KEEP_INFRA",
+      "parity": "No winner/score derived from views",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "human_edits",
+      "current_location": "HumanEditLog contracts; capture missing",
+      "target": "Create capture + Learning",
+      "action": "KEEP_CONTRACT_EXTEND_LATER",
+      "parity": "Actual AI/final refs/operations and immutable successor",
+      "retirement_gate": "dataset_ui"
+    },
+    {
+      "capability": "backups",
+      "current_location": "backup/object_store CLI + gated Dataset UI",
+      "target": "Settings > Data & Storage / operations",
+      "action": "KEEP_INFRA_RELOCATE_UI",
+      "parity": "Snapshot scope, verification, fresh restore and access parity",
+      "retirement_gate": "dataset_ui"
+    }
+  ],
+  "review_model": {
+    "product_states": [
+      "UNREVIEWED",
+      "APPROVED",
+      "NEEDS_FIX",
+      "REJECTED"
+    ],
+    "stored_verdicts": [
+      "approved",
+      "needs_fix",
+      "rejected"
+    ],
+    "current_rule": "Last standalone label by append order, else last embedded label from last example in current read order, else unreviewed after successful read. Not timestamp sort.",
+    "default_queue": [
+      "UNREVIEWED",
+      "NEEDS_FIX"
+    ],
+    "history": "append-only",
+    "read_error": "Unknown/unavailable independent warning; not unreviewed",
+    "superseded": "Optional lineage badge, not verdict",
+    "automatic_example_creation": false,
+    "multi_reviewer_authority": "OPEN"
+  },
+  "compare_model": {
+    "eligibility": "Distinct registered shorts, same Dataset source_id; differing known story IDs block; unknown story warns; probable membership cannot qualify.",
+    "outcomes": {
+      "A better": "A>B",
+      "B better": "B>A",
+      "Tie": "tie",
+      "Neither acceptable": "reject_both",
+      "Cannot compare": null
+    },
+    "layers": [
+      "observed_evidence",
+      "human_judgment",
+      "performance_context"
+    ],
+    "abstention_writes": "nothing",
+    "preference_notes_supported": false,
+    "history": "append-only, disagreements retained, no objective winner",
+    "quality_score": null
+  },
+  "learning_action_map": {
+    "verdict": "HumanLabelRecord",
+    "pair_outcome": "Preference",
+    "cannot_compare": "nothing",
+    "actual_AI_human_final_plans": "HumanEditLog when capture exists",
+    "changed_media_registration": "new immutable ShortRecord",
+    "example": "explicit build/import only",
+    "post_metrics": "explicit PerformanceRecord adapter",
+    "inspect_seek_tabs": "nothing"
+  },
+  "repair_contract": {
+    "status": "conceptual_extension",
+    "reuse": {
+      "AI_output": "HumanEditLog.ai_plan",
+      "final_plan": "HumanEditLog.final_plan",
+      "operations": "HumanOperation before/after/source_s/output_s/reason_tags",
+      "review_id": "HumanLabelRecord.label_id",
+      "reason": "HumanLabel issues/reason_tags/note",
+      "timestamp": "created_at",
+      "artifacts": "ArtifactRef",
+      "provenance": "provenance"
+    },
+    "future_lineage_fields": [
+      "predecessor_short_id",
+      "successor_short_id",
+      "native_source_id_and_bridge_refs",
+      "label_id",
+      "edit_log_id",
+      "plan_timeline_config_refs",
+      "created_at",
+      "provenance"
+    ],
+    "delta_fields": [
+      "retained_before_after",
+      "added_spans",
+      "removed_spans",
+      "reorder",
+      "hook_change",
+      "ending_change",
+      "framing_change",
+      "caption_words_timing_style_change",
+      "visual_layout_change",
+      "audio_change",
+      "human_reasons",
+      "confidence_by_field",
+      "source_and_output_time_units"
+    ],
+    "rules": [
+      "immutable predecessor",
+      "new bytes new hash/short",
+      "identical bytes not fake successor",
+      "unknown diff abstains",
+      "reason never inferred from difference alone",
+      "successor independently reviewed",
+      "presentation equivalence validated"
+    ],
+    "request_workflow": "Future pending/in_progress/resolved/cancelled independent of stored verdict"
+  },
+  "evidence_rules": [
+    "known_generation != verified_alignment",
+    "candidate_gap != verified_removed",
+    "unavailable != zero",
+    "approval != verification",
+    "performance != preference",
+    "probable != verified_source",
+    "preserve_source_wording"
+  ],
+  "long_form_risk": {
+    "where": [
+      "backend/analyzer_views.py:SHORT_FORM_MAX_SECONDS",
+      "backend/analyzer_views.py:analyzer_summary",
+      "backend/analyzer_views.py:analyzer_detail",
+      "backend/server.py:_run_job"
+    ],
+    "effect": "180-second projection gate can mark completed long-form DNA run unavailable",
+    "task": "longform_dna",
+    "vi_behavior": "Long-source cached readers bypass filter; VI runner run capture still incomplete",
+    "historical_backfill": "OPEN; no backdating or rerun implied"
+  },
+  "ownership": {
+    "video_intelligence": "User-facing projections/visibility/intake/shared cache",
+    "identity_bridge": "Conservative links; native IDs unchanged",
+    "jobs": "Execution/checkpoints/queues/runs",
+    "creator_research": "Catalogs/metrics/selections/caches",
+    "dataset_factory": "Typed append records/artifacts/splits/snapshots",
+    "create": "Editorial intent/editor/generated outputs",
+    "publish_measure": "Account/post/performance; explicit learning adapters"
+  },
+  "learning_objectives": {
+    "selection": "Story/moment/hook/payoff selection",
+    "editing_presentation": "Cuts/compression/framing/captions/layout/B-roll/graphics/audio",
+    "style_format": "Future content/intent-conditioned family choice",
+    "training_now": false,
+    "portfolio": "Dynamic count and families/variants; no weak padding",
+    "split_rule": "Existing native source_id splits; verified cross-ID duplicates require grouped coordination before training"
+  },
+  "extensions": {
+    "current_executor": "FFmpeg",
+    "technology_registry": [
+      {
+        "id": "remotion",
+        "name": "Remotion",
+        "status": "secondary_prototype"
+      },
+      {
+        "id": "hyperframes",
+        "name": "HyperFrames",
+        "status": "primary_prototype"
+      },
+      {
+        "id": "motion-canvas",
+        "name": "Motion Canvas",
+        "status": "study"
+      },
+      {
+        "id": "lottiefiles-motion-design-skill",
+        "name": "LottieFiles Motion Design Skill",
+        "status": "adopt_guidance"
+      },
+      {
+        "id": "opentimelineio",
+        "name": "OpenTimelineIO",
+        "status": "prototype"
+      },
+      {
+        "id": "mediabunny",
+        "name": "Mediabunny",
+        "status": "prototype"
+      },
+      {
+        "id": "canvas-timeline",
+        "name": "Canvas Timeline",
+        "status": "prototype"
+      }
+    ],
+    "lottie_rive": "planned approved asset execution; design skill guidance does not imply runtime",
+    "davinci": "planned professional export; fidelity not promised",
+    "composition_nodes": [
+      "text",
+      "shape",
+      "image",
+      "video",
+      "svg",
+      "lottie",
+      "rive",
+      "group",
+      "nested_composition",
+      "chart",
+      "diagram",
+      "browser_ui_card",
+      "shader",
+      "particle",
+      "camera"
+    ],
+    "composition_fields": [
+      "transform",
+      "timing",
+      "keyframes",
+      "easing",
+      "mask",
+      "opacity",
+      "effects",
+      "z_order",
+      "component_ref",
+      "asset_refs",
+      "audio_reactive_events"
+    ],
+    "normal_generation": "Structured plans/component_id@version/template/asset IDs/validated params",
+    "template_authoring": "Separate reviewed/versioned workflow",
+    "final_engine": "OPEN",
+    "security": "Isolated constrained workers; no default Managed Identity, secrets, browser cookies or dataset-wide filesystem; allowlisted assets/bounded network/resources",
+    "component_registry": {
+      "status": "planned_contract",
+      "address": "component_id@version",
+      "parameters": "typed and validated",
+      "references": "approved templates and AssetRegistry references",
+      "governance": "OPEN",
+      "catalog_contract": "docs/ideogen_architecture_freeze_v1.json"
+    },
+    "asset_registry": {
+      "status": "planned_contract",
+      "required_metadata": [
+        "identity",
+        "hash",
+        "origin",
+        "rightsholder_if_known",
+        "license",
+        "permitted_usage",
+        "attribution",
+        "provenance"
+      ],
+      "unknown_license": "unknown, not implicit permission"
+    }
+  },
+  "analysis_profiles": {
+    "current": "video_intelligence_analysis_v1",
+    "stages": [
+      "ingest",
+      "asr",
+      "diarize",
+      "events",
+      "source_analysis"
+    ],
+    "excluded": [
+      "score",
+      "candidate_selection",
+      "retention_planner",
+      "render"
+    ],
+    "future": [
+      "talking_head",
+      "podcast",
+      "dynamic_clipping",
+      "educational_explainer",
+      "motion_graphics_explainer",
+      "gaming",
+      "streamer",
+      "product_demo",
+      "tutorial",
+      "documentary"
+    ],
+    "adaptive_dispatch": "planned; cache/capability/cost-aware; no all-detector default"
+  },
+  "ux": {
+    "tokens": "app/src/styles/product-system.css",
+    "evidence_hierarchy": [
+      "Summary",
+      "supported patterns/important events",
+      "raw drill-down"
+    ],
+    "short_preview": "Full portrait contain, bounded viewport; no frame crop",
+    "source_anchor": "Viewer + common source timeline + one primary inspector",
+    "request_ownership": "Source parent cache, stable artifact/identity dependencies; no playback/seek/zoom/tab fetch",
+    "status_axes": [
+      "identity",
+      "media",
+      "evidence",
+      "job_run",
+      "review",
+      "learning",
+      "visibility"
+    ],
+    "resource_states": [
+      "available",
+      "not_yet",
+      "analyzing",
+      "failed",
+      "unknown",
+      "partial"
+    ],
+    "navigation": "Preserve deep-link/back/time/window/tab; no duplicate global/source inspector",
+    "accessibility": "Semantic controls, keyboard/focus, textual uncertainty, contrast, reduced motion"
+  },
+  "retirement_gates": {
+    "analyzer_ui": [
+      "Creator lookup/refresh/profile/Videos+Shorts/sorts/flags/manual labels/selections/queue/retry usable in Discover; unsupported platforms explicit.",
+      "Every useful job/creator/queue entry maps through actual identity or explicit unresolved compatibility; no probable merge.",
+      "Short and 49:39 real source have readable evidence, latest attempt versus usable history; DNA persistence no longer inherits 180-second projection.",
+      "Failed/interrupted/partial/missing-media sources retain prior readable evidence and supported recovery; VI run-capture gap resolved explicitly.",
+      "Every useful DNA field has summary/inspector/export/operator ownership; candidate/render/pilot diagnostics remain reachable appropriately.",
+      "Browser reload/back/seek/zoom/tab requests stable; source acquisition/analysis produces zero clips/scores/renders.",
+      "Product-owner parity acceptance and rollback; navigation removal before separate UI deletion; old APIs retained until consumer/deprecation gate."
+    ],
+    "dataset_ui": [
+      "Every registered source/short/example and virtual imported collection reachable without mutation; protected removal/archive semantics preserved.",
+      "Review writes same label contract with tags/issues/notes, append history and current-state precedence; read failure is Unknown.",
+      "Compare preserves same-source/known-story/distinct-short guards, all four outcomes and abstention semantics; performance selects no winner.",
+      "Collection local upload/existing source/URL drafts/origins/raw metadata/build/resume/errors have replacements; URL-first many-reference flow usable.",
+      "Repaired/diagnostic 3-span known-generation mappings retained; baseline unavailable; candidate gaps not removals; partial mappings honest.",
+      "Learning exposes histories/examples/preferences/performance/readiness without automatic writes; explicit import/build remains separate.",
+      "Backup/verify/fresh-restore access exists in Settings/operator tooling with snapshot scope; no orphan Backups function.",
+      "Browser direct/back/save failures tested on active/archived/probable/partial/missing-media cases; original counts and history unchanged.",
+      "Product-owner feature/route/real-data parity acceptance and rollback; old APIs remain until measured consumer/deprecation gate."
+    ],
+    "api_retirement": [
+      "Inventory internal/external API/CLI/worker consumers and provide versioned replacements or compatible adapters.",
+      "Agree deprecation period and usage threshold (OPEN); preserve rollback and old native-ID access.",
+      "UI convergence never authorizes registry/worker/database/storage deletion."
+    ]
+  },
+  "open_decisions": [
+    {
+      "id": "calendar",
+      "decision": "Calendar placement",
+      "status": "OPEN",
+      "options_tradeoffs": "Top level speeds scheduling; nested Publish keeps core shell focused."
+    },
+    {
+      "id": "home_create_projects_clips",
+      "decision": "Home/Create/Projects/Clips relationship",
+      "status": "OPEN",
+      "options_tradeoffs": "One Create destination with output/project filters versus separate output library; task validation required."
+    },
+    {
+      "id": "campaigns",
+      "decision": "Global or per-project Campaigns",
+      "status": "OPEN",
+      "options_tradeoffs": "Global supports cross-project work; source/project placement can reduce navigation but conceal relationships."
+    },
+    {
+      "id": "discover_name",
+      "decision": "Discover vs Research vs Sources",
+      "status": "OPEN",
+      "options_tradeoffs": "Discover working label; Research suits technical workflows; Sources overlaps Library."
+    },
+    {
+      "id": "learning_ui",
+      "decision": "Exact global Learning organization",
+      "status": "OPEN",
+      "options_tradeoffs": "Global history/coverage/readiness vs source-first views; one underlying projection."
+    },
+    {
+      "id": "global_compare",
+      "decision": "Global Compare presence",
+      "status": "OPEN",
+      "options_tradeoffs": "Source-only default; optional global source/pair launcher remains possible."
+    },
+    {
+      "id": "settings_admin",
+      "decision": "Backup/Settings/Admin placement",
+      "status": "OPEN",
+      "options_tradeoffs": "Data & Storage recommendation; access roles and operational store coverage unresolved."
+    },
+    {
+      "id": "engine",
+      "decision": "Final motion/composition engine",
+      "status": "OPEN",
+      "options_tradeoffs": "HyperFrames first; mandatory Remotion benchmark; no winner before controlled fidelity/license/isolation tests."
+    },
+    {
+      "id": "component_governance",
+      "decision": "Reusable graphics library governance",
+      "status": "OPEN",
+      "options_tradeoffs": "Review/version/licensing/signing and template-authoring permissions unresolved."
+    },
+    {
+      "id": "vlm",
+      "decision": "Final VLM/adaptive profile strategy",
+      "status": "OPEN",
+      "options_tradeoffs": "Cost, coverage, privacy, latency and cache behavior require fixtures."
+    },
+    {
+      "id": "policy_models",
+      "decision": "Final learned-model architecture",
+      "status": "OPEN",
+      "options_tradeoffs": "Selection, edit/presentation, style/format objectives distinct; shared vs separate models undecided."
+    },
+    {
+      "id": "run_history",
+      "decision": "Durable VI run capture and freshness/backfill",
+      "status": "OPEN",
+      "options_tradeoffs": "No fabricated historical snapshots; age/newer run alone is not staleness."
+    },
+    {
+      "id": "identity_aliases",
+      "decision": "Bridge rekey/bookmark policy",
+      "status": "OPEN",
+      "options_tradeoffs": "Computed groups can change; preserve native refs and decide aliases without record rewrites."
+    },
+    {
+      "id": "review_authority",
+      "decision": "Multiple reviewers/preferences conflicts",
+      "status": "OPEN",
+      "options_tradeoffs": "Current append-order verdict preserved; consensus/supersession not implemented."
+    },
+    {
+      "id": "publication_records",
+      "decision": "Unified publication/performance ingestion",
+      "status": "OPEN",
+      "options_tradeoffs": "Existing account/campaign metrics need explicit provenance import; not automatic Dataset records."
+    }
+  ],
+  "migration_tasks": [
+    {
+      "id": "review_projection",
+      "order": 1,
+      "name": "Video Intelligence Review Projection v1",
+      "goal": "Read-only current verdict/history/IDs/write eligibility and active/archive scope.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "backend/dataset_api.py",
+        "pipeline/ideogen_pipeline/video_intelligence/"
+      ],
+      "scope_exclusions": [
+        "writes",
+        "schema migration",
+        "queue UI"
+      ],
+      "validation": "Standalone/embedded append precedence, corrupt-read Unknown, all origins and three real shorts.",
+      "dependencies": [],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "source_routes",
+      "order": 2,
+      "name": "Source Context Routes v1",
+      "goal": "Reloadable short/review/pair state with source membership and return/time/window/tab preservation.",
+      "expected_files_modules": [
+        "app/src/components/videoIntelligenceRoute.ts",
+        "app/src/components/VideoIntelligenceSource.tsx",
+        "app/src/App.tsx"
+      ],
+      "scope_exclusions": [
+        "evidence changes",
+        "legacy retirement"
+      ],
+      "validation": "Encoded IDs, invalid membership, deep-link/back, archived access, stable request counts.",
+      "dependencies": [
+        "review_projection"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "review_controls",
+      "order": 3,
+      "name": "Integrated Short Review v1",
+      "goal": "Explicit verdict/tags/issues/note/history in existing detail using Dataset write owner.",
+      "expected_files_modules": [
+        "app/src/components/VideoIntelligenceShortDetail.tsx",
+        "app/src/api.ts",
+        "backend/dataset_api.py"
+      ],
+      "scope_exclusions": [
+        "correction execution",
+        "auto examples",
+        "new verdicts"
+      ],
+      "validation": "Duplicate-submit protection, history, honest Needs Fix action, write provenance.",
+      "dependencies": [
+        "review_projection",
+        "source_routes"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "review_queue",
+      "order": 4,
+      "name": "Video Intelligence Review Queue v1",
+      "goal": "Global unreviewed/needs-fix attention list linked to source detail with archived scope.",
+      "expected_files_modules": [
+        "app/src/components/RedesignedStudio.tsx",
+        "app/src/components/videoIntelligenceRoute.ts",
+        "app/src/components/"
+      ],
+      "scope_exclusions": [
+        "scores",
+        "editor launch",
+        "legacy removal"
+      ],
+      "validation": "Every registered origin, save feedback/queue departure, return context.",
+      "dependencies": [
+        "review_controls"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "compare_projection",
+      "order": 5,
+      "name": "Source Compare Projection v1",
+      "goal": "Pair eligibility + cached evidence/refs + preference history, separate performance context.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "backend/dataset_api.py",
+        "pipeline/ideogen_pipeline/video_intelligence/reference_shorts.py"
+      ],
+      "scope_exclusions": [
+        "alignment reruns",
+        "writer refactor"
+      ],
+      "validation": "Same-source/story/probable guards; missing not zero; all outcomes/history.",
+      "dependencies": [
+        "review_projection"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "source_compare",
+      "order": 6,
+      "name": "Source Compare Workspace v1",
+      "goal": "Bounded dual viewers, source context and decision/why/expanded evidence layers.",
+      "expected_files_modules": [
+        "app/src/components/VideoIntelligenceSource.tsx",
+        "app/src/components/VideoIntelligenceShortDetail.tsx",
+        "app/src/api.ts",
+        "app/src/components/videoIntelligenceRoute.ts"
+      ],
+      "scope_exclusions": [
+        "unmapped synchronization",
+        "inferred winners",
+        "global compare page"
+      ],
+      "validation": "Abstain writes nothing; tie/reject_both distinct; tab/seek requests stable; reload/back.",
+      "dependencies": [
+        "compare_projection",
+        "source_routes"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "15–20 min initial usable slice; history expansion separate if needed",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "repair_contract",
+      "order": 7,
+      "name": "Repair Lineage Contract v1",
+      "goal": "Versioned successor/request refs reuse HumanEditLog/label_id and define source/delta validation.",
+      "expected_files_modules": [
+        "pipeline/ideogen_pipeline/dataset_factory/contracts.py",
+        "docs/"
+      ],
+      "scope_exclusions": [
+        "old row changes",
+        "editor capture",
+        "render"
+      ],
+      "validation": "Predecessor/successor identity, same source, actual/unknown deltas, no auto-approval.",
+      "dependencies": [
+        "review_controls"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "High",
+      "estimated_slice": "15–20 min contract slice",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "creator_projection",
+      "order": 8,
+      "name": "Creator Catalog Projection v1",
+      "goal": "Read-only existing YouTube catalog/metrics/selection/queue and Library link state.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "pipeline/ideogen_pipeline/creator_sources.py",
+        "pipeline/ideogen_pipeline/video_intelligence/library.py"
+      ],
+      "scope_exclusions": [
+        "downloads",
+        "new platforms",
+        "ID rewriting"
+      ],
+      "validation": "Videos/Shorts, missing fields, selection preserved, probable/conflict state.",
+      "dependencies": [],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "discover",
+      "order": 9,
+      "name": "Discover Creator Catalog v1",
+      "goal": "Lookup/profile/catalog using existing endpoints, supported sorts and explicit selection/activity.",
+      "expected_files_modules": [
+        "app/src/components/RedesignedStudio.tsx",
+        "app/src/components/videoIntelligenceRoute.ts",
+        "app/src/api.ts",
+        "app/src/components/"
+      ],
+      "scope_exclusions": [
+        "niche finder",
+        "new catalogs",
+        "auto download"
+      ],
+      "validation": "Lookup/refresh errors, reload/back, keyboard selection and counts.",
+      "dependencies": [
+        "creator_projection"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "15–20 min first catalog slice",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "catalog_library",
+      "order": 10,
+      "name": "Selected Catalog Sources to Library v1",
+      "goal": "Add selected metadata; explicit existing acquisition/Analyze handoff with conservative identity.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "pipeline/ideogen_pipeline/video_intelligence/intake.py",
+        "app/src/components/"
+      ],
+      "scope_exclusions": [
+        "auto clips",
+        "historical hashing",
+        "sampling quotas"
+      ],
+      "validation": "Verified reuse/probable separate, independent errors and zero clip side effects.",
+      "dependencies": [
+        "discover"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "longform_dna",
+      "order": 11,
+      "name": "Duration-independent DNA Persistence v1",
+      "goal": "Separate cached DNA normalization/persistence from legacy list/detail duration eligibility.",
+      "expected_files_modules": [
+        "backend/analyzer_views.py",
+        "backend/server.py",
+        "pipeline/ideogen_pipeline/video_dna.py"
+      ],
+      "scope_exclusions": [
+        "detector reruns",
+        "backdated historical runs",
+        "silent compatibility changes"
+      ],
+      "validation": "Short and 49:39 research run DNA persists; old endpoint eligibility explicit.",
+      "dependencies": [
+        "creator_projection"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "High",
+      "estimated_slice": "15–20 min normalizer/persistence slice",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "run_projection",
+      "order": 12,
+      "name": "Source Run and Status Projection v1",
+      "goal": "Latest attempt vs usable evidence, actual version/history/stage/retry/freshness; expose VI no-run gap.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "pipeline/ideogen_pipeline/analysis_runs.py",
+        "pipeline/ideogen_pipeline/video_intelligence/library.py"
+      ],
+      "scope_exclusions": [
+        "guessed history",
+        "force rerun",
+        "backfill"
+      ],
+      "validation": "Partial/failed/interrupted/unknown-version, VI fallback descriptor, long-form.",
+      "dependencies": [
+        "longform_dna"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min read-only slice; durable VI run capture separate gated follow-up",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "summary",
+      "order": 13,
+      "name": "Source Summary and Evidence Hierarchy v1",
+      "goal": "Compact supported cached patterns/coverage/provenance; preserve raw drill-down/full portrait previews.",
+      "expected_files_modules": [
+        "app/src/components/VideoIntelligenceAnalyze.tsx",
+        "app/src/components/VideoIntelligenceSource.tsx",
+        "app/src/components/VideoIntelligenceSourceShorts.tsx",
+        "backend/video_intelligence_api.py"
+      ],
+      "scope_exclusions": [
+        "LLM summaries",
+        "new detectors",
+        "global redesign"
+      ],
+      "validation": "Sparse evidence unknown, long-source density, stable seeks/tabs, missing DNA field ledger.",
+      "dependencies": [
+        "run_projection"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "10–20 min initial summary slice",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "reference_intake",
+      "order": 14,
+      "name": "URL-first Reference Intake v1",
+      "goal": "Source-scoped many URLs via existing acquisition + batch/short contracts, secondary upload and per-short status.",
+      "expected_files_modules": [
+        "backend/video_intelligence_api.py",
+        "backend/dataset_api.py",
+        "pipeline/ideogen_pipeline/dataset_factory/batches.py",
+        "pipeline/ideogen_pipeline/ingest/ytdlp.py",
+        "app/src/components/VideoIntelligenceSourceShorts.tsx"
+      ],
+      "scope_exclusions": [
+        "new downloader",
+        "automatic ASR/alignment",
+        "fixed count",
+        "silent metadata-only success"
+      ],
+      "validation": "Supported platforms, mixed success, media/hash/source membership, no clips.",
+      "dependencies": [
+        "catalog_library",
+        "source_routes"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "Medium",
+      "estimated_slice": "Several 5–20 min slices: contract, acquisition adapter, compact UI; not one 20-minute promise",
+      "status": "proposed_not_started"
+    },
+    {
+      "id": "parity",
+      "order": 15,
+      "name": "Convergence Parity Ledger and Retirement Decision v1",
+      "goal": "Validate both ledgers; create missing-gate tasks before a separate approved navigation removal.",
+      "expected_files_modules": [
+        "app/tests/",
+        "backend/tests/",
+        "docs/",
+        "app/src/components/RedesignedStudio.tsx"
+      ],
+      "scope_exclusions": [
+        "automatic API/storage deletion",
+        "model/media work",
+        "partial-parity retirement"
+      ],
+      "validation": "Real short/49:39 + partial/probable/archived/foreign-job fixtures; review/compare and backup access; rollback.",
+      "dependencies": [
+        "review_queue",
+        "source_compare",
+        "repair_contract",
+        "reference_intake",
+        "summary"
+      ],
+      "suggested_model": "GPT-6.1 Sol",
+      "difficulty": "High",
+      "estimated_slice": "10–20 min ledger check; unresolved gates require subsequent narrow work",
+      "status": "proposed_not_started"
+    }
+  ],
+  "first_implementation_task": "review_projection",
+  "deferred_work": [
+    "model_finetuning_training",
+    "large_VLM",
+    "automatic_motion_recreation",
+    "arbitrary_renderer_code",
+    "full_HyperFrames_Remotion_integration",
+    "giant_editor_rewrite",
+    "broad_publishing_redesign",
+    "automatic_related_short_scraping",
+    "unproven_cross_platform_catalogs",
+    "bulk_record_ID_migration",
+    "premature_API_UI_deletion",
+    "automatic_views_to_preference",
+    "fixed_short_style_counts"
+  ],
+  "canonical_decisions": [
+    {
+      "id": "converged_product",
+      "status": "FROZEN",
+      "decision": "VI absorbs useful Analyzer/Dataset UI; execution/catalog/learning owners stay separate.",
+      "next_validation": "Explicit parity gates"
+    },
+    {
+      "id": "three_timeline_boundaries",
+      "status": "FROZEN",
+      "decision": "EvidenceTimeline perception; EditTimeline editorial intent/execution; CompositionGraph visual composition.",
+      "next_validation": "Semantic/time-domain adapter validation"
+    },
+    {
+      "id": "structured_generation",
+      "status": "FROZEN",
+      "decision": "Structured plans/component/template/asset refs; no arbitrary per-output renderer code.",
+      "next_validation": "Isolated reviewed template authoring"
+    },
+    {
+      "id": "create_boundary",
+      "status": "FROZEN",
+      "decision": "VI source/reference inspection and learning; Create output/project/editor/render.",
+      "next_validation": "Explicit handoff with native refs"
+    },
+    {
+      "id": "short_roles",
+      "status": "FROZEN",
+      "decision": "Reference/Generated/Published roles distinct over reusable media identity.",
+      "next_validation": "Actual registration/post/performance provenance"
+    },
+    {
+      "id": "learning_integrity",
+      "status": "FROZEN",
+      "decision": "Append judgments/preferences/corrections; preserve uncertainty/predecessors.",
+      "next_validation": "Approval/views never verification or automatic example"
+    },
+    {
+      "id": "dynamic_portfolio",
+      "status": "FROZEN",
+      "decision": "Dynamic stories/shorts/variants/style families from quality/diversity/confidence.",
+      "next_validation": "No quotas or weak padding"
+    },
+    {
+      "id": "vi_navigation",
+      "status": "WORKING HYPOTHESIS",
+      "decision": "Global Library/Discover/Review/Learning; source Overview/Analyze/Shorts/Compare/Learning.",
+      "next_validation": "Known-source, discovery, review and compare task tests"
+    },
+    {
+      "id": "source_dna_summary",
+      "status": "WORKING HYPOTHESIS",
+      "decision": "DNA internal structured envelope with compact supported source summary.",
+      "next_validation": "Field coverage and raw drill-down parity"
+    },
+    {
+      "id": "prototype_order",
+      "status": "FROZEN",
+      "decision": "HyperFrames primary prototype; Remotion required secondary benchmark.",
+      "next_validation": "Final engine stays OPEN"
+    },
+    {
+      "id": "primary_product_names",
+      "status": "OPEN",
+      "decision": "Home/Create/Projects/Clips and Calendar/Campaigns/Analytics placement.",
+      "next_validation": "Task-based shell validation"
+    },
+    {
+      "id": "convergence_implementation",
+      "status": "DEFERRED",
+      "decision": "No implementation in this document; projections precede UI migration.",
+      "next_validation": "Review Projection first"
+    },
+    {
+      "id": "policy_training",
+      "status": "DEFERRED",
+      "decision": "Data contracts/correction capture/curation precede model learning.",
+      "next_validation": "Source-group splits and evaluation"
+    }
+  ],
+  "repository_snapshot": {
+    "sources": 1,
+    "shorts": 3,
+    "examples": 1,
+    "standalone_human_labels": 5,
+    "preferences": 1,
+    "human_edits": 0,
+    "performance": 0,
+    "manifest_backup_status": "restore_verified",
+    "durability_scope": "Recorded snapshot only; later labels/job/catalog/Library media not automatically covered; no live verification.",
+    "reference_case": "source_identity_186ad3ede7866fa0 (~49:39)",
+    "reference_expected": "Repaired/diagnostic 3 known-generation spans each; baseline unavailable; audited cached behavior not independent verification.",
+    "reference_projection_validation": [
+      {
+        "short_id": "candidate_fe88cfa188d0_question_recut_416800ccfbd2",
+        "duration_s": 14.466667,
+        "alignment_state": "known_generation",
+        "source_mapping_method": "edit_timeline",
+        "confidence": 1.0,
+        "retained_source_spans": [
+          {
+            "source_start_s": 982.817,
+            "source_end_s": 986.2,
+            "short_start_s": 0.0,
+            "short_end_s": 3.383,
+            "confidence": 1.0,
+            "evidence_type": "known_generation"
+          },
+          {
+            "source_start_s": 989.42,
+            "source_end_s": 991.07,
+            "short_start_s": 3.383,
+            "short_end_s": 5.033,
+            "confidence": 1.0,
+            "evidence_type": "known_generation"
+          },
+          {
+            "source_start_s": 994.24,
+            "source_end_s": 1003.7,
+            "short_start_s": 5.033,
+            "short_end_s": 14.493,
+            "confidence": 1.0,
+            "evidence_type": "known_generation"
+          }
+        ],
+        "verified_removed_spans": [],
+        "candidate_gaps": []
+      },
+      {
+        "short_id": "candidate_fe88cfa188d0_question_recut_diagnostic_v1",
+        "duration_s": 14.466667,
+        "alignment_state": "known_generation",
+        "source_mapping_method": "generated_source_mapping",
+        "confidence": 1,
+        "retained_source_spans": [
+          {
+            "source_start_s": 982.817,
+            "source_end_s": 986.2,
+            "short_start_s": 0,
+            "short_end_s": 3.383,
+            "confidence": 1,
+            "evidence_type": "known_generation"
+          },
+          {
+            "source_start_s": 989.42,
+            "source_end_s": 991.07,
+            "short_start_s": 3.383,
+            "short_end_s": 5.033,
+            "confidence": 1,
+            "evidence_type": "known_generation"
+          },
+          {
+            "source_start_s": 994.24,
+            "source_end_s": 1003.7,
+            "short_start_s": 5.033,
+            "short_end_s": 14.493,
+            "confidence": 1,
+            "evidence_type": "known_generation"
+          }
+        ],
+        "verified_removed_spans": [],
+        "candidate_gaps": []
+      },
+      {
+        "short_id": "candidate_fe88cfa188d0_safe_full_baseline_v1",
+        "duration_s": 36.966667,
+        "alignment_state": "unavailable",
+        "source_mapping_method": "unknown",
+        "confidence": null,
+        "retained_source_spans": [],
+        "verified_removed_spans": [],
+        "candidate_gaps": []
+      }
+    ],
+    "reference_validation_scope": "Actual read-only cached projection; no media decoding or independent Reverse Edit verification."
+  },
+  "validation": {
+    "json_parse": "verified",
+    "local_paths": "verified",
+    "existing_files_unchanged": "verified",
+    "application_behavior_changed": false,
+    "data_media_changed": false,
+    "app_tests_build_run": false,
+    "graph_regenerated": false,
+    "staged_committed": false,
+    "referenced_path_count": 75,
+    "markdown_links_verified": 16,
+    "required_sections": 23,
+    "baseline_file_count": 129,
+    "migration_dependencies": "verified_acyclic",
+    "reference_cached_projection": "verified_three_registered_shorts",
+    "technology_registry_statuses": "verified_unchanged"
+  },
+  "analysis_run_projection": {
+    "status": "proposed",
+    "axes": [
+      "latest_attempt",
+      "last_readable_evidence",
+      "actual_stage",
+      "recorded_provenance",
+      "freshness"
+    ],
+    "rules": {
+      "queued_running": "authoritative job state only",
+      "complete": "required outputs resolve and read",
+      "partial": "readable subset; missing outputs explicit",
+      "failed": "failed attempt; retain prior readable evidence",
+      "unknown_interrupted": "execution cannot be established safely",
+      "version": "recorded model/pipeline/version/date only",
+      "stale": "declared compatibility/freshness rule; age alone insufficient",
+      "retry": "existing eligibility only; no general force rerun API implied"
+    }
+  }
+}

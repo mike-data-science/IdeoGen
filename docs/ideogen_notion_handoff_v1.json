@@ -1,0 +1,15 @@
+{
+  "schema_version": "ideogen_notion_handoff_v1",
+  "delivery_status": "LOCAL_PAYLOAD_ONLY_NOT_SENT",
+  "current_architecture": "REVERSE / CREATE / LEARN over existing SourceIdentity, Dataset registry, content-addressed artifacts and EditTimeline.",
+  "video_intelligence": "Library, Discover, Analyze, Review, Compare and Learning share the existing workspace; source operations and match/coverage diagnostics are read projections.",
+  "automated_analyzer": "Persistent resumable collections, source catalog, cached multimodal evidence, bounded source retrieval, alignment and reverse engineering. No new collection started by portability work.",
+  "laptop_worker": "Authenticated acquisition stays local; scoped persistent jobs and verified uploads feed the same collection. Browser cookies never belong in Azure backups.",
+  "double_coverage": {"collection_id": "analysis_collection_928f7302bcae4be9", "handling": "Active collection preserved; current measured counts are in the backup manifest."},
+  "editor_brain": "v2.1 keeps one semantic analysis, deterministic Safe/Tight/Aggressive variants, safety and deterministic Critic; frozen benchmark and receipts are evidence, not a guarantee of professional quality.",
+  "reverse_engineering": "ReferenceDNA / ReferenceTimeline, source-edit alignment, gap validation and lightweight visual grammar. Unknown evidence remains unknown.",
+  "reference_learning": "Eligibility is operation-specific; generated approvals are not professional provenance. Final-only evidence cannot teach source REMOVE/MOVE decisions.",
+  "storage_portability": "Reuse local/Azure ObjectStore; complete VM manifest adds live SQLite, worker state, SourceIdentity, registry, media, analysis and dirty code. External verified backup plus restore remains the retirement gate.",
+  "deprecated_focus": "Anton/Lovable campaigns are legacy focus. Anton/Boxer/Lacy evidence remains reference/regression data and must be retained.",
+  "next_roadmap": ["Complete and verify an independent external backup", "Recover outstanding corrupt evidence deterministically", "Finish source readiness and controlled match calibration", "Validate editing quality with frozen rendered benchmarks and human review"]
+}

@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ideogen:RegionalProvenanceContractV2",
+  "title": "RegionalProvenanceContractV2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target",
+    "pixel_provenance",
+    "provenance_confidence",
+    "composition",
+    "candidate_source_identity",
+    "candidate_source_time_result",
+    "legacy_semantics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "regional_provenance_contract_v2"
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "scope",
+        "bbox"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "enum": [
+            "FULL_FRAME",
+            "TOP_REGION",
+            "BOTTOM_REGION",
+            "LEFT_REGION",
+            "RIGHT_REGION",
+            "CUSTOM_REGION"
+          ]
+        },
+        "bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          ],
+          "items": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "FULL_FRAME"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bbox": {
+                "const": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "TOP_REGION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bbox": {
+                "const": [
+                  0,
+                  0,
+                  1,
+                  0.5
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "BOTTOM_REGION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bbox": {
+                "const": [
+                  0,
+                  0.5,
+                  1,
+                  0.5
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "LEFT_REGION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bbox": {
+                "const": [
+                  0,
+                  0,
+                  0.5,
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "RIGHT_REGION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bbox": {
+                "const": [
+                  0.5,
+                  0,
+                  0.5,
+                  1
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pixel_provenance": {
+      "enum": [
+        "EXACT_SOURCE",
+        "TRANSFORMED_SOURCE",
+        "INSERTED",
+        "MIXED_SOURCE_AND_INSERT",
+        "UNKNOWN"
+      ]
+    },
+    "provenance_confidence": {
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        null
+      ]
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "value",
+        "source_native"
+      ],
+      "properties": {
+        "scope": {
+          "const": "FULL_FRAME"
+        },
+        "value": {
+          "enum": [
+            "FULL_FRAME",
+            "SPLIT_SCREEN",
+            "PICTURE_IN_PICTURE",
+            "OVERLAY",
+            "OTHER",
+            "UNKNOWN"
+          ]
+        },
+        "source_native": {
+          "enum": [
+            "YES",
+            "NO",
+            "UNKNOWN"
+          ]
+        }
+      }
+    },
+    "candidate_source_identity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "candidate_source_time_result": {
+      "enum": [
+        "CORRECT",
+        "INCORRECT",
+        "UNKNOWN"
+      ]
+    },
+    "legacy_semantics": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "visual_content": {
+      "enum": [
+        "TALKING_HEAD",
+        "SUPPORTING_FOOTAGE",
+        "STILL_IMAGE",
+        "COMPOSED_LAYOUT",
+        "GRAPHIC",
+        "SCREEN_RECORDING",
+        "OTHER_VISUAL",
+        "CANNOT_TELL"
+      ]
+    },
+    "legacy_review_confidence": {
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        null
+      ]
+    },
+    "legacy_uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "legacy_semantics": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provenance_confidence": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "legacy_uncertainty"
+              ]
+            },
+            {
+              "required": [
+                "legacy_review_confidence"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "candidate_source_time_result": {
+            "enum": [
+              "CORRECT",
+              "INCORRECT"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidate_source_identity": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "$comment": "Server additionally binds target to a validated frozen bbox and validates reveal state, candidate identity/time availability and bounded corrected timestamps."
+}

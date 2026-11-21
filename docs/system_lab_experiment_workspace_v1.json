@@ -1,0 +1,281 @@
+{
+  "schema_version": "system_lab_experiment_workspace_v1",
+  "registered_legacy_experiments": [
+    "analyzer_human_calibration_v1",
+    "analyzer_multimodal_v2",
+    "automated_analyzer_real_collection_v1",
+    "canonical_editing_timeline_v1",
+    "captions_mvp_v2",
+    "clipping_mvp_v1",
+    "collection_streaming_analysis_v1",
+    "editor_brain_v2",
+    "editor_brain_v2_1",
+    "human_review_ux_v2",
+    "human_validation_calibration_v1",
+    "laptop_worker_v2",
+    "media_fingerprint_temporal_fusion_v1",
+    "motion_sound_design_intelligence_v1",
+    "portability_v1",
+    "publishable_variants_v1",
+    "reference_reverse_engineering_v1",
+    "reference_style_blueprint_v1",
+    "reference_style_learning_v1",
+    "reference_visual_grammar_v1",
+    "regional_source_provenance_v1",
+    "source_match_calibration_v1",
+    "source_matching_v2",
+    "source_operations_ui_v1",
+    "temporal_coherence_visual_identity_v2",
+    "video_intelligence_ux_v2",
+    "visual_evidence_repair_v1"
+  ],
+  "research_candidate": {
+    "id": "sscd_retrieval_candidate_v1",
+    "name": "SSCD Retrieval Candidate v1",
+    "status": "NOT_TESTED",
+    "goal": "Test copy-oriented retrieval with the existing verifier after scoped human truth is frozen.",
+    "baseline": "Current pHash / ORB retrieval path",
+    "candidate": "SSCD embedding + FAISS retrieval",
+    "verifier": "Existing ORB / RANSAC local geometric verification",
+    "flow": [
+      "Edited region",
+      "SSCD embedding",
+      "FAISS retrieval",
+      "Top-K source windows",
+      "ORB / RANSAC verification",
+      "Verified source correspondence"
+    ],
+    "explanation": "Retrieval proposes candidates. Local/geometric verification proves correspondence.",
+    "limitation": "Correspondence applies only to supported pixels; it does not prove every pixel is source-derived. Retrieval failure remains UNKNOWN.",
+    "dataset": "Frozen source-grouped regional human truth; not ready yet",
+    "truth_version": "regional_provenance_contract_v2 \u00b7 no labels collected by this task",
+    "evidence": [
+      "claudev2.md",
+      "perplexity2.md",
+      "artifacts/regional_visual_provenance_v1/model_audit.json"
+    ],
+    "future_metrics": [
+      "Top-1 retrieval recall",
+      "Top-5 retrieval recall",
+      "Verified precision",
+      "Verified recall",
+      "Abstention",
+      "Runtime",
+      "VRAM"
+    ]
+  },
+  "learning": {
+    "orb": {
+      "input": "Edited region + candidate source frame",
+      "measures": "Local keypoint descriptor correspondence",
+      "feeds": "RANSAC / regional verification",
+      "cannot_prove": "Tentative matches do not establish whole-region source identity.",
+      "node": null,
+      "recorded_example": "No recorded matched point pairs in this run projection."
+    },
+    "ransac": {
+      "input": "Tentative point correspondences",
+      "measures": "Geometrically consistent support and an affine transform",
+      "feeds": "Motion interpretation / regional verification",
+      "cannot_prove": "A fitted patch does not prove the origin of unexplained pixels.",
+      "node": "motion",
+      "recorded_example": "Saved transform metrics may exist; no inlier/rejected point coordinates are projected."
+    },
+    "sscd": {
+      "input": "Edited region + cached source views",
+      "measures": "Copy-oriented embedding similarity (proposed)",
+      "feeds": "FAISS top-K source candidates \u2192 existing verifier",
+      "cannot_prove": "Embedding similarity alone is not verified pixel identity.",
+      "node": null,
+      "recorded_example": "No recorded example for this run. Research candidate only."
+    },
+    "faiss": {
+      "input": "Cached visual vectors",
+      "measures": "Nearest neighbors under a specified similarity metric",
+      "feeds": "Source candidate verification",
+      "cannot_prove": "An index is not a provenance classifier.",
+      "node": null,
+      "recorded_example": "No recorded FAISS source retrieval for this run."
+    },
+    "opencv": {
+      "input": "Sampled frames / regions",
+      "measures": "Saved visual geometry and image features",
+      "feeds": "Motion / layout / local verification",
+      "cannot_prove": "Library availability does not establish which method ran.",
+      "node": "motion",
+      "recorded_example": "Use only saved transforms, not synthetic feature points."
+    },
+    "rapidocr": {
+      "input": "Sampled frame",
+      "measures": "Visible text and bounding boxes",
+      "feeds": "Caption/text track projection",
+      "cannot_prove": "Text geometry does not prove font identity, ownership or source provenance.",
+      "node": "text",
+      "recorded_example": "Only saved OCR boxes at the selected moment."
+    },
+    "panns": {
+      "input": "Audio windows",
+      "measures": "AudioSet class evidence",
+      "feeds": "Audio / sound design fusion",
+      "cannot_prove": "A class score is not proof of an exact SFX identity or editorial origin.",
+      "node": "audio",
+      "recorded_example": "Only saved audio observations and curves."
+    }
+  },
+  "research_crosswalk": [
+    {
+      "idea": "ORB / RANSAC",
+      "state": "experimental",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/local_verify.py",
+      "decision": "Keep frozen baseline; support remains regional, not whole-canvas proof."
+    },
+    {
+      "idea": "pHash",
+      "state": "experimental",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/fingerprint.py",
+      "decision": "Cheap near-copy prefilter; no crop-complete absence claim."
+    },
+    {
+      "idea": "SSCD",
+      "state": "candidate for next experiment",
+      "evidence": "artifacts/regional_visual_provenance_v1/model_audit.json",
+      "decision": "NOT_TESTED; no weights downloaded or execution enabled."
+    },
+    {
+      "idea": "FAISS",
+      "state": "researched only",
+      "evidence": "claudev2.md",
+      "decision": "Future top-K retrieval index; exact search is a valid small-benchmark control."
+    },
+    {
+      "idea": "CLIP / OpenCLIP",
+      "state": "partially implemented",
+      "evidence": "pipeline/ideogen_pipeline/reverse_edit/visual_embeddings.py",
+      "decision": "Optional offline semantic path exists; not E2 copy-verification evidence."
+    },
+    {
+      "idea": "DINO / DINOv2",
+      "state": "researched only",
+      "evidence": "perplexity2.md",
+      "decision": "Reserve patch retrieval for demonstrated hard-crop failures."
+    },
+    {
+      "idea": "Temporal segment matching",
+      "state": "partially implemented",
+      "evidence": "pipeline/ideogen_pipeline/visual_provenance/temporal.py",
+      "decision": "Simple sample coherence exists; Hough/DTW not implemented in E2."
+    },
+    {
+      "idea": "Regional / split-screen source attribution",
+      "state": "failed",
+      "evidence": "artifacts/regional_source_provenance_v1/research_needed.md",
+      "decision": "Earlier 0/19 strict agreement; E2 remains experimental, no canonical promotion."
+    },
+    {
+      "idea": "Motion transforms",
+      "state": "already implemented",
+      "evidence": "pipeline/ideogen_pipeline/reverse_edit/visual_alignment.py",
+      "decision": "Saved affine measurements are evidence; motion origin may be UNKNOWN."
+    },
+    {
+      "idea": "Audio events",
+      "state": "already implemented",
+      "evidence": "pipeline/ideogen_pipeline/events/panns_channel.py",
+      "decision": "Reuse saved class evidence; no inference in System Lab."
+    },
+    {
+      "idea": "Long-form / sports intelligence",
+      "state": "researched only",
+      "evidence": "gemini_deep.txt",
+      "decision": "No new tracking/sports production claim from these research notes."
+    },
+    {
+      "idea": "HyperFrames / Remotion / OpenTimelineIO",
+      "state": "researched only",
+      "evidence": "gemini.txt",
+      "decision": "Do not replace the existing renderer/EditTimeline from illustrative research code."
+    }
+  ],
+  "historical_only": {
+    "automated_analyzer_real_collection_v1": {
+      "id": "automated_analyzer_real_collection_v1",
+      "name": "Automated analyzer real collection v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/automated_analyzer_real_collection_v1/validation.json",
+          "sha256": "93dbb783a952149a9bcdf871f2b3d31bc9054a4a0fc37eddd7c14bdf5a586cc9",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    "portability_v1": {
+      "id": "portability_v1",
+      "name": "Portability v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/portability_v1/validation.json",
+          "sha256": "b7bf880522f86a28dc152a63778f847be2c3ebb74caba4c875ee37084eeed341",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    "publishable_variants_v1": {
+      "id": "publishable_variants_v1",
+      "name": "Publishable variants v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/publishable_variants_v1/validation.json",
+          "sha256": "fe6510bafaad0e930be3512b6cf7f2c24c402ac213ee3342c54d03a0c0a8ccaa",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    },
+    "reference_reverse_engineering_v1": {
+      "id": "reference_reverse_engineering_v1",
+      "name": "Reference reverse engineering v1",
+      "version": "v1",
+      "status": "EXPERIMENTAL",
+      "goal": "Inspect the saved experiment evidence and bounded benchmarks.",
+      "methods": "See linked implementation/audit; not inferred from a folder name.",
+      "dataset": "Not normalized in this snapshot",
+      "result": "Evidence available; adoption decision not established.",
+      "lesson": "A successful test file alone does not prove production adoption.",
+      "metrics": [],
+      "evidence": [
+        {
+          "path": "artifacts/reference_reverse_engineering_v1/validation.json",
+          "sha256": "00770a44a7d8c3e11165224449198bf7732871efd4bc32268ea76a5d5c131bb4",
+          "version": null
+        }
+      ],
+      "runtime": "See the pinned runtime artifact; not live telemetry."
+    }
+  }
+}

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {chromium} from '/tmp/ideogen-ui-test/node_modules/playwright/index.mjs'
+const origin='http://127.0.0.1:8000',root='/api/video-intelligence/learning/calibration',out='artifacts/human_validation_calibration_v1/'
+const queue=await(await fetch(origin+root+'/teaching?projection=regions')).json()
+assert.equal(queue.projection_version,'review_projection_v7');assert.equal(queue.queue.length,12)
+const old=await(await fetch(origin+root+'/teaching?projection=regions_v6')).json()
+assert.equal(old.projection_version,'review_projection_v6');assert.equal(old.queue.reduce((n,r)=>n+r.reviewed,0),157)
+const ref=queue.queue.find(r=>r.title.includes('GREATEST Athlete'))
+const detail=await(await fetch(origin+root+'/references/'+ref.reference_id+'?projection=regions')).json()
+const caps=detail.observations.filter(r=>r.prediction.role==='CAPTION');assert.equal(caps.length,1)
+assert.ok(caps[0].observation_id.startsWith('canonical_v1_1:'));assert.equal(caps[0].prediction.zone,'center')
+assert.equal(caps[0].review,null);assert.ok(caps[0].prediction.coverage.unknown_ms>0)
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1050}})
+const errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message))
+await page.route('**/api/**',route=>{if(!['GET','HEAD'].includes(route.request().method())){writes.push(route.request().url());return route.abort()}return route.continue()})
+await page.goto(origin+'/#video-intelligence/review?mode=observations');await page.locator('.teach-question h2').waitFor({timeout:60000})
+await page.getByText('Choose video',{exact:true}).click();await page.getByRole('button',{name:/Ric Flair Says Wilt Chamberlain/}).click()
+await page.getByRole('button',{name:/^Captions/}).click();await page.waitForFunction(()=>document.querySelector('video')?.readyState>=2)
+assert.match(await page.locator('.teach-question').innerText(),/original review is preserved/)
+assert.match(await page.locator('.teach-question h2').innerText(),/center/)
+await page.screenshot({path:out+'calibrated_caption.png'})
+await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
+assert.equal(errors.length,0);assert.equal(writes.filter(u=>u.endsWith('/reviews')).length,0)
+fs.writeFileSync(out+'browser_validation.json',JSON.stringify({queue:12,legacy_reviewed:157,calibrated_caption_tracks:1,calibrated_observation_automatically_confirmed:false,review_submissions:0,mobile_overflow:false,errors},null,2))
+await browser.close()

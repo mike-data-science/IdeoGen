@@ -1,0 +1,254 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Node / JS
+node_modules/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+
+# React / Build output
+app/dist/
+app/dist-ssr/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# App specific
+.pytest_cache/
+.ruff_cache/
+/.playwright-cli/
+*.log
+
+# IDEOGEN local home (if it gets placed inside the folder somehow)
+.ideogen/
+
+# Machine-specific Dataset Factory cache locators; portable JSONL stays versionable.
+/data/dataset_registry/**/local_cache_index_v1.jsonl
+/data/dataset_registry/**/uploads/
+/data/dataset_registry/**/batch_cache/
+
+# Downloaded Binaries
+deno.exe
+run_azure_uploader.ps1  
+
+# Large model checkpoints
+wav2vec2_checkpoints/
+
+# Live evidence/media are backed up through manifests, never through Git.
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.safetensors
+*.onnx
+*.ckpt
+/data/dataset_registry/**/objects/
+/data/dataset_registry/**/analysis_work/
+/data/dataset_registry/**/matching_cache_v1/
+/data/dataset_registry/**/quarantine/
+/data/dataset_registry/**/integrity_recovery_inputs/
+/data/dataset_registry/**/backups/
+/artifacts/portability_v1/
+/artifacts/backup_v2/
+/artifacts/analyzer_multimodal_v2/
+/artifacts/analyzer_human_calibration_v1/
+
+# Credentials remain private even when a developer makes a local backup copy.
+.env.*
+!.env.example
+!.env.sample
+
+# Source matching evaluation outputs and regenerable retrieval pair cache.
+/artifacts/source_matching_v2/
+/data/dataset_registry/**/matching_retrieval_v2/
+
+/artifacts/reference_style_blueprint_v1/
+
+/artifacts/media_fingerprint_temporal_fusion_v1/
+
+/data/dataset_registry/**/media_knowledge_v1.jsonl
+/artifacts/temporal_coherence_visual_identity_v2/
+/artifacts/motion_sound_design_intelligence_v1/
+/artifacts/canonical_editing_timeline_v1/
+/artifacts/human_validation_calibration_v1/
+
+# VM migration preservation: private credentials never belong in new checkpoints.
+/cookies.txt
+/.local/
+/media/
+/models/
+/cookies*.txt
+*.pem
+*.p12
+*.pfx
+/id_rsa
+/id_ed25519
+
+# Rebuildable architecture/browser/compiler state; scientific JSON remains visible.
+/graphify-out/
+/pipeline/graphify-out/
+/artifacts/**/screenshots/
+/artifacts/system_lab_experiments/
+*.tsbuildinfo
+/matplotlib-*/
+/tmp*/
+
+# Local system font. Keep the file for existing renders and the bundled fallbacks in Git.
+/pipeline/ideogen_pipeline/captions/fonts/AppleColorEmoji.ttf
+
+# Isolated human graphic-boundary answers and private frozen snapshots
+/data/human_reviews/graphic_boundary_truth_v1/
+
+# Evaluator-only retrieval truth; includes sealed holdout answers.
+/data/experiments/visual_retrieval_truth_v1/
+
+# Reproducible SSCD checkpoint, embeddings and lossless inspection frame cache.
+/data/experiments/sscd_source_retrieval_baseline_v1/
+
+# Isolated bounded temporal search frame/feature cache (no human truth).
+/data/experiments/bounded_temporal_localization_v1/
+
+# Pre-migration ownership: live state is captured in /data/IDEOGEN_migration_bundle.
+/data/
+/system lab check
+*.pt
+*.pth
+*.sqlite
+*.sqlite3
+*.db
+
+# Full generated experiment histories are bundled; curated small protocols remain in Git.
+/artifacts/*
+!/artifacts/pre_migration_checkpoint/
+/artifacts/pre_migration_checkpoint/*
+!/artifacts/pre_migration_checkpoint/git_classification.json
+!/artifacts/pre_migration_checkpoint/git_classification.md
+!/artifacts/pre_migration_checkpoint/bundle_summary.json
+!/artifacts/pre_migration_checkpoint/preservation_hashes.json
+!/artifacts/pre_migration_checkpoint/source_secret_scan.json
+!/artifacts/pre_migration_checkpoint/portability_audit.json
+!/artifacts/pre_migration_checkpoint/gold_runtime_untrack_plan.json
+!/artifacts/pre_migration_checkpoint/git_selected_paths.json
+!/artifacts/pre_migration_checkpoint/git_large_file_audit.json
+!/artifacts/pre_migration_checkpoint/validation.json
+!/artifacts/regional_fixed_candidate_verifier_v1/
+/artifacts/regional_fixed_candidate_verifier_v1/*
+!/artifacts/regional_fixed_candidate_verifier_v1/README.md
+!/artifacts/regional_fixed_candidate_verifier_v1/preregistered_policies.json
+!/artifacts/regional_content_support_v1/
+/artifacts/regional_content_support_v1/*
+!/artifacts/regional_content_support_v1/README.md
+!/artifacts/regional_content_support_v1/preregistered_policies.json
+!/artifacts/regional_native_roi_verifier_v1/
+/artifacts/regional_native_roi_verifier_v1/*
+!/artifacts/regional_native_roi_verifier_v1/README.md
+!/artifacts/regional_native_roi_verifier_v1/preregistered_policies.json
+!/artifacts/reusable_graphic_identity_v1/
+/artifacts/reusable_graphic_identity_v1/*
+!/artifacts/reusable_graphic_identity_v1/README.md
+!/artifacts/reusable_graphic_identity_v1/preregistered_policies.json
+!/artifacts/graphic_boundary_validation_v1/
+/artifacts/graphic_boundary_validation_v1/*
+!/artifacts/graphic_boundary_validation_v1/README.md
+!/artifacts/graphic_boundary_validation_v1/preregistered_policy.json
+!/artifacts/graphic_mask_holdout_v1/
+/artifacts/graphic_mask_holdout_v1/*
+!/artifacts/graphic_mask_holdout_v1/README.md
+!/artifacts/graphic_mask_holdout_v1/preregistered_policy.json
+!/artifacts/graphic_boundary_truth_v1/
+/artifacts/graphic_boundary_truth_v1/*
+!/artifacts/graphic_boundary_truth_v1/README.md
+!/artifacts/graphic_boundary_truth_v1/blind_protocol.json
+!/artifacts/graphic_boundary_truth_v1/evaluation_schema.json
+!/artifacts/graphic_boundary_evaluation_v1/
+/artifacts/graphic_boundary_evaluation_v1/*
+!/artifacts/graphic_boundary_evaluation_v1/README.md
+!/artifacts/regional_visual_provenance_v2/
+/artifacts/regional_visual_provenance_v2/*
+!/artifacts/regional_visual_provenance_v2/README.md
+!/artifacts/visual_retrieval_benchmark_v1/
+/artifacts/visual_retrieval_benchmark_v1/*
+!/artifacts/visual_retrieval_benchmark_v1/README.md
+!/artifacts/visual_retrieval_truth_v1/
+/artifacts/visual_retrieval_truth_v1/*
+!/artifacts/visual_retrieval_truth_v1/README.md
+!/artifacts/orb_source_retrieval_baseline_v1/
+/artifacts/orb_source_retrieval_baseline_v1/*
+!/artifacts/orb_source_retrieval_baseline_v1/README.md
+!/artifacts/orb_source_retrieval_baseline_v1/protocol.json
+!/artifacts/sscd_source_retrieval_baseline_v1/
+/artifacts/sscd_source_retrieval_baseline_v1/*
+!/artifacts/sscd_source_retrieval_baseline_v1/README.md
+!/artifacts/sscd_source_retrieval_baseline_v1/protocol.json
+!/artifacts/bounded_temporal_localization_v1/
+/artifacts/bounded_temporal_localization_v1/*
+!/artifacts/bounded_temporal_localization_v1/README.md
+!/artifacts/bounded_temporal_localization_v1/protocol.json
+
+!/artifacts/pre_migration_checkpoint/system_lab_root_causes.json
+
+# Local campaign assets & scratch dumps
+/clips/
+/selects/
+raising_canes_campaign_package*
+upload_transcript.txt
+
+# Local gaming analysis, chat replay and rendered verification evidence
+/artifacts/gaming-upgrade/
+
+# Local archives and machine-specific dataset shortcut.
+*.rar
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+/gold

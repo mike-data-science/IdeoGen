@@ -1,0 +1,42 @@
+{
+  "schema_version": "orb_source_retrieval_baseline_v1",
+  "created_at": "2026-10-20T17:04:22.545803+00:00",
+  "HEAD": "ae986ed4c9b179ff4ade1ec187d68187b5b034b0",
+  "config": {
+    "global_step_ms": 15000,
+    "refine_radius_ms": 15000,
+    "refine_step_ms": 1000,
+    "refine_seeds": 2,
+    "prior_radius_ms": 1000,
+    "prior_step_ms": 250,
+    "orb_features": 900,
+    "ratio_test": 0.77,
+    "hamming_max": 72,
+    "min_tentative_matches": 16,
+    "verify_top_frames": 10,
+    "retain_top_frames": 30,
+    "preview_top_sources": 3,
+    "workers": 4
+  },
+  "source_pool_sha256": "37b4ef2c780a67e4a4242ee98f28bf709db1f3c0a9420fa2b5646bc6bacf70e0",
+  "query_manifest_sha256": "1e4e23d9c37442599acb2b2f45bd4a602e1ab46f35e142b9377415a1ac48f348",
+  "truth_manifest_sha256": "940f13e3b874e3373634077ef870f107955415cece4ace394dcbfb46cabc88ce",
+  "foundation_protocol_sha256": "1773946bea9b294e904b79205cb561d72828fb5e2e62eab5ad6e36db45793363",
+  "code_hashes": {
+    "pipeline/publikclip_pipeline/visual_provenance/orb_source_retrieval_v1.py": "e6fd1b63b6fed0610b858a96e3df198d8fd8d951f178935b39a9ed113e2d90cf",
+    "pipeline/publikclip_pipeline/visual_provenance/local_verify.py": "bed95fe79cd8178b41e1f4f6c6593a77a2b3010c6f7aaca5834472e31f22e4d3",
+    "pipeline/publikclip_pipeline/reverse_edit/visual_alignment.py": "3faf439417bfa7e43b8d6a04117688541c0f0ce05ccb6068c919c991f21e05c6",
+    "pipeline/publikclip_pipeline/visual_provenance/schema.py": "f513b07967753d0886688a2b56be2a70735f43dab3d549ee2367c412941f4a62"
+  },
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "score_formula": "ratio/Hamming good tentative matches divided by query descriptor count; tie: count desc, source ID asc, timestamp asc. No RANSAC feature.",
+  "decoder": "AV1 uses CPU FFmpeg/libdav1d; others OpenCV single-thread FFmpeg. Decode failure aborts instead of silently losing a pool source. Fallback native PTS UNKNOWN.",
+  "supersedes_decoder_attempt": "5d0cd32aafbf0bc2d66d0b9c60a7f995c7592f0467836b2d62096c2c93017e1a",
+  "sampling": "15s uniform all-source scan, then two highest-ranked machine frame seeds per query, +/-15s at 1s. Recorded-prior variant additionally samples the original machine-nominated source +/-1s at 250ms. No hint narrows global pool.",
+  "abstention": "<16 good matches (existing experimental ORB threshold), or no descriptors. Raw ranking metrics remain separate from this support gate; not calibrated confidence.",
+  "verifier": "Existing local_verify.verify unchanged, after ranking, top 10 frame hits. Not whole-region provenance.",
+  "truth_access": "Evaluator joins frozen answers only after both prediction seals and manifest are written. Startup verification does not pass answers to worker.",
+  "metrics": "Video rankings deduplicate frames by each source best tentative score. Point error uses highest-ranked correct-video frame, never closest-to-answer frame. No source-window metric.",
+  "seal_sha256": "8dcae27fa990bc19ddb135f9856e0b936d92663597467946f9330fd37ac3f921"
+}

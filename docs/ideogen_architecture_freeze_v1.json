@@ -1,0 +1,127 @@
+{
+  "schema_version": "ideogen_architecture_freeze_v1",
+  "frozen_at": "2026-10-08",
+  "scope": "architecture_consolidation_only",
+  "north_star_flow": [
+    "MediaAsset",
+    "EvidenceTimeline",
+    "Learned Editing Policy",
+    "EditPlan / EditTimeline",
+    "CompositionGraph",
+    "Execution Adapters",
+    "Rendered Output",
+    "Human Review and Dataset Factory"
+  ],
+  "contracts": {
+    "MediaAsset": {
+      "responsibility": "Canonical identity and provenance for source videos, finished shorts, images, audio, URLs, creators, downloads, local cache, and durable object storage.",
+      "identity": ["asset_id", "content_sha256", "kind", "origin_reference"],
+      "references": ["source_url", "creator_id", "download_id", "local_cache_ref", "object_storage_ref"],
+      "state": "extension_contract; Dataset Factory already has hash-addressed source and short records"
+    },
+    "EvidenceTimeline": {
+      "responsibility": "Source and reference perception with timing, confidence, detector provenance, and uncertainty; no editorial decisions.",
+      "event_families": ["speech", "speaker", "story_semantic", "shot_scene", "face", "object", "ocr_text", "graphic", "caption", "audio_event", "music", "visual_motion", "layout", "source_match_evidence"],
+      "prohibited": ["keep_remove_decisions", "hook_selection", "render_instructions"],
+      "state": "extension_contract; several event families already exist in source analysis, audio intelligence, and Reverse Edit artifacts"
+    },
+    "LearnedEditingPolicy": {
+      "responsibility": "Read EvidenceTimeline plus user intent and style; propose story and presentation decisions with uncertainty.",
+      "inputs": ["evidence_timeline_ref", "user_intent", "style_ref"],
+      "output": "EditPlan",
+      "state": "planned; current Clip Selection and experimental Retention Planner remain separate existing decision systems"
+    },
+    "EditPlan_EditTimeline": {
+      "responsibility": "Canonical editorial intent and executable time mapping, independent of render engine.",
+      "decisions": ["retained_spans", "cuts", "reorder", "hook", "ending", "layout_events", "broll", "captions", "audio", "presentation"],
+      "state": "EditTimeline v1 implemented; future EditPlan extension must preserve its existing contract"
+    },
+    "CompositionGraph": {
+      "responsibility": "Renderer-neutral visual composition derived from editorial intent and referenced assets/components.",
+      "node_types": ["text", "shape", "image", "video", "svg", "lottie", "rive", "group", "nested_composition", "chart", "diagram", "browser_ui_card", "shader", "particle", "camera"],
+      "node_fields": ["node_id", "node_type", "start_s", "end_s", "transform", "keyframes", "easing", "mask", "opacity", "effects", "z_order", "component_ref", "asset_refs", "audio_reactive_events"],
+      "normal_generation_output": ["structured_plan", "template_id", "component_id", "asset_ids", "validated_parameters"],
+      "prohibited": ["hyperframes_html", "remotion_react", "arbitrary_renderer_code"],
+      "state": "planned; no runtime contract or renderer adapter implemented"
+    },
+    "MotionComponentRegistry": {
+      "responsibility": "Versioned reusable visual components addressed by component_id and version, with typed parameters and supported aspect ratios.",
+      "reference_shape": "component_id@version + parameter_map + asset_ids",
+      "layouts": ["speaker_full", "speaker_top_broll_bottom", "broll_top_speaker_bottom", "split_50_50", "picture_in_picture", "article_overlay", "screenshot_overlay", "dynamic_reframe"],
+      "motion_components": ["kinetic_text", "statistic_counter", "quote_card", "comparison_cards", "process_flow", "timeline", "browser_window", "chat", "notification_stack", "graph", "diagram", "code_window"],
+      "animation_primitives": ["rise", "pop", "count_up", "checklist_tick", "typewriter", "slide_in", "scale", "spring", "stagger", "mask_reveal", "camera_push", "path_draw"],
+      "state": "planned; catalog only, no component implementation"
+    },
+    "AssetRegistry": {
+      "responsibility": "Logical, versioned asset references with provenance and licensing metadata before use in any composition.",
+      "asset_kinds": ["image", "transparent_png_webp", "svg", "icon", "screenshot", "broll", "video_overlay", "lottie", "font", "music", "sfx", "character"],
+      "required_metadata": ["asset_id", "content_sha256", "source", "creator_or_rightsholder", "license", "usage_constraints", "attribution", "acquired_at"],
+      "state": "planned; Dataset Factory artifact references provide a partial identity foundation"
+    }
+  },
+  "module_map": [
+    {"layer": "MediaAsset", "existing": ["ingest/source metadata", "dataset_factory/contracts.py", "dataset_factory/registry.py"]},
+    {"layer": "EvidenceTimeline", "existing": ["asr/stage.py", "diarize/stage.py", "events/stage.py", "source_analysis/stage.py", "source_analysis/story.py", "reverse_edit/"]},
+    {"layer": "Editing decisions", "existing": ["scoring/stage.py", "candidates/selection.py", "retention_planner/orchestrator.py", "retention_planner/planner_safety_pass_v1.py"]},
+    {"layer": "EditTimeline", "existing": ["edit_timeline.py", "edits/timeline.py"]},
+    {"layer": "Execution", "existing": ["render/stage.py", "render/renderer.py", "retention_planner/render_sidecar.py"]},
+    {"layer": "Learning and review", "existing": ["dataset_factory/", "retention_planner/review_packet.py", "retention_planner/review_decision.py"]},
+    {"layer": "User interface", "existing": ["app/src/components/", "backend/"]}
+  ],
+  "execution_adapters": {
+    "existing_ffmpeg": "implemented; behavior frozen by this document",
+    "hyperframes": "primary_prototype; preferred first experiment, not final winner",
+    "remotion": "secondary_prototype; mandatory controlled benchmark and license review",
+    "lottie_rive": "planned asset execution",
+    "browser_preview": "planned CompositionGraph preview adapter; existing UI remains unchanged",
+    "opentimelineio": "prototype professional interchange; full CompositionGraph fidelity is not assumed",
+    "after_effects_davinci": "future adapters; no implementation"
+  },
+  "analysis_profiles": {
+    "selection_rule": "Choose source-grounded analysis work by media type, user intent, cost, and available evidence; do not run every detector on every asset.",
+    "examples": ["talking_head", "podcast", "dynamic_clipping", "educational_explainer", "motion_graphics_explainer", "gaming", "streamer", "product_demo", "tutorial", "documentary"],
+    "state": "planned configuration boundary; detector execution is unchanged"
+  },
+  "learning_loop": {
+    "dataset_records": ["source_reference_evidence", "generated_plan", "rendered_output", "human_corrections", "ab_preferences", "raw_performance", "final_accepted_edit"],
+    "correction_chain": ["ai_decision", "human_operation_delta", "final_decision"],
+    "state": "Dataset Factory has source/short/examples/preferences/human edit contracts; production learning policy remains planned"
+  },
+  "paths": {
+    "dynamic_clipping_mvp": ["existing ingest and evidence", "existing Clip Selection and ScoreStage", "existing EditTimeline", "existing FFmpeg renderer", "human review", "Dataset Factory"],
+    "advanced_motion_graphics": ["source evidence", "structured EditPlan", "renderer-neutral CompositionGraph", "versioned component and asset references", "isolated execution adapter", "human review", "learning records"]
+  },
+  "security_boundary": {
+    "execution": "Third-party engines run in a constrained worker with pinned dependencies, explicit asset allowlist, limited network, and no ambient credentials.",
+    "denied_by_default": ["azure_managed_identity", "production_secrets", "browser_cookies", "dataset_wide_filesystem"],
+    "normal_generation": "No arbitrary renderer code; only validated plans, IDs, and parameters.",
+    "template_authoring": "Separate reviewed workflow for stronger coding models and reusable versioned components."
+  },
+  "research_decisions": {
+    "hyperframes": "primary_prototype",
+    "remotion": "secondary_prototype",
+    "mediabunny": "prototype",
+    "opentimelineio": "prototype",
+    "canvas_timeline": "prototype",
+    "lottiefiles_motion_design_skill": "adopt_guidance",
+    "supoclip": "study_low_priority",
+    "agent_reach": "reject_dev_vm",
+    "brag": "study_container",
+    "final_render_engine": "unresolved"
+  },
+  "unresolved_decisions": [
+    "HyperFrames versus Remotion after controlled same-fixture render and license review",
+    "CompositionGraph v1 validation and mapping fidelity to existing EditTimeline",
+    "Browser preview and browser media I/O choice",
+    "OTIO export fidelity for captions, layout, and motion",
+    "Analysis-profile selection policy and compute budgets",
+    "Component and asset licensing, authoring, review, and version pinning"
+  ],
+  "next_experiments": [
+    "Read-only MediaAsset and EvidenceTimeline fixture from one existing normal job",
+    "Tiny CompositionGraph fixture mapped from one existing EditTimeline without changing the render",
+    "One isolated HyperFrames render of that fixed fixture in a credential-free worker",
+    "Remotion render of the same fixture with a license checkpoint and matched acceptance checks",
+    "Dataset Factory capture of one AI decision, human operation delta, and final accepted plan"
+  ]
+}

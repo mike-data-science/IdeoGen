@@ -1,0 +1,127 @@
+{
+  "schema_version": "reusable_graphic_policies_v1",
+  "registered_at": "2026-10-20T04:56:36.661135+00:00",
+  "immutable_before_predictions": true,
+  "feature_policy": {
+    "max_dimension": 512,
+    "nfeatures": 900,
+    "edge_threshold": 12,
+    "fast_threshold": 8,
+    "ratio_test": 0.77,
+    "max_hamming": 72,
+    "ransac_threshold_px": 4,
+    "ransac_max_iters": 1000,
+    "ransac_confidence": 0.995,
+    "rng_seed": 0,
+    "threads": 2,
+    "source_views": [
+      "canvas",
+      "top",
+      "bottom",
+      "left",
+      "right"
+    ],
+    "query_view": "Explicit frozen target bbox only",
+    "transform": "SIMILARITY_AFFINE: source letterbox to query letterbox",
+    "homography": false
+  },
+  "verification_gate": {
+    "source_views": [
+      "canvas",
+      "top",
+      "bottom",
+      "left",
+      "right"
+    ],
+    "implementation": "Identical unmodified strict gate, additional bounded source views ONLY",
+    "min_inliers": 16,
+    "min_fraction": 0.6,
+    "min_query_axis": 0.18,
+    "min_query_area": 0.06,
+    "inner_min_inliers": 8,
+    "inner_min_fraction": 0.5,
+    "inner_min_source_span_px": [
+      45,
+      35
+    ],
+    "scale_range": [
+      0.25,
+      6
+    ]
+  },
+  "discovery": {
+    "samples_per_source": 8,
+    "schedule": "round(duration_ms*(i+.5)/8), i=0..7; source-only, independent of edited targets and labels",
+    "minimum_separation_ms": 30000,
+    "minimum_span_ms": 120000,
+    "minimum_independent_frames": 3,
+    "confirmed_minimum_frames": 4,
+    "confirmed_minimum_source_assets": 2,
+    "minimum_context_groups": 2,
+    "confirmed_minimum_context_groups": 3,
+    "context_phash_distance": 12,
+    "context_mean_absolute_difference": 0.12,
+    "proposals": {
+      "starts": [
+        0,
+        0.3,
+        0.6
+      ],
+      "side": 0.4
+    },
+    "minimum_template_inliers": 8,
+    "minimum_fraction": 0.6,
+    "residual_px": 4,
+    "maximum_template_area": 0.16,
+    "padding_normalized": 0.01,
+    "maximum_identities_per_seed_asset": 8,
+    "duplicate_iou": 0.5,
+    "duplicate_shared_frames": 2,
+    "confidence_semantics": "LIKELY = independently recurring patch in varied image contexts. CONFIRMED requires recurrence across >=2 distinct original source assets and >=3 context groups, not just time. Neither is a semantic logo/object classifier. No compactness or adjacent-frame rule can establish identity. Cross-scene count remains UNKNOWN without recorded shot IDs."
+  },
+  "localization": {
+    "minimum_inliers": 8,
+    "minimum_fraction": 0.6,
+    "residual_px": 4,
+    "scale_range": [
+      0.25,
+      6
+    ],
+    "maximum_mask_area": 0.5,
+    "minimum_mask_axis": 0.01,
+    "source": "Independent template features only, localized separately into current query/source; identity never confirmed by current pair."
+  },
+  "independence": {
+    "exclude_current_source_window_ms": 30000,
+    "exclude_query_media": true,
+    "exclude_anchor_inside_window": true,
+    "support_must_survive_pair_exclusion": true
+  },
+  "masking": {
+    "endpoint_policy": "Exclude if EITHER endpoint falls in an eligible identity polygon. UNKNOWN and INSUFFICIENT_EVIDENCE never masked. Outside mask means content CANDIDATE only.",
+    "mask_before_fit": true,
+    "filtered_denominator": "remaining original ratio-test matches; threshold remains 0.60; record original and remaining denominator",
+    "feature_reallocation": false,
+    "new_pair_descriptors": false
+  },
+  "policies": {
+    "baseline_crop_strict": "Saved identical crop-aware strict result",
+    "confirmed_graphic_subtract_only": "Remove confirmed graphic matches; evaluate original transform without refitting",
+    "confirmed_graphic_masked_refit": "Remove confirmed matches before a complete similarity-affine refit",
+    "confirmed_plus_likely_subtract_only": "Exploratory: independently recurring likely patches as well; no semantic logo guarantee",
+    "confirmed_plus_likely_masked_refit": "Exploratory: same likely masks, full refit"
+  },
+  "output": {
+    "accepted": "PARTIAL_SOURCE_CORRESPONDENCE",
+    "whole_region_provenance": "UNKNOWN",
+    "failed": "NO_VERIFIED_SOURCE",
+    "whole_region_source_enabled": false
+  },
+  "decision_gate": {
+    "no_added_false_source": true,
+    "positive_gain_across_multiple_families_required": true,
+    "no_production_promotion": true,
+    "learned_models_only_if_graphics_controlled": true,
+    "labels": "Evaluation only after all three prediction/catalog/diagnostic files sealed; exposed retrospective pilot, not fresh holdout."
+  }
+}

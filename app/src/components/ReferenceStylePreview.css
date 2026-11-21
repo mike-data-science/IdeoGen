@@ -1,0 +1,24 @@
+.cal-style-preview { margin-block: 1rem; border-block: 1px solid var(--pc-border, #e2e1e6); padding-block: .8rem; }
+.cal-style-preview > summary { font-weight: 650; cursor: pointer; }
+.cal-style-body { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); gap: 1rem; margin-block: 1rem; }
+.cal-style-body figure { margin: 0; }
+.cal-style-map { aspect-ratio: 1; border: 1px solid #ccc9d2; background: #f4f3f6; position: relative; overflow: hidden; display: grid; align-items: center; text-align: center; font-size: .75rem; }
+.cal-style-box { position: absolute; border: 2px dashed; pointer-events: none; }
+.cal-style-box.is-confirmed { border-style: solid; }
+.cal-style-box.part-0 { border-color: #5c6473; background: #5c647309; }
+.cal-style-box.part-1 { border-color: #7952b3; background: #7952b317; }
+.cal-style-box.part-2 { border-color: #a96728; background: #a9672812; }
+.cal-style-body figcaption { font-size: .7rem; line-height: 1.45; color: var(--pc-muted, #6d6975); margin-top: .5rem; }
+.cal-style-body dl { margin: 0; min-width: 0; font-size: .8rem; }
+.cal-style-body dl > div { margin-bottom: .9rem; }
+.cal-style-body dt { display: flex; align-items: center; gap: .4rem; font-weight: 650; }
+.cal-style-body dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.cal-style-body small,.cal-style-events small { display: block; color: var(--pc-muted, #6d6975); margin-top: .2rem; font-size: .7rem; }
+.cal-style-key { width: .55rem; height: .55rem; flex: 0 0 .55rem; background: #5c6473; }
+.cal-style-key.part-1 { background: #7952b3; }.cal-style-key.part-2 { background: #a96728; }
+.cal-style-events { display: grid; max-height: 14rem; overflow: auto; }
+.cal-style-events button { display: flex; gap: .8rem; min-height: 44px; padding: .6rem .25rem; border: 0; border-bottom: 1px solid var(--pc-border, #e2e1e6); text-align: left; color: inherit; background: transparent; cursor: pointer; font: inherit; font-size: .8rem; }
+.cal-style-events time { color: var(--pc-muted, #6d6975); font-variant-numeric: tabular-nums; }
+.cal-style-preview :is(button,summary):focus-visible { outline: 2px solid var(--pc-accent, #7952b3); outline-offset: 2px; }
+@media(max-width:480px) { .cal-style-body { grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr); gap: .7rem; } }
+.cal-style-body .vic-text-link { display: block; min-height: 44px; border: 0; padding: .25rem 0; background: none; color: var(--pc-accent, #7952b3); font: inherit; text-align: left; cursor: pointer; }

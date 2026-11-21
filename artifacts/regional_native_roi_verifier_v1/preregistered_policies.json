@@ -1,0 +1,48 @@
+{
+  "schema_version": "native_roi_fixed_candidate_policies_v1",
+  "registered_at": "2026-10-20T00:48:56.903915+00:00",
+  "hypothesis": "Crop native cached media before512px resize, rather than enlarging an already downsampled ROI. Input-resolution ablation only.",
+  "baseline": "Exact saved crop_coverage_aware_gate on75 targets/820 pairs;26/59 source,0/13 false source.",
+  "policies": [
+    "baseline_thumbnail",
+    "query_roi_before_resize",
+    "source_roi_before_resize",
+    "both_rois_before_resize"
+  ],
+  "invariants": {
+    "fixed_candidates": true,
+    "fixed_target_bboxes": true,
+    "source_views": [
+      "canvas",
+      "top",
+      "bottom",
+      "left",
+      "right"
+    ],
+    "feature_implementation": "Unmodified describe_frame900 ORB; unmodified local_verify.verify",
+    "match_ratio": 0.77,
+    "max_hamming": 72,
+    "inliers": 16,
+    "inlier_ratio": 0.6,
+    "query_axis": 0.18,
+    "query_area": 0.06,
+    "source_span_px": [
+      45,
+      35
+    ],
+    "scale": [
+      0.25,
+      6
+    ],
+    "max_dimension": 512,
+    "models": false,
+    "network": false
+  },
+  "sampling": "Same center timestamp. Integer native ROI coordinates round(bbox*display dimensions); FFmpeg crop exact=1 BEFORE existing512-long-edge resize. Headroom<=1 reuses thumbnail ROI to avoid gratuitous resampling changes. No temporal offsets/retrieval/masks.",
+  "ranking": "Accepted first, inliers descending, crop_overlap descending, reprojection ascending, source timestamp/view ties; baseline uses previous sealed selection.",
+  "outputs": "PARTIAL_SOURCE_CORRESPONDENCE or UNKNOWN. No whole-region source or inserted claim.",
+  "primary_evaluation": "Human labels joined after seal; same exposed pilot, source/insert binary, mixed/unknown separate. No production promotion.",
+  "success_gate": "At least3 additional source recoveries across2 families, no added false-source or whole-mixed claims. Qualitative inspect if added matches are branding-only; zero FP in13 correlated negatives does not establish safety.",
+  "failure_gate": "No material gain => do not tune parameters on this pilot. Any added false-source blocks promotion.",
+  "scope": "Authorized follow-up solution investigation after content-support v1; no change to that experiment."
+}

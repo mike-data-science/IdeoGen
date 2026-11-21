@@ -1,0 +1,95 @@
+/* Shared workspace foundation, aligned with the media gallery. */
+.new-shell, .project-view, .vi-library, .vi-dialog, .vi-intake, .vi-workspace {
+  color-scheme: dark;
+  --pc-page: #050608;
+  --pc-elevated: rgba(255, 255, 255, .07);
+  --pc-card: rgba(255, 255, 255, .055);
+  --pc-subtle: #101216;
+  --pc-text: #f6f7f8;
+  --pc-text-secondary: #aeb2bd;
+  --pc-text-tertiary: #888e9b;
+  --pc-border: rgba(255, 255, 255, .12);
+  --pc-hover: rgba(255, 255, 255, .1);
+  --pc-selected: rgba(255, 255, 255, .12);
+  --pc-accent: #FFFFFF;
+  --pc-accent-hover: #E5E5E5;
+  --pc-success: #10B981;
+  --pc-warning: #F59E0B;
+  --pc-danger: #EF4444;
+  --pc-info: #38BDF8;
+  --pc-radius-card: 18px;
+  --pc-radius-control: 12px;
+  --pc-gutter: clamp(24px, 3vw, 48px);
+  --pc-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --pc-font-body: 'Public Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --pc-font-data: 'Martian Mono', monospace;
+  font-family: var(--pc-font-body);
+  color: var(--pc-text);
+  background-color: var(--pc-page);
+}
+
+.pc-eyebrow { color: var(--pc-text-tertiary); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.pc-page-title { color: var(--pc-text); font-size: clamp(28px, 2.4vw, 36px); line-height: 1.15; font-weight: 750; letter-spacing: -.03em; }
+.pc-section-title { color: var(--pc-text); font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; }
+.pc-card-title { color: var(--pc-text); font-size: 15px; line-height: 1.35; font-weight: 700; }
+.pc-body { color: var(--pc-text-secondary); font-size: 14px; line-height: 1.5; }
+.pc-meta { color: var(--pc-text-tertiary); font-size: 12px; line-height: 1.4; }
+.pc-data { font-family: var(--pc-font-data); font-size: 11px; font-variant-numeric: tabular-nums; }
+.pc-surface {
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-card);
+  background: var(--pc-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+.new-shell { background: var(--pc-page); color: var(--pc-text); }
+.new-sidebar { background: #15171c; border-right: 1px solid var(--pc-border); }
+.new-topbar { background: var(--pc-page); border-bottom: 1px solid var(--pc-border); }
+.new-brand-mark, .new-create, .new-primary {
+  background: #FFFFFF;
+  color: #000000;
+  font-weight: 700;
+  border-radius: 9px;
+  border: 1px solid #E4E4E7;
+  border-bottom: 2px solid #A1A1AA;
+}
+.new-nav button.active { background: var(--pc-selected); color: #FFFFFF; }
+.new-nav button.active i { color: #FFFFFF; }
+.pc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--pc-border);
+  border-radius: 9px;
+  background: #22252c;
+  color: var(--pc-text);
+  font: 600 13.5px var(--pc-font-body);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.pc-button:hover { border-color: #383838; background: #1C1C1C; }
+.pc-button:active { transform: translateY(1px); }
+.pc-button--primary {
+  border: 1px solid #E4E4E7;
+  border-bottom: 2px solid #A1A1AA;
+  background: #FFFFFF;
+  color: #000000;
+  font-weight: 700;
+}
+.pc-button--primary:hover { background: #F4F4F5; }
+.pc-button--primary:active { transform: translateY(1px); }
+.pc-button:disabled { opacity: .45; cursor: not-allowed; }
+.new-shell :is(button, input, select, a, summary):focus-visible,
+.project-view :is(button, input, select, a, summary):focus-visible,
+.vi-library :is(button, input, select, a, summary):focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) { .pc-button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .project-view *, .new-shell .new-sidebar * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

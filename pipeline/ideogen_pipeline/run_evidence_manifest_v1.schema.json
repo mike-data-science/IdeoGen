@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ideogen:RunEvidenceManifestV1",
+  "title": "RunEvidenceManifestV1",
+  "description": "Saved execution and evidence snapshot; no implicit execution from artifact presence. Content-addressed manifest_id is verified by the Python contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_id",
+    "run_identity",
+    "stage_records",
+    "artifact_records",
+    "lineage_edges",
+    "execution_summary"
+  ],
+  "properties": {
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^manifest_[0-9a-f]{64}$"
+    },
+    "run_identity": {
+      "type": "object",
+      "required": [
+        "manifest_schema_version",
+        "run_id",
+        "snapshot_kind",
+        "recorded_run_id",
+        "project",
+        "collection_id",
+        "asset_id",
+        "media_identity",
+        "source_identity",
+        "analyzer_version",
+        "canonical_version",
+        "time_domains"
+      ],
+      "properties": {
+        "manifest_schema_version": {
+          "const": "run_evidence_manifest_v1"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "snapshot_kind": {
+          "enum": [
+            "COMPOSITE_EVIDENCE_SNAPSHOT",
+            "RECORDED_TIMING_WITH_CHECKPOINT_SNAPSHOT",
+            "SAVED_JOB_SNAPSHOT"
+          ]
+        },
+        "recorded_run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collection_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "asset_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_identity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "analyzer_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "canonical_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "media_identity": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "time_domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stage_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "implementation",
+          "tool",
+          "model",
+          "implementation_version",
+          "stage_id",
+          "stage_name",
+          "stage_category",
+          "status",
+          "started_at",
+          "finished_at",
+          "runtime_ms",
+          "inputs",
+          "outputs",
+          "upstream_stage_ids",
+          "downstream_stage_ids",
+          "evidence_references",
+          "artifact_references",
+          "notes",
+          "uncertainty",
+          "metadata",
+          "status_basis"
+        ],
+        "properties": {
+          "implementation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "implementation_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage_id": {
+            "type": "string"
+          },
+          "stage_name": {
+            "type": "string"
+          },
+          "stage_category": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "EXECUTED",
+              "CACHED",
+              "DERIVED",
+              "COMPOSITE",
+              "NOT_RUN",
+              "UNKNOWN"
+            ]
+          },
+          "started_at": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "runtime_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "upstream_stage_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "downstream_stage_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifact_references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uncertainty": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "status_basis": {
+            "type": [
+              "string",
+              "array"
+            ]
+          }
+        }
+      }
+    },
+    "artifact_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "artifact_id",
+          "artifact_type",
+          "path",
+          "reference",
+          "sha256",
+          "availability",
+          "hash_verification",
+          "producer_stage",
+          "consumer_stages",
+          "provenance_state",
+          "immutable_snapshot",
+          "missing_fields",
+          "notes"
+        ],
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "artifact_type": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "availability": {
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE"
+            ]
+          },
+          "hash_verification": {
+            "enum": [
+              "HASH_VERIFIED",
+              "RECORDED_HASH_NOT_REHASHED",
+              "HASH_MISMATCH",
+              "UNAVAILABLE"
+            ]
+          },
+          "producer_stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consumer_stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provenance_state": {
+            "enum": [
+              "RECORDED",
+              "DERIVED",
+              "COMPOSITE",
+              "UNKNOWN"
+            ]
+          },
+          "immutable_snapshot": {
+            "type": "boolean"
+          },
+          "missing_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "lineage_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "relation_type",
+          "basis"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "relation_type": {
+            "enum": [
+              "PRODUCED",
+              "CONSUMED",
+              "DERIVED_FROM",
+              "CACHED_FROM",
+              "COMPOSED_FROM",
+              "PROJECTED_FROM",
+              "UNKNOWN"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "execution_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actually_executed_stage_count",
+        "cached_stage_count",
+        "derived_stage_count",
+        "composite_stage_count",
+        "not_run_stage_count",
+        "unknown_stage_count",
+        "missing_runtime_count",
+        "telemetry_completeness",
+        "warnings"
+      ],
+      "properties": {
+        "actually_executed_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "derived_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "composite_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_run_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown_stage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_runtime_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "telemetry_completeness": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "UNKNOWN"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

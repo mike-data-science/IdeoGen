@@ -1,0 +1,54 @@
+{
+  "files": 125084,
+  "logical_bytes": 92052934547,
+  "category_bytes": {
+    "gold": 2247204758,
+    "datasets": 42921722399,
+    "human_truth": 6367319,
+    "caches": 1730829454,
+    "models": 18866093448,
+    "artifacts_large": 2622171115,
+    "local_config": 2559,
+    "experiment_data": 15761642098,
+    "media": 7895374942,
+    "research_source_files": 1526455
+  },
+  "excluded_families": [
+    {
+      "path": "/data/Clipizator/.git",
+      "reason": "Git source A; never nested into Data Pack"
+    },
+    {
+      "path": "/data/Clipizator/.venv",
+      "reason": "Reinstall captured Python environment"
+    },
+    {
+      "path": "/data/Clipizator/app/node_modules",
+      "reason": "npm ci from lockfile"
+    },
+    {
+      "path": "/data/Clipizator/app/dist",
+      "reason": "Frontend build"
+    },
+    {
+      "path": "/data/migration_validation",
+      "reason": "Prior clean-checkout/restore probes; no unique production state"
+    },
+    {
+      "path": "/home/azureuser/.cache/pip",
+      "reason": "Download cache"
+    },
+    {
+      "path": "/home/azureuser/.cache/ms-playwright",
+      "reason": "Reinstall browser test runtime"
+    },
+    {
+      "path": "/home/azureuser/.ssh",
+      "reason": "SSH private/host authorization keys deliberately excluded"
+    },
+    {
+      "path": "/home/azureuser/.codex/auth.json",
+      "reason": "Agent authentication deliberately excluded; reauthorize"
+    }
+  ]
+}

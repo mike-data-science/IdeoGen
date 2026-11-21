@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {
+      "id": "ideogen_clean",
+      "name": "IDEOGEN Clean",
+      "canvas_ratio": "9:16",
+      "media_format": "9:16",
+      "crop_policy": "maximal_centered",
+      "placement": "center",
+      "inset": 0,
+      "corners": "square",
+      "headline": "clean",
+      "caption_preset": "clean",
+      "caption_position": {
+        "x": 50,
+        "y": 75
+      },
+      "font": "Inter",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "talking_head",
+      "title_space": "overlay",
+      "caption_placement": "near_end"
+    },
+    {
+      "id": "ideogen_square",
+      "name": "IDEOGEN Square",
+      "canvas_ratio": "9:16",
+      "media_format": "1:1",
+      "crop_policy": "maximal_centered",
+      "placement": "center",
+      "inset": 0,
+      "corners": "round",
+      "headline": "boxed",
+      "caption_preset": "clean",
+      "caption_position": {
+        "x": 50,
+        "y": 75
+      },
+      "font": "Inter",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "talking_head",
+      "title_space": "overlay",
+      "caption_placement": "end"
+    },
+    {
+      "id": "ideogen_portrait",
+      "name": "IDEOGEN Portrait",
+      "canvas_ratio": "9:16",
+      "media_format": "3:4",
+      "crop_policy": "maximal_centered",
+      "placement": "center",
+      "inset": 0,
+      "corners": "soft",
+      "headline": "clean",
+      "caption_preset": "clean",
+      "caption_position": {
+        "x": 50,
+        "y": 75
+      },
+      "font": "Inter",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "talking_head",
+      "title_space": "overlay",
+      "caption_placement": "near_end"
+    },
+    {
+      "id": "podcast_focus",
+      "name": "Podcast Focus",
+      "canvas_ratio": "9:16",
+      "media_format": "1:1",
+      "crop_policy": "speaker_position",
+      "placement": "center",
+      "inset": 0,
+      "corners": "round",
+      "headline": "clean",
+      "caption_preset": "clean",
+      "caption_position": {
+        "x": 50,
+        "y": 75
+      },
+      "font": "Inter",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "podcast_dynamic",
+      "title_space": "overlay",
+      "caption_placement": "near_end"
+    },
+    {
+      "id": "split_broll",
+      "name": "Split B-roll",
+      "canvas_ratio": "9:16",
+      "media_format": "9:16",
+      "crop_policy": "maximal_centered",
+      "placement": "center",
+      "inset": 0,
+      "corners": "square",
+      "headline": "clean",
+      "caption_preset": "creator",
+      "caption_position": {
+        "x": 50,
+        "y": 75
+      },
+      "font": "Montserrat Black",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "split_broll",
+      "title_space": "overlay",
+      "caption_placement": "near_end"
+    },
+    {
+      "id": "educational",
+      "name": "Educational",
+      "canvas_ratio": "9:16",
+      "media_format": "3:4",
+      "crop_policy": "maximal_centered",
+      "placement": "center",
+      "inset": 0,
+      "corners": "soft",
+      "headline": "clean",
+      "caption_preset": "boxed_minimal",
+      "caption_position": {
+        "x": 50,
+        "y": 81
+      },
+      "font": "Inter",
+      "background": "#171717",
+      "broll_policy": "local_relevant_only",
+      "dynamic_layout": "educational",
+      "title_space": "overlay",
+      "caption_placement": "near_end"
+    }
+  ],
+  "gallery_presets": [
+    "ideogen_clean",
+    "ideogen_square",
+    "ideogen_portrait",
+    "podcast_focus",
+    "educational"
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "schema_version": 2,
+  "default_preset": "dylan_base",
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "safe_area": {
+    "left": 0.09,
+    "right": 0.09,
+    "top": 0.055,
+    "bottom": 0.17
+  },
+  "font_fallback_chain": [
+    "Inter",
+    "DejaVu Sans",
+    "Liberation Sans"
+  ],
+  "presets": [
+    {
+      "caption_preset_id": "clean",
+      "name": "IDEOGEN Clean",
+      "description": "Readable white creator captions with one restrained emphasis.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 70,
+      "font_weight": 700,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 24,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.38,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffe48a",
+      "outline": {
+        "color": "#101216",
+        "width": 2
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 2
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "Build a",
+        "$300k business"
+      ]
+    },
+    {
+      "caption_preset_id": "creator",
+      "name": "Creator",
+      "description": "Bold speech-following captions for podcasts and reels.",
+      "font_family": "Montserrat Black",
+      "font_file": "Montserrat-Black.ttf",
+      "font_size": 78,
+      "font_weight": 900,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 26,
+      "max_duration_s": 1.6,
+      "pause_break_s": 0.32,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffe15c",
+      "outline": {
+        "color": "#101216",
+        "width": 4
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 2
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "color",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "This changes",
+        "everything"
+      ]
+    },
+    {
+      "caption_preset_id": "punch",
+      "name": "IDEOGEN Punch",
+      "description": "Bold short phrases; meaningful current words turn yellow.",
+      "font_family": "Archivo Black",
+      "font_file": "ArchivoBlack-Regular.ttf",
+      "font_size": 94,
+      "font_weight": 900,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 20,
+      "max_duration_s": 1.2,
+      "pause_break_s": 0.28,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffe15c",
+      "outline": {
+        "color": "#101216",
+        "width": 5
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 2
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.71
+      },
+      "active_word_style": "color",
+      "animation_style": "none",
+      "uppercase": true,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "Build a",
+        "$300k business"
+      ]
+    },
+    {
+      "caption_preset_id": "documentary",
+      "name": "Documentary",
+      "description": "Readable subtitle phrases with a quiet translucent backing.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 52,
+      "font_weight": 700,
+      "words_per_group": 8,
+      "max_lines": 2,
+      "max_characters": 52,
+      "max_duration_s": 3.2,
+      "pause_break_s": 0.55,
+      "base_color": "#ffffff",
+      "emphasis_color": "#f6e8c0",
+      "outline": {
+        "color": "#101216",
+        "width": 2
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 0
+      },
+      "background_style": "soft_box",
+      "background_color": "#101216",
+      "background_opacity": 0.72,
+      "position": {
+        "x": 0.5,
+        "y": 0.78
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "The idea behind",
+        "the story"
+      ]
+    },
+    {
+      "caption_preset_id": "gaming",
+      "name": "Gaming",
+      "description": "Bold compact groups placed away from the bottom gameplay HUD.",
+      "font_family": "Anton",
+      "font_file": "Anton-Regular.ttf",
+      "font_size": 86,
+      "font_weight": 700,
+      "words_per_group": 3,
+      "max_lines": 2,
+      "max_characters": 24,
+      "max_duration_s": 1.35,
+      "pause_break_s": 0.28,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#101216",
+        "width": 0
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 1
+      },
+      "background_style": "soft_box",
+      "background_color": "#101216",
+      "background_opacity": 0.75,
+      "position": {
+        "x": 0.5,
+        "y": 0.62
+      },
+      "active_word_style": "color",
+      "animation_style": "chunk_pop",
+      "uppercase": true,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "ONE MORE",
+        "ROUND"
+      ]
+    },
+    {
+      "caption_preset_id": "bold_white",
+      "name": "Bold White",
+      "description": "Original typography, grouping and emphasis preset.",
+      "font_family": "Montserrat Black",
+      "font_file": "Montserrat-Black.ttf",
+      "font_size": 92,
+      "font_weight": 900,
+      "words_per_group": 2,
+      "max_lines": 1,
+      "max_characters": 18,
+      "max_duration_s": 1.6,
+      "pause_break_s": 0.32,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 0
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": true,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "NO MORE",
+        "EXCUSES"
+      ]
+    },
+    {
+      "caption_preset_id": "punch_red",
+      "name": "Punch Red",
+      "description": "Original typography, grouping and emphasis preset.",
+      "font_family": "Archivo Black",
+      "font_file": "ArchivoBlack-Regular.ttf",
+      "font_size": 84,
+      "font_weight": 900,
+      "words_per_group": 2,
+      "max_lines": 2,
+      "max_characters": 18,
+      "max_duration_s": 1.2,
+      "pause_break_s": 0.28,
+      "base_color": "#ff5555",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#300000",
+        "width": 3
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 4
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.65
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "chunk_pop",
+      "uppercase": true,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "make it",
+        "COUNT"
+      ]
+    },
+    {
+      "caption_preset_id": "word_highlight",
+      "name": "Word Highlight",
+      "description": "Original typography, grouping and emphasis preset.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 72,
+      "font_weight": 700,
+      "words_per_group": 3,
+      "max_lines": 1,
+      "max_characters": 22,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.38,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#101216",
+        "width": 0
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 0
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "color",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "one bright",
+        "IDEA"
+      ],
+      "letter_spacing": 1.5
+    },
+    {
+      "caption_preset_id": "boxed_minimal",
+      "name": "IDEOGEN Box",
+      "description": "Compact white text on a dark educational caption block.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 62,
+      "font_weight": 700,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 24,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.55,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffe48a",
+      "outline": {
+        "color": "#ffffff",
+        "width": 0
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 0
+      },
+      "background_style": "soft_box",
+      "background_color": "#151719",
+      "background_opacity": 0.88,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "Build a",
+        "$300k business"
+      ]
+    },
+    {
+      "caption_preset_id": "karaoke_pop",
+      "name": "IDEOGEN Pop",
+      "description": "Condensed type, selective lime emphasis and one subtle phrase entrance.",
+      "font_family": "Anton",
+      "font_file": "Anton-Regular.ttf",
+      "font_size": 88,
+      "font_weight": 700,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 20,
+      "max_duration_s": 1.35,
+      "pause_break_s": 0.28,
+      "base_color": "#ffffff",
+      "emphasis_color": "#c8ff54",
+      "outline": {
+        "color": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 0
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.75,
+      "position": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "active_word_style": "color",
+      "animation_style": "chunk_pop",
+      "uppercase": false,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "Build a",
+        "$300k business"
+      ]
+    },
+    {
+      "caption_preset_id": "minimal_lower",
+      "name": "IDEOGEN Minimal",
+      "description": "Quiet, smaller phrase captions without automatic highlights.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 48,
+      "font_weight": 700,
+      "words_per_group": 4,
+      "max_lines": 2,
+      "max_characters": 26,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.38,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#000000",
+        "width": 1
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 1
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.78
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": false,
+      "emphasis_per_group": 0,
+      "preview_words": [
+        "Build a",
+        "$300k business"
+      ]
+    },
+    {
+      "caption_preset_id": "editorial",
+      "name": "Editorial",
+      "description": "Original typography, grouping and emphasis preset.",
+      "font_family": "Inter",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 66,
+      "font_weight": 700,
+      "words_per_group": 5,
+      "max_lines": 2,
+      "max_characters": 28,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.38,
+      "base_color": "#f8e6c6",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#161616",
+        "width": 0
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 3
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.68
+      },
+      "active_word_style": "emphasis",
+      "animation_style": "none",
+      "uppercase": true,
+      "emphasis_per_group": 1,
+      "preview_words": [
+        "THE BIG",
+        "PICTURE"
+      ],
+      "letter_spacing": 3
+    },
+    {
+      "caption_preset_id": "dylan_base",
+      "name": "Dylan",
+      "description": "White uppercase captions, one word at a time, with a soft shadow.",
+      "font_family": "Inter-Bold",
+      "font_file": "Inter-Bold.ttf",
+      "font_size": 78,
+      "font_weight": 700,
+      "words_per_group": 1,
+      "max_lines": 1,
+      "max_characters": 16,
+      "max_duration_s": 1.9,
+      "pause_break_s": 0.38,
+      "base_color": "#ffffff",
+      "emphasis_color": "#ffffff",
+      "outline": {
+        "color": "#000000",
+        "width": 0
+      },
+      "shadow": {
+        "color": "#000000",
+        "depth": 4
+      },
+      "background_style": "none",
+      "background_color": "#101216",
+      "background_opacity": 0.7,
+      "position": {
+        "x": 0.5,
+        "y": 0.7
+      },
+      "active_word_style": "none",
+      "animation_style": "chunk_pop",
+      "uppercase": true,
+      "emphasis_per_group": 0,
+      "preview_words": [
+        "A",
+        "MOMENT"
+      ],
+      "shadow_opacity": 0.55,
+      "display_mode": "one-word"
+    }
+  ],
+  "composition": {
+    "title_band": 0.18,
+    "content_scale": 0.8
+  },
+  "curated_presets": [
+    "clean",
+    "punch",
+    "minimal_lower",
+    "boxed_minimal",
+    "karaoke_pop"
+  ],
+  "emphasis_words": [
+    "not",
+    "never",
+    "no",
+    "but",
+    "instead",
+    "without",
+    "build",
+    "built",
+    "create",
+    "lost",
+    "failed",
+    "software",
+    "business",
+    "revenue",
+    "win",
+    "save",
+    "changed",
+    "changes"
+  ]
+}

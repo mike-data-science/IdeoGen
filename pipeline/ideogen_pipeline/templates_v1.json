@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "fanout": [
+    "bold_black_header",
+    "bold_header_variant",
+    "minimal_punch",
+    "mid_card_overlay"
+  ],
+  "templates": [
+    {
+      "id": "bold_black_header",
+      "name": "Bold Black Header",
+      "reference": "templates/1.png",
+      "style_id": "ideogen_square",
+      "background": "#000000",
+      "media": {
+        "ratio": "1:1",
+        "left": 0.02,
+        "top": 0.235,
+        "width": 0.96,
+        "height": 0.54,
+        "radius": 0.085
+      },
+      "hook": {
+        "x": 0.5,
+        "y": 0.205,
+        "font": "Inter",
+        "size": 58,
+        "max_width": 0.86,
+        "max_height": 0.13,
+        "max_lines": 3,
+        "fill": "#ffffff",
+        "accent": "#b18aff",
+        "accent_words": 0,
+        "uppercase": false,
+        "card": false
+      },
+      "caption": {
+        "preset": "clean",
+        "font": "Inter-Bold",
+        "size": 84,
+        "x": 0.5,
+        "y": 0.88,
+        "color": "#ffffff",
+        "accent": "#b18aff",
+        "uppercase": true,
+        "max_words": 4,
+        "max_characters": 24
+      }
+    },
+    {
+      "id": "bold_header_variant",
+      "name": "Bold Header Variant",
+      "reference": "templates/2.png",
+      "style_id": "ideogen_square",
+      "background": "#000000",
+      "media": {
+        "ratio": "1:1",
+        "left": 0.02,
+        "top": 0.235,
+        "width": 0.96,
+        "height": 0.54,
+        "radius": 0.085
+      },
+      "hook": {
+        "x": 0.5,
+        "y": 0.205,
+        "font": "Archivo Black",
+        "size": 72,
+        "max_width": 0.86,
+        "max_height": 0.14,
+        "max_lines": 3,
+        "fill": "#ffffff",
+        "accent": "#94ff48",
+        "accent_words": 2,
+        "uppercase": true,
+        "card": false
+      },
+      "caption": {
+        "preset": "punch",
+        "font": "Anton",
+        "size": 144,
+        "x": 0.5,
+        "y": 0.89,
+        "color": "#ffffff",
+        "accent": "#ffffff",
+        "uppercase": true,
+        "max_words": 2,
+        "max_characters": 14
+      }
+    },
+    {
+      "id": "minimal_punch",
+      "name": "Minimal Punch",
+      "reference": "templates/3.png",
+      "style_id": "ideogen_square",
+      "background": "#000000",
+      "media": {
+        "ratio": "1:1",
+        "left": 0,
+        "top": 0.22,
+        "width": 1,
+        "height": 0.5625,
+        "radius": 0
+      },
+      "hook": {
+        "x": 0.5,
+        "y": 0.2,
+        "font": "Inter",
+        "size": 64,
+        "max_width": 0.88,
+        "max_height": 0.13,
+        "max_lines": 3,
+        "fill": "#ffffff",
+        "accent": "#85ff46",
+        "accent_words": 1,
+        "uppercase": true,
+        "card": false
+      },
+      "caption": {
+        "preset": "clean",
+        "font": "Inter",
+        "size": 84,
+        "x": 0.5,
+        "y": 0.86,
+        "color": "#ffffff",
+        "accent": "#ffffff",
+        "uppercase": true,
+        "max_words": 2,
+        "max_characters": 16
+      }
+    },
+    {
+      "id": "mid_card_overlay",
+      "name": "Mid Card Overlay",
+      "reference": "templates/4.png",
+      "style_id": "ideogen_clean",
+      "background": "#000000",
+      "media": {
+        "ratio": "9:16",
+        "left": 0,
+        "top": 0,
+        "width": 1,
+        "height": 1,
+        "radius": 0
+      },
+      "hook": {
+        "x": 0.5,
+        "y": 0.78,
+        "font": "Inter",
+        "size": 76,
+        "max_width": 0.82,
+        "max_height": 0.105,
+        "max_lines": 3,
+        "fill": "#000000",
+        "accent": "#000000",
+        "accent_words": 0,
+        "uppercase": false,
+        "card": true,
+        "card_radius": 24,
+        "card_padding": 14
+      },
+      "caption": {
+        "preset": "punch",
+        "font": "Inter",
+        "size": 96,
+        "x": 0.5,
+        "y": 0.655,
+        "color": "#ffffff",
+        "accent": "#ffffff",
+        "uppercase": true,
+        "max_words": 2,
+        "max_characters": 18
+      }
+    },
+    {
+      "id": "dylan_dna",
+      "name": "Dylan Page DNA 1:1",
+      "badge": "MVP DNA",
+      "reference": "dna/dylanpage.ning (DfDglUjIoqs, DehzX-Whm-u, De1n_5AIk4T)",
+      "style_id": "ideogen_clean",
+      "background": "#000000",
+      "clipping_style": "split_broll",
+      "dna": {
+        "creator": "dylanpage.ning",
+        "split_ratios": [
+          0.4,
+          0.5
+        ],
+        "transitions": [
+          "curtain",
+          "cut"
+        ],
+        "hook_hide_ms": 3400,
+        "caption_y_full": 0.7,
+        "caption_y_split_offset": 0.63
+      },
+      "media": {
+        "ratio": "9:16",
+        "left": 0,
+        "top": 0,
+        "width": 1,
+        "height": 1,
+        "radius": 0
+      },
+      "hook": {
+        "x": 0.5,
+        "y": 0.16,
+        "font": "Inter-Bold",
+        "available_fonts": ["Inter-Bold", "Bebas Neue", "ObelixPro", "Bangers", "Montserrat Black"],
+        "size": 72,
+        "max_width": 0.86,
+        "max_height": 0.14,
+        "max_lines": 2,
+        "fill": "#111111",
+        "accent": "#111111",
+        "accent_words": 0,
+        "uppercase": false,
+        "casing": "title",
+        "card": true,
+        "card_radius": 16,
+        "card_padding": 22,
+        "card_padding_x": 22,
+        "card_padding_y": 14,
+        "line_gap": 0,
+        "with_emoji": true,
+        "per_line_card": true
+      },
+      "caption": {
+        "preset": "dylan_base",
+        "font": "Inter-Bold",
+        "size": 78,
+        "x": 0.5,
+        "y": 0.7,
+        "color": "#ffffff",
+        "accent": "#ffffff",
+        "uppercase": true,
+        "max_words": 1,
+        "max_characters": 16,
+        "display_mode": "one-word",
+        "words_per_phrase": 1,
+        "emphasis_per_group": 1,
+        "active_word_style": "color",
+        "animation_style": "chunk_pop",
+        "stroke_width": 0,
+        "shadow": 4,
+        "shadow_color": "#000000",
+        "shadow_opacity": 0.55
+      }
+    }
+  ]
+}

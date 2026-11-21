@@ -1,0 +1,160 @@
+.gaming-template {
+  min-height: 100vh;
+}
+.gaming-template-header, .gaming-template main {
+  width: min(1100px, calc(100% - 32px));
+  margin-inline: auto;
+}
+.gaming-template-header {
+  padding-block: 14px;
+}
+.gaming-template main {
+  padding-block: 14px 48px;
+}
+.gaming-template h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 50px);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.gaming-template p {
+  color: var(--gallery-muted);
+  line-height: 1.5;
+}
+.gaming-template-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+.gaming-template form, .gaming-template aside {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--gallery-line);
+  border-radius: 20px;
+  background: linear-gradient(150deg, #18191d, #111216);
+}
+.gaming-template fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gaming-template fieldset legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-weight: 700;
+}
+.gaming-settings {
+  border-top: 1px solid var(--gallery-line);
+  border-bottom: 1px solid var(--gallery-line);
+}
+.gaming-settings summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 650; }
+.gaming-settings > div { display: grid; gap: 9px; padding-bottom: 12px; }
+.gaming-template h2 {
+  margin: 12px 0 0;
+  font-size: 20px;
+}
+.gaming-template fieldset p {
+  margin: 0;
+}
+.gaming-template label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.gaming-template input, .gaming-template select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--gallery-line);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--gallery-text);
+  font: inherit;
+  accent-color: var(--gallery-accent);
+}
+.gaming-template .btn-primary {
+  margin-top: 8px;
+}
+.gaming-template :focus-visible {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 3px;
+}
+.gaming-template [role="alert"] {
+  color: #ffb8a9;
+}
+.gaming-region-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.gaming-region-fields input {
+  margin-top: 6px;
+}
+.gaming-fit-toggle {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.gaming-template .gaming-fit-toggle input {
+  width: auto;
+  margin: 2px 0 0;
+}
+.gaming-template video {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #0c0d11;
+}
+.gaming-picker {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.gaming-picker video {
+  height: 100%;
+}
+.gaming-picker-overlay {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+.gaming-picker-overlay span {
+  position: absolute;
+  border: 2px solid var(--gallery-accent);
+  background: #a8bcff36;
+  pointer-events: none;
+}
+.gaming-output-layout {
+  display: flex;
+  width: min(235px, 100%);
+  aspect-ratio: 9 / 16;
+  flex-direction: column;
+  margin: 16px auto 0;
+  overflow: hidden;
+  border: 1px solid #59657c;
+  border-radius: 12px;
+}
+.gaming-output-layout div {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #303b53;
+  color: #edf1fc;
+  font-weight: 650;
+}
+.gaming-output-layout div + div {
+  flex: 1;
+  border-top: 2px solid #8297cb;
+  background: #212830;
+}
+@media (max-width: 720px) {
+  .gaming-template-grid {
+    grid-template-columns: 1fr;
+  }
+}

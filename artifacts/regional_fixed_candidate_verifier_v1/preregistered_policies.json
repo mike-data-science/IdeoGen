@@ -1,0 +1,162 @@
+{
+  "schema_version": "fixed_candidate_policies_v1",
+  "registered_at": "2026-10-20T00:08:28.439263+00:00",
+  "immutable_after_registration": true,
+  "candidate_policy": {
+    "origin": "Frozen PRE-REVIEW E3 manifest machine fields only",
+    "priority": [
+      "candidate_ms",
+      "prior_ms",
+      "C_prior_orb_ransac",
+      "C_no_prior_orb_ransac",
+      "B_prior_orb",
+      "B_no_prior_orb",
+      "A_prior_phash",
+      "A_no_prior_phash"
+    ],
+    "max_timestamps": 6,
+    "extra_temporal_search": false,
+    "human_timestamp_corrections_used": false,
+    "eligibility": "Source path/hash and at least one nonnegative recorded candidate timestamp. No selection by human label. Missing candidates remain exclusions."
+  },
+  "feature_policy": {
+    "max_dimension": 512,
+    "nfeatures": 900,
+    "edge_threshold": 12,
+    "fast_threshold": 8,
+    "ratio_test": 0.77,
+    "max_hamming": 72,
+    "ransac_threshold_px": 4,
+    "ransac_max_iters": 1000,
+    "ransac_confidence": 0.995,
+    "rng_seed": 0,
+    "threads": 2,
+    "source_views": [
+      "canvas",
+      "top",
+      "bottom",
+      "left",
+      "right"
+    ],
+    "query_view": "Explicit frozen target bbox only",
+    "transform": "SIMILARITY_AFFINE: source letterbox to query letterbox",
+    "homography": false
+  },
+  "policies": {
+    "current_strict_gate": {
+      "source_views": [
+        "canvas"
+      ],
+      "implementation": "Unmodified local_verify.verify + reverse_edit.match_features; exact current gate",
+      "min_inliers": 16,
+      "min_fraction": 0.6,
+      "min_query_axis": 0.18,
+      "min_query_area": 0.06,
+      "inner_min_inliers": 8,
+      "inner_min_fraction": 0.5,
+      "inner_min_source_span_px": [
+        45,
+        35
+      ],
+      "scale_range": [
+        0.25,
+        6
+      ]
+    },
+    "crop_coverage_aware_gate": {
+      "source_views": [
+        "canvas",
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "implementation": "Identical unmodified strict gate, additional bounded source views ONLY",
+      "min_inliers": 16,
+      "min_fraction": 0.6,
+      "min_query_axis": 0.18,
+      "min_query_area": 0.06,
+      "inner_min_inliers": 8,
+      "inner_min_fraction": 0.5,
+      "inner_min_source_span_px": [
+        45,
+        35
+      ],
+      "scale_range": [
+        0.25,
+        6
+      ]
+    },
+    "absolute_inlier_plus_geometry_gate": {
+      "source_views": [
+        "canvas",
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "min_inliers": 24,
+      "min_fraction": 0.35,
+      "min_query_axis": 0.25,
+      "min_query_area": 0.12,
+      "scale_range": [
+        0.25,
+        6
+      ],
+      "max_rotation_degrees": 20,
+      "max_median_reprojection_px": 2.5,
+      "min_source_axis": 0.08
+    },
+    "spatially_distributed_inliers_gate": {
+      "source_views": [
+        "canvas",
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "min_inliers": 16,
+      "min_fraction": 0.5,
+      "min_query_axis": 0.3,
+      "min_query_area": 0.15,
+      "scale_range": [
+        0.25,
+        6
+      ],
+      "max_rotation_degrees": 20,
+      "max_median_reprojection_px": 2.5,
+      "min_source_axis": 0.08,
+      "query_grid": [
+        3,
+        3
+      ],
+      "min_query_cells": 4,
+      "min_query_rows": 2,
+      "min_query_columns": 2
+    }
+  },
+  "threshold_rationale": {
+    "current": "Existing code frozen without alteration. Inner spread is in source 512 letterbox pixels.",
+    "absolute": "24 inliers (1.5x existing minimum), a lower outlier fraction balanced by doubled area/stronger axis support, small residual and modest rotation. Geometric hypothesis, not calibrated probability.",
+    "distributed": "Keep inner 50% fraction; require inliers across at least four 3x3 cells and two axes to resist clustered face/logo matches.",
+    "source_crop": "Bounded five existing half-frame boxes; no arbitrary crop search.",
+    "research": "claudev2.md local-feature/crop correspondence; geminiv2.md gate/overlay hypothesis. Its denominator claim is NOT adopted: actual ratio is inliers / ratio-test matches, not all keypoints."
+  },
+  "evaluation_policy": {
+    "source_positive": [
+      "EXACT_SOURCE",
+      "TRANSFORMED_SOURCE"
+    ],
+    "negative": [
+      "INSERTED"
+    ],
+    "mixed": "Separate partial-correspondence diagnostic, never pure source truth",
+    "unknown": "Excluded from binary truth; accepted claims unverifiable",
+    "no_match": "UNKNOWN, never INSERTED",
+    "tn": "Only an explicit non-source decision could be TN; this one-sided verifier emits none. Specificity N/A; report negative abstention and false-source rate.",
+    "ranking": "Accepted fits first; highest inliers then query coverage then lowest residual, stable time/view ties.",
+    "strict_label": "SOURCE_CORRESPONDENCE does not distinguish exact from material transformation; no strict provenance accuracy claimed.",
+    "holdout": "Retrospective frozen source-family split; all labels previously exposed. No fresh holdout or promotion claim.",
+    "selection": "No winner optimized or threshold updated after this registration."
+  }
+}

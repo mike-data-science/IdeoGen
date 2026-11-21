@@ -1,0 +1,7 @@
+{
+  "root_cause": "Generated registry stale after backend/server.py API wiring changed; only evidence hash and aggregate content hash differ. Generator deterministic. No detector or historical artifact mutation.",
+  "old_backend_sha256": "8603b30c9b43fc8181f1f415b05ab502c279e3d7e9c2d6b6804fba0a78b4663d",
+  "current_backend_sha256": "f3a89d5d0287c5980faf5b6cf042702c0faa8c8bce278454ff44b95d7f6caf19",
+  "historical_snapshot_rewritten": false,
+  "test_fixture_fix": "Sandbox UNKNOWN-metric test now supplies an empty ledger in memory rather than depending on live human progress. Existing UNKNOWN assertion retained and empty fixture hash asserted."
+}

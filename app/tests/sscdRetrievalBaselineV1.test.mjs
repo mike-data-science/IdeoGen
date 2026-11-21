@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import ts from '../node_modules/typescript/lib/typescript.js';
+const source=fs.readFileSync(new URL('../src/components/systemLab/sscdRetrievalFlow.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const flow=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+test('truth visibility requires evaluation and explicit reveal',()=>{assert.equal(flow.comparisonVisible(false,true),false);assert.equal(flow.comparisonVisible(true,false),false);assert.equal(flow.comparisonVisible(true,true),true)});
+test('disagreement filters never expose hidden correctness',()=>{const r=[{query_id:'q',outcome:'SSCD_WINS'}];assert.equal(flow.matchesComparison('q','SSCD_WINS',r,[],false),false);assert.equal(flow.matchesComparison('q','SSCD_WINS',r,[],true),true);assert.equal(flow.matchesComparison('q','ORB_WINS',r,[],true),false)});
+test('real preview registry only; method preserves frame identity',()=>{const c={candidate_source_id:'s',candidate_timestamp_ms:125};assert.equal(flow.sscdPreview(c,{},'SSCD'),null);assert.equal(flow.sscdPreview(c,{'s@125':{sha256:'abc'}},'SSCD'),'/api/system-lab/visual-retrieval-v1/sscd-frames/abc')});
+test('timing filter uses evaluated saved flags',()=>{assert.equal(flow.matchesComparison('q','TIMING',[],[{query_id:'q',flags:['CORRECT_SOURCE_WRONG_TIME']}],true),true);assert.equal(flow.matchesComparison('q','TIMING',[],[],true),false)});
+test('comparison page has no execution or fabricated results',()=>{const s=fs.readFileSync(new URL('../src/components/systemLab/SscdRetrievalBaseline.tsx',import.meta.url),'utf8');assert.match(s,/No retrieval metrics until/);assert.match(s,/RECORDED_PRIOR/);assert.match(s,/Load evaluated truth/);assert.match(s,/RANSAC/);assert.doesNotMatch(s,/method:\s*['"]POST/)});

@@ -1,0 +1,39 @@
+{
+  "status": "SOURCE_CHECKPOINT_VALIDATED",
+  "data_pack_capture": "IN_PROGRESS_AT_CODE_CHECKPOINT; final status and archive verification recorded outside Git in bundle inventories",
+  "no_new_experiment": true,
+  "production_inference_changed": false,
+  "human_labels_modified": false,
+  "protected_prior_files_unchanged": 339,
+  "Gold_frozen_files_verified_in_bundle": 438,
+  "python_api_suite": {
+    "passed": 169,
+    "failed": 0
+  },
+  "System_Lab_Python_API_suite": {
+    "passed": 42,
+    "failed": 0,
+    "preexisting_failures_resolved": [
+      "Registry evidence SHA stale after backend API wiring; current generated file updated only",
+      "Sandbox UNKNOWN metric test now supplies empty in-memory ledger, not live human progress"
+    ]
+  },
+  "migration_bundle_suite": {
+    "passed": 10,
+    "failed": 0
+  },
+  "frontend_tests": "PASS; full counts in external inventories logs",
+  "System_Lab_frontend_suite": {
+    "passed": 31,
+    "failed": 0
+  },
+  "frontend_production_build": "PASS",
+  "known_warnings": [
+    "Existing Starlette TestClient deprecation",
+    "Existing >500kB frontend chunk advisory",
+    "Graphify TS extractor warning for existing VideoIntelligenceReferenceIntake.tsx"
+  ],
+  "public_origin_push": "NOT SAFE: origin publicly visible and historical credential warning exists; no push performed",
+  "private_Git_capsule": "Generated after this commit outside repository; SHA recorded in bundle GIT_CHECKPOINT.txt",
+  "cleanup_deletions": 0
+}

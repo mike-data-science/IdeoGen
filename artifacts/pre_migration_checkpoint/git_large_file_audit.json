@@ -1,0 +1,41 @@
+{
+  "added_or_modified": 196,
+  "above_20MiB": [],
+  "above_50MiB": [],
+  "above_100MiB": [],
+  "largest_committed_new_or_modified": [
+    {
+      "path": "artifacts/pre_migration_checkpoint/git_classification.json",
+      "bytes": 1404815
+    },
+    {
+      "path": "app/src/generated/systemLabRegistry.json",
+      "bytes": 152563
+    },
+    {
+      "path": "backend/server.py",
+      "bytes": 96505
+    },
+    {
+      "path": "artifacts/pre_migration_checkpoint/preservation_hashes.json",
+      "bytes": 56589
+    },
+    {
+      "path": "app/src/components/SystemLab.tsx",
+      "bytes": 47668
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/visual_provenance/graphic_boundary_evaluation_v1.py",
+      "bytes": 32335
+    },
+    {
+      "path": "pipeline/publikclip_pipeline/regional_ground_truth/benchmark_v2.py",
+      "bytes": 29666
+    },
+    {
+      "path": "scripts/analyze_graphic_boundary_validation_v1.py",
+      "bytes": 29661
+    }
+  ],
+  "Gold_index_only_removed": 97
+}

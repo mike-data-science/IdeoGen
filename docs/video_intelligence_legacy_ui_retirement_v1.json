@@ -1,0 +1,639 @@
+{
+  "schema_version": 1,
+  "task": "video_intelligence_legacy_ui_retirement_v1",
+  "gate": "PASSED",
+  "capabilities": [
+    {
+      "id": "analyzer.creator_lookup",
+      "system": "analyzer",
+      "capability": "Creator lookup",
+      "replacement": "Video Intelligence Discover / Creator",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.creator_catalog",
+      "system": "analyzer",
+      "capability": "Creator catalog",
+      "replacement": "Video Intelligence Discover / Creator",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.ranking_and_metadata",
+      "system": "analyzer",
+      "capability": "Ranking and metadata",
+      "replacement": "Video Intelligence Discover / Creator",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.catalog_source_selection",
+      "system": "analyzer",
+      "capability": "Catalog source selection",
+      "replacement": "Video Intelligence Discover / Creator",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.catalog_annotations_and_saved_selection",
+      "system": "analyzer",
+      "capability": "Catalog annotations and saved selection",
+      "replacement": "Discover / Creator / Activity",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Discover Creator advanced controls reuse existing reference flags, manual creator-relative metadata, saved selection and explicit research queue APIs; fixture browser writes only."
+    },
+    {
+      "id": "analyzer.research_activity_and_retry",
+      "system": "analyzer",
+      "capability": "Research activity and retry",
+      "replacement": "Discover / Creator / Activity",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Discover Activity reads existing research queue; failed retry uses existing endpoint; polls only active work."
+    },
+    {
+      "id": "analyzer.source_list",
+      "system": "analyzer",
+      "capability": "Source list",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.source_acquisition",
+      "system": "analyzer",
+      "capability": "Source acquisition",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.analysis_launch",
+      "system": "analyzer",
+      "capability": "Analysis launch",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.analysis_status",
+      "system": "analyzer",
+      "capability": "Analysis status",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.long-form_support",
+      "system": "analyzer",
+      "capability": "Long-form support",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.source_routing",
+      "system": "analyzer",
+      "capability": "Source routing",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.reference_shorts",
+      "system": "analyzer",
+      "capability": "Reference shorts",
+      "replacement": "Library / Source Workspace",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.transcript",
+      "system": "analyzer",
+      "capability": "Transcript",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.story",
+      "system": "analyzer",
+      "capability": "Story",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.visual",
+      "system": "analyzer",
+      "capability": "Visual",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.audio",
+      "system": "analyzer",
+      "capability": "Audio",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.dna_summary",
+      "system": "analyzer",
+      "capability": "DNA summary",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.run_history",
+      "system": "analyzer",
+      "capability": "Run history",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.retry",
+      "system": "analyzer",
+      "capability": "Retry",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.run_provenance",
+      "system": "analyzer",
+      "capability": "Run provenance",
+      "replacement": "Source Analyze / Intelligence / Runs",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.source_dna_field_coverage",
+      "system": "analyzer",
+      "capability": "Source DNA field coverage",
+      "replacement": "Source Intelligence / cached inspectors",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Persisted DNA summary preserves speech signals, story beats, shots, scalar metrics and cross-modal counts; Technical cached artifact exports preserve raw drill-down. Generated output diagnostics remain Projects/operator artifacts."
+    },
+    {
+      "id": "analyzer.worker_claims_leases_and_queues",
+      "system": "analyzer",
+      "capability": "Worker claims leases and queues",
+      "replacement": "Existing research_queue / jobs",
+      "status": "INFRASTRUCTURE_ONLY",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "analyzer.candidate_scores_render_diagnostics_pilot_qa",
+      "system": "analyzer",
+      "capability": "Candidate scores render diagnostics pilot QA",
+      "replacement": "Projects / Editor and operator artifacts",
+      "status": "OPERATOR_ONLY",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Output diagnostics are not source evidence; no algorithm or artifact removed."
+    },
+    {
+      "id": "analyzer.180-second_presentation_gate",
+      "system": "analyzer",
+      "capability": "180-second presentation gate",
+      "replacement": "Duration-independent Video Intelligence",
+      "status": "DEPRECATED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Legacy compatibility endpoints retain filter; user-facing path bypasses it."
+    },
+    {
+      "id": "dataset.source_groups",
+      "system": "dataset",
+      "capability": "Source groups",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.reference_shorts",
+      "system": "dataset",
+      "capability": "Reference shorts",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.training_examples",
+      "system": "dataset",
+      "capability": "Training examples",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.human_reviews",
+      "system": "dataset",
+      "capability": "Human reviews",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.review_history",
+      "system": "dataset",
+      "capability": "Review history",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.needs_fix",
+      "system": "dataset",
+      "capability": "Needs Fix",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.preferences",
+      "system": "dataset",
+      "capability": "Preferences",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.compare",
+      "system": "dataset",
+      "capability": "Compare",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.performance",
+      "system": "dataset",
+      "capability": "Performance",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.source-short_alignment",
+      "system": "dataset",
+      "capability": "Source-short alignment",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.url_intake",
+      "system": "dataset",
+      "capability": "URL intake",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.bulk_intake",
+      "system": "dataset",
+      "capability": "Bulk intake",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.partial_failures",
+      "system": "dataset",
+      "capability": "Partial failures",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.dataset_health",
+      "system": "dataset",
+      "capability": "Dataset Health",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.backup_status",
+      "system": "dataset",
+      "capability": "Backup status",
+      "replacement": "Learning / Review / Compare / canonical Short Detail",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "dataset.saved_unresolved_drafts",
+      "system": "dataset",
+      "capability": "Saved unresolved drafts",
+      "replacement": "Canonical intake route",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Native verified owner routes to source Learning intake; unresolved/conflicting drafts remain directly accessible via VI intake route without mutation."
+    },
+    {
+      "id": "dataset.backup_verify_restore",
+      "system": "dataset",
+      "capability": "Backup verify restore",
+      "replacement": "Existing Dataset CLI",
+      "status": "OPERATOR_ONLY",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Existing Dataset CLI backup, verify-backup and restore retained; local fixture roundtrip passed, no Azure operation."
+    },
+    {
+      "id": "dataset.registry_snapshots_artifacts_and_reverse_edit",
+      "system": "dataset",
+      "capability": "Registry snapshots artifacts and Reverse Edit",
+      "replacement": "Existing Dataset Factory",
+      "status": "INFRASTRUCTURE_ONLY",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": ""
+    },
+    {
+      "id": "routes.legacy_analyzer_and_dataset_routes",
+      "system": "routes",
+      "capability": "Legacy Analyzer and Dataset routes",
+      "replacement": "Native-ID resolver to canonical VI or controlled unresolved state",
+      "status": "REPLACED",
+      "infrastructure_retained": true,
+      "legacy_ui_reachable": false,
+      "notes": "Native-ID resolver or controlled unresolved context; redirects replace history entries, no probable-counterpart lookup."
+    }
+  ],
+  "blockers": [],
+  "initial_blockers": [
+    "analyzer.catalog_annotations_and_saved_selection",
+    "analyzer.research_activity_and_retry",
+    "analyzer.source_dna_field_coverage",
+    "dataset.saved_unresolved_drafts",
+    "dataset.backup_verify_restore",
+    "routes.legacy_analyzer_and_dataset_routes"
+  ],
+  "validated_at": "2026-10-11",
+  "validation": {
+    "backend_fixture_checks": 8,
+    "pre_retirement_browser_checks": 4,
+    "ordinary_blocking_capabilities": 0,
+    "real_data_mode": "read_only",
+    "final_browser_gate": "passed",
+    "focused_backend_tests": 61,
+    "frontend_route_tests": 8,
+    "production_browser_tests": 6,
+    "production_build": "passed",
+    "full_suite_run": false,
+    "data_safety": {
+      "protected_files_unchanged": 58,
+      "analysis_run_rows_unchanged": 33,
+      "catalog_jobs_queue_library_unchanged": true,
+      "shorts": [
+        {
+          "id": "candidate_fe88cfa188d0_question_recut_416800ccfbd2",
+          "title": "Did you create the phrase vibe coding? Who created",
+          "state": "known_generation",
+          "retained": 3
+        },
+        {
+          "id": "candidate_fe88cfa188d0_question_recut_diagnostic_v1",
+          "title": "Question recut",
+          "state": "known_generation",
+          "retained": 3
+        },
+        {
+          "id": "candidate_fe88cfa188d0_safe_full_baseline_v1",
+          "title": "Reference short 3",
+          "state": "unavailable",
+          "retained": 0
+        }
+      ]
+    },
+    "evidence_requests_per_initial_source_mount": {
+      "transcript": 1,
+      "story": 1,
+      "visual": 1,
+      "audio": 1,
+      "analysis_status": 1
+    },
+    "playback_seek_zoom_inspector_extra_evidence_requests": 0,
+    "graphify": "AST-only update completed; existing TSX extractor warning, production TypeScript build passed"
+  },
+  "routes": [
+    {
+      "legacy": "#analyzer (home/list/videos)",
+      "destination": "#video-intelligence/library",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#analyzer-sources / #analyzer/catalog",
+      "destination": "#video-intelligence/discover",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#analyzer-source-detail/{creator_id}",
+      "destination": "#video-intelligence/creator/{creator_id}",
+      "resolution": "native_creator_id"
+    },
+    {
+      "legacy": "#analyzer-detail/{job_id} / #analyzer/detail/{job_id}",
+      "destination": "#video-intelligence/source/{identity}/analyze",
+      "resolution": "unique_native_job_membership"
+    },
+    {
+      "legacy": "#analyzer-research-queue / #analyzer/queue",
+      "destination": "#video-intelligence/discover/activity",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#dataset (overview/collections)",
+      "destination": "#video-intelligence/learning",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#dataset/review",
+      "destination": "#video-intelligence/review",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#dataset/compare",
+      "destination": "#video-intelligence/compare",
+      "resolution": "static_replace_source_chooser"
+    },
+    {
+      "legacy": "#dataset/compare?a={a}&b={b}",
+      "destination": "#video-intelligence/source/{identity}/compare?a={a}&b={b}",
+      "resolution": "unique_shared_native_dataset_source"
+    },
+    {
+      "legacy": "#dataset/source/{dataset_source_id}",
+      "destination": "#video-intelligence/source/{identity}/learning",
+      "resolution": "unique_native_dataset_source_membership"
+    },
+    {
+      "legacy": "#dataset/collection/{batch_id} / #dataset/intake/{batch_id}",
+      "destination": "#video-intelligence/source/{identity}/learning?intake={batch_id} OR #video-intelligence/intake/{batch_id}",
+      "resolution": "compatible_native_owner_or_preserved_unresolved_draft"
+    },
+    {
+      "legacy": "#dataset/short/{short_id} / #dataset/collection/{batch_id}/short/{short_id}",
+      "destination": "#video-intelligence/source/{identity}/short/{short_id}",
+      "resolution": "native_source_and_optional_context_match"
+    },
+    {
+      "legacy": "#dataset/backups",
+      "destination": "#video-intelligence/learning",
+      "resolution": "health_information_in_learning_operator_operations_via_cli"
+    },
+    {
+      "legacy": "#video-intelligence/analyze",
+      "destination": "#video-intelligence/library",
+      "resolution": "static_replace"
+    },
+    {
+      "legacy": "#video-intelligence/analyze/{identity}",
+      "destination": "#video-intelligence/source/{identity}/analyze",
+      "resolution": "canonical_normalization"
+    }
+  ],
+  "operator_access": {
+    "surface": "existing CLI",
+    "module": "ideogen_pipeline.dataset_factory.cli",
+    "operations": [
+      "backup",
+      "verify-backup",
+      "restore"
+    ],
+    "fixture_backend": "local",
+    "azure_tested_in_this_task": false
+  },
+  "real_source": {
+    "identity_id": "source_identity_186ad3ede7866fa0",
+    "duration_s": 2979.021,
+    "reference_shorts": 3,
+    "training_examples": 1,
+    "human_reviews": 5,
+    "preference_pairs": 1,
+    "performance_records": 0,
+    "current_review_states": {
+      "approved": 1,
+      "rejected": 2
+    },
+    "evidence": {
+      "transcript": "available",
+      "story": "available",
+      "visual": "available",
+      "audio": "available",
+      "dna": "missing"
+    },
+    "historical_runs_recorded": false,
+    "mapping_states": [
+      "known_generation",
+      "known_generation",
+      "unavailable"
+    ]
+  },
+  "navigation": {
+    "global": [
+      "Library",
+      "Discover",
+      "Review",
+      "Compare",
+      "Learning"
+    ],
+    "source": [
+      "Overview",
+      "Analyze",
+      "Shorts",
+      "Learning"
+    ],
+    "source_compare": "canonical contextual route linked from Shorts/Detail/Learning; no extra primary source tab"
+  },
+  "remaining_cleanup": [
+    "Deprecated Analyzer and DatasetExplorer shells removed in November 11 maintenance cleanup; compatibility routes and shared components retained",
+    "Legacy compatibility APIs retained; endpoint retirement requires separate usage/deprecation decision",
+    "Generated bundle warning remains; code splitting is outside retirement scope",
+    "No real archived fixture; archived native resolution covered by fixture"
+  ]
+}

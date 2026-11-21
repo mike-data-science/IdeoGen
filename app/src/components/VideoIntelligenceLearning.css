@@ -1,0 +1,48 @@
+.vi-learning { padding: 20px 0; color: var(--pc-text); }
+.vi-learning-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.vi-learning-header .pc-page-title { font-size: 26px; margin: 0 0 8px; }
+.vi-learning h2 { font-size: 18px; margin: 18px 0 12px; }
+.vi-learning h3 { font-size: 15px; margin: 0 0 6px; }
+.vi-learning p { margin: 6px 0 12px; font-size: 14px; }
+.vi-learning-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 18px 0; margin: 0; border-block: 1px solid var(--pc-border); }
+.vi-learning-counts dt { font-size: 12px; color: var(--pc-text-secondary); }
+.vi-learning-counts dd { margin: 6px 0 0; font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.vi-learning-attention, .vi-learning-tabs, .vi-learning-actions, .vi-learning-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.vi-learning-attention { gap: 24px; font-size: 13px; color: var(--pc-text-secondary); }
+.vi-learning-attention a { color: var(--pc-text); }
+.vi-learning-tabs { padding-bottom: 12px; border-bottom: 1px solid var(--pc-border); }
+.vi-learning-tabs [aria-current=page] { color: var(--pc-accent); border-color: var(--pc-accent); background: var(--pc-selected); }
+.vi-learning-records { list-style: none; padding: 0; margin: 0; }
+.vi-learning-records > li { display: flex; align-items: flex-start; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--pc-border); }
+.vi-learning-records > li > div { min-width: 0; }
+.vi-learning-short-image { flex: 0 0 72px; aspect-ratio: 9/16; border-radius: 6px; overflow: hidden; background: var(--pc-hover); }
+.vi-learning-source-image { flex: 0 0 120px; aspect-ratio: 16/9; background: var(--pc-hover); border-radius: 6px; overflow: hidden; }
+.vi-learning-short-image img, .vi-learning-source-image img { width: 100%; height: 100%; object-fit: contain; }
+.vi-learning-short-image span, .vi-learning-source-image span { display: block; padding: 10px; color: var(--pc-text-secondary); font-size: 12px; }
+.vi-learning-short-image img:not([hidden]) + span, .vi-learning-source-image img:not([hidden]) + span { display: none; }
+.vi-learning-facts { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 10px 0; }
+.vi-learning-facts dt { font-size: 12px; text-transform: capitalize; color: var(--pc-text-secondary); }
+.vi-learning-facts dd { margin: 3px 0; font-size: 14px; overflow-wrap: anywhere; }
+.vi-learning details { margin: 12px 0; font-size: 13px; }
+.vi-learning-intake { border: 1px solid var(--pc-border); padding: 12px 16px; border-radius: var(--pc-radius-card); }
+.vi-learning-intake ul { max-height: 300px; overflow-y: auto; list-style: none; padding: 0; }
+.vi-learning-intake li { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 0; border-bottom: 1px solid var(--pc-border); font-size: 13px; }
+.vi-learning-intake li span { min-width: 0; max-width: 60%; overflow-wrap: anywhere; }
+.vi-learning-intake small { flex-basis: 100%; color: var(--pc-text-secondary); }
+.vi-reference-dialog { width: min(640px, calc(100vw - 32px)); max-height: 85dvh; padding: 24px; box-sizing: border-box; background: var(--pc-elevated); color: var(--pc-text); border: 1px solid var(--pc-border); border-radius: var(--pc-radius-card); }
+.vi-reference-dialog::backdrop { background: rgb(20 20 26 / 45%); }
+.vi-reference-dialog header, .vi-reference-dialog footer { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.vi-reference-dialog h2 { margin: 0; font-size: 21px; }
+.vi-reference-dialog p { font-size: 14px; line-height: 1.5; }
+.vi-reference-dialog label { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 14px; }
+.vi-reference-dialog input, .vi-reference-dialog textarea, .vi-reference-dialog select { box-sizing: border-box; max-width: 100%; border: 1px solid var(--pc-border); border-radius: 6px; padding: 10px; background: var(--pc-card); color: var(--pc-text); font: inherit; }
+.vi-reference-dialog textarea { resize: vertical; min-height: 120px; }
+.vi-reference-dialog .vi-learning-check { flex-direction: row; align-items: center; }
+.vi-reference-dialog details { margin: 16px 0; font-size: 14px; }
+.vi-reference-dialog footer { justify-content: flex-end; margin-top: 20px; }
+.vi-reference-drafts { max-height: 300px; overflow-y: auto; }
+.vi-reference-drafts fieldset { margin: 12px 0; border: 1px solid var(--pc-border); border-radius: 6px; min-width: 0; }
+.vi-reference-drafts legend { max-width: 100%; overflow-wrap: anywhere; font-size: 13px; }
+.vi-learning :focus-visible, .vi-reference-dialog :focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+@media (max-width: 1000px) { .vi-learning-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (max-width: 760px) { .vi-learning-header { flex-direction: column; }.vi-learning .pc-button, .vi-reference-dialog .pc-button { min-height: 44px; }.vi-reference-dialog input,.vi-reference-dialog textarea,.vi-reference-dialog select { font-size: 16px; }.vi-learning-source-image { flex-basis: 88px; }.vi-learning-records > li { gap: 12px; } }

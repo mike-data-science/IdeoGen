@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ideogen:RegionalVisualGroundTruthV1",
+  "title": "RegionalVisualGroundTruthV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "review_id",
+    "item_id",
+    "edited_media_id",
+    "edited_timestamp_ms",
+    "region",
+    "blind_review",
+    "machine_evidence_revealed",
+    "assisted_review",
+    "source_timestamp",
+    "interval",
+    "reviewer",
+    "provenance",
+    "completed",
+    "ledger_previous_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "regional_visual_ground_truth_v1"
+    },
+    "review_id": {
+      "type": "string",
+      "pattern": "^truth_[a-f0-9]{64}$"
+    },
+    "item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "edited_media_id": {
+      "type": "string"
+    },
+    "edited_timestamp_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "name",
+        "bbox"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "blind_review": {
+      "type": "object",
+      "required": [
+        "classification",
+        "regional_provenance",
+        "confidence",
+        "notes"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "EXACT_SOURCE",
+            "TRANSFORMED_SOURCE",
+            "SOURCE_NATIVE_LAYOUT",
+            "MIXED_SOURCE_AND_INSERT",
+            "INSERTED_VISUAL",
+            "UNKNOWN"
+          ]
+        },
+        "regional_provenance": {
+          "enum": [
+            "SOURCE",
+            "INSERTED",
+            "UNKNOWN"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "visual_content": {
+          "type": "string",
+          "enum": [
+            "TALKING_HEAD",
+            "SUPPORTING_FOOTAGE",
+            "STILL_IMAGE",
+            "COMPOSED_LAYOUT",
+            "GRAPHIC",
+            "SCREEN_RECORDING",
+            "OTHER_VISUAL",
+            "CANNOT_TELL"
+          ],
+          "description": "Optional human observation of visible content, independent of provenance. Missing in older records; never inferred."
+        }
+      },
+      "additionalProperties": false
+    },
+    "machine_evidence_revealed": {
+      "type": "boolean"
+    },
+    "assisted_review": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "classification",
+            "regional_provenance",
+            "confidence",
+            "notes"
+          ],
+          "properties": {
+            "classification": {
+              "enum": [
+                "EXACT_SOURCE",
+                "TRANSFORMED_SOURCE",
+                "SOURCE_NATIVE_LAYOUT",
+                "MIXED_SOURCE_AND_INSERT",
+                "INSERTED_VISUAL",
+                "UNKNOWN"
+              ]
+            },
+            "regional_provenance": {
+              "enum": [
+                "SOURCE",
+                "INSERTED",
+                "UNKNOWN"
+              ]
+            },
+            "confidence": {
+              "enum": [
+                "HIGH",
+                "MEDIUM",
+                "LOW"
+              ]
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "visual_content": {
+              "type": "string",
+              "enum": [
+                "TALKING_HEAD",
+                "SUPPORTING_FOOTAGE",
+                "STILL_IMAGE",
+                "COMPOSED_LAYOUT",
+                "GRAPHIC",
+                "SCREEN_RECORDING",
+                "OTHER_VISUAL",
+                "CANNOT_TELL"
+              ],
+              "description": "Optional human observation of visible content, independent of provenance. Missing in older records; never inferred."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_timestamp": {
+      "type": "object",
+      "required": [
+        "candidate_ms",
+        "correct",
+        "corrected_ms"
+      ],
+      "properties": {
+        "candidate_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "correct": {
+          "enum": [
+            "YES",
+            "NO",
+            "CANT_TELL",
+            null
+          ]
+        },
+        "corrected_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "interval": {
+      "type": "object",
+      "required": [
+        "start_ms",
+        "end_ms"
+      ],
+      "properties": {
+        "start_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "end_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "blind_interval": {
+      "type": "object",
+      "required": [
+        "start_ms",
+        "end_ms"
+      ],
+      "properties": {
+        "start_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "end_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "interval_review_state": {
+      "enum": [
+        "BLIND",
+        "MACHINE_ASSISTED"
+      ]
+    },
+    "reviewer": {
+      "type": "object",
+      "required": [
+        "id",
+        "reviewed_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "benchmark_version",
+        "source_media_hash",
+        "edited_media_hash",
+        "query_image_hash",
+        "review_revision"
+      ],
+      "properties": {
+        "benchmark_version": {
+          "type": "string"
+        },
+        "source_media_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "edited_media_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "query_image_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "review_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "completed": {
+      "type": "boolean"
+    },
+    "decision_changed": {
+      "type": "boolean"
+    },
+    "ledger_previous_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^truth_[a-f0-9]{64}$"
+    }
+  },
+  "additionalProperties": false
+}
