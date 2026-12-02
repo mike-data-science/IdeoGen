@@ -7,6 +7,7 @@ import json
 import hashlib
 import time
 from pathlib import Path
+from ..artifact_paths import local_broll_artifacts, project_artifact, source_artifact
 from ..candidates.selection import candidate_signature
 
 from ..jobs.queue import Stage, StageContext, StageError
@@ -30,7 +31,13 @@ class RenderStage(Stage):
             return False  # color changed → re-render
         if (ctx.generation_config.get('layout') or {}).get('gaming_split') and data.get('gaming_presentation_version') != 7:
             return False
-        return bool(data.get("outputs")) and all(Path(c["path"]).exists() and Path(c.get("edit_timeline", "")).is_file() for c in data.get("outputs", []))
+        outputs = data.get("outputs")
+        return bool(outputs) and isinstance(outputs, list) and all(
+            isinstance(output, dict)
+            and project_artifact(ctx.job_dir, output.get("path"), preferred_directory="clips") is not None
+            and project_artifact(ctx.job_dir, output.get("edit_timeline"), preferred_directory="clips") is not None
+            for output in outputs
+        )
 
     def run(self, ctx: StageContext) -> dict:
         timeline_build_ms=0.0
@@ -44,11 +51,6 @@ class RenderStage(Stage):
         from ..visual_join_treatment import apply_treatments
         from . import ffmpeg_bin, renderer
 
-        if not ffmpeg_bin.supports_captions():
-            ctx.emit(-1, "No caption-capable ffmpeg found — fetching one…")
-            if not ffmpeg_bin.ensure_capable(progress=lambda f, m: ctx.emit(f, m)):
-                ctx.emit(-1, "Caption burning unavailable — rendering without captions.")
-
         prior = ctx.prior or {}
         ingest = prior.get("ingest")
         diarize = prior.get("diarize")
@@ -58,21 +60,26 @@ class RenderStage(Stage):
         if not (ingest and diarize and events and score and camera):
             raise StageError("Render needs every prior stage output.")
 
-        media_str = ingest.get("media_path", "").replace("\\", "/")
-        media = Path(media_str)
-        if not media.exists():
-            media = ctx.job_dir / Path(media_str).name
-        media = str(media)
-        
+        source = source_artifact(ctx.job_dir, ingest.get("media_path"))
+        curves_path = project_artifact(ctx.job_dir, events.get("curves_path"))
+        if source is None or curves_path is None:
+            raise StageError("Source media or event curves are missing; restore them before rendering.")
+        media = str(source)
+
         probe = ingest["probe"]
         src_w, src_h = int(probe["width"]), int(probe["height"])
         segments = diarize["segments"]
         timeline = events["timeline"]
-        curves = json.loads(Path(events["curves_path"]).read_text())
+        curves = json.loads(curves_path.read_bytes())
         rms = curves["rms"]
         grid = float(curves["grid_sec"])
 
         captions_ok = ffmpeg_bin.supports_captions()
+        if not captions_ok:
+            ctx.emit(-1, "No caption-capable ffmpeg found — fetching one…")
+            captions_ok = ffmpeg_bin.ensure_capable(progress=lambda f, m: ctx.emit(f, m))
+            if not captions_ok:
+                ctx.emit(-1, "Caption burning unavailable — rendering without captions.")
         emoji_ok = ass_mod.emoji_probe() if captions_ok else False
         ctx.emit(-1, f"Emoji support: {'yes' if emoji_ok else 'no (dropping emoji)'}")
 
@@ -106,12 +113,14 @@ class RenderStage(Stage):
         from ..selection_trace import update as trace_selection
         from ..creative_templates import render_variants
         variants = render_variants(ctx.generation_config,clips)
+        configured_broll = (ctx.generation_config.get("broll") or {}).get("local_assets") or []
+        local_broll = local_broll_artifacts(ctx.job_dir, configured_broll)
         trace_selection(ctx.job_dir,"render_start",{"clips":clips,"output_variant_count":len(variants)})
         for i, (moment_index, clip, template_id) in enumerate(variants):
-            traj_path = camera["trajectories"].get(str(moment_index))
-            if not traj_path or not Path(traj_path).exists():
+            traj_path = project_artifact(ctx.job_dir, camera["trajectories"].get(str(moment_index)))
+            if traj_path is None:
                 raise StageError(f"Missing camera trajectory for selected clip {i}; refusing silent output loss")
-            trajectory = json.loads(Path(traj_path).read_text())
+            trajectory = json.loads(traj_path.read_bytes())
             start, end = clip["start"], clip["end"]
             execution = execution_by_candidate.get(clip.get("candidate_id"))
             if not clip.get('candidate_id'):
@@ -194,7 +203,7 @@ class RenderStage(Stage):
                 variant_config.setdefault("layout",{})["template_id"] = template_id
             clip_config, variant = apply_variant(variant_config,clip,src_w,src_h,
                 segments=segments, analysis=prior.get('source_analysis') or prior.get('clipping_evidence') or {},
-                assets=(ctx.generation_config.get('broll') or {}).get('local_assets') or [])
+                assets=local_broll)
             clipping_style = (clip_config.get("layout") or {}).get("clipping_style")
             plan = None
             if clipping_style:
@@ -202,8 +211,8 @@ class RenderStage(Stage):
                 from ..clipping_styles import apply_layout_plan, build_layout_plan
                 ai_clip_plan = ai_edit_by_candidate.get(clip.get("candidate_id"))
                 allow_broll = (clip_config.get('broll') or {}).get('mode') != 'off'
-                broll_assets = list((ctx.generation_config.get("broll") or {}).get("local_assets") or [])
-                if allow_broll and not broll_assets and words and Path(media).is_file():
+                broll_assets = local_broll
+                if allow_broll and not configured_broll and words and Path(media).is_file():
                     from ..broll_pexels import plan_and_fetch_clip_broll
                     broll_assets = plan_and_fetch_clip_broll(
                         ranges=ranges,
@@ -226,6 +235,7 @@ class RenderStage(Stage):
                 face_observations=(ctx.prior.get("source_analysis") or {}).get("raw_visual_observations"),
                 source_width=src_w, source_height=src_h,
                 lufs_target=ctx.settings.lufs_target, true_peak_db=ctx.settings.true_peak_db,
+                project_dir=ctx.job_dir,
             )
             if plan:
                 from ..clipping_styles import compose_camera_trajectory
@@ -252,25 +262,15 @@ class RenderStage(Stage):
                 clip_index=i,
                 enabled=callouts_enabled,
             )
-            from ..sound_design import build_sound_design_plan
-            sfx_enabled = (clip_config.get("user_overrides") or {}).get("enable_sound_design", True) is not False
-            learned_audio_prefs = ((resolved.get("learned_style_plan") or {}).get("preferences") or {}).get("audio_preferences") or {}
-            learned_sfx_rate = ((learned_audio_prefs.get("sfx_events_per_10s") or {}).get("value")
-                                if (learned_audio_prefs.get("sfx_events_per_10s") or {}).get("state") in {"CONFIRMED", "SUPPORTED"} else None)
-            build_sound_design_plan(
-                timeline=resolved,
-                words=words,
-                events=clip_events,
+            from ..sound_design import apply_timeline_sound_design
+            apply_timeline_sound_design(
+                resolved, words, clip_events, project_dir=ctx.job_dir,
                 beats_output_s=(plan or {}).get("meaningful_beats_s") or (),
-                enabled=sfx_enabled,
-                max_sfx_per_10s=float(learned_sfx_rate) if isinstance(learned_sfx_rate, (int, float)) else 1.5,
-                music_asset=(clip_config.get("user_overrides") or {}).get("music_asset"),
-                retention_riser=(clip_config.get("user_overrides") or {}).get("enable_retention_riser", "auto"),
             )
             gaming=(clip_config.get('layout') or {}).get('gaming_split')
             if gaming is not None:
                 from ..gaming_split import attach
-                attach(resolved,gaming)
+                attach(resolved, gaming, project_dir=ctx.job_dir)
             timeline_path = out_dir / f"clip_{i:02d}.edit_timeline_v1.json"
             edit_timeline.save_timeline(resolved, timeline_path)
             caption_items = resolved["tracks"]["captions"]

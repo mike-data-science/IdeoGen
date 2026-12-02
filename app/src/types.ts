@@ -303,7 +303,10 @@ export interface Clip {
 }
 
 export interface RenderOutput {
+  edit_timeline?: string
   thumbnail_path?: string
+  media_url?: string | null
+  thumbnail_url?: string | null
   clip: number
   source_clip_index?: number
   template_id?: string | null
@@ -317,11 +320,13 @@ export interface RenderOutput {
 }
 
 export interface JobResults {
+  clipping_evidence?: { chapter_map?: Record<string, unknown> } | null
   cached_source_available?: boolean
   job_id: string
   dir: string
   ingest: {
     media_path?: string
+    media_url?: string | null
     title: string
     heatmap: unknown[] | null
     probe: { duration_sec: number; width: number; height: number }

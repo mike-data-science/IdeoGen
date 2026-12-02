@@ -1,14 +1,20 @@
 import { ClipPoster } from '../design-system/ClipPoster'
 import { redesignedUI, safeUserMessage } from '../design-system/redesign'
 import { JobProof } from '../design-system/JobProof'
+import { formatClipTime as time } from '../design-system/editEvidence'
 import { useMemo, useState } from 'react'
 import type { Clip, JobResults, ProjectLifecycle, RenderOutput } from '../types'
 import { api } from '../api'
 import {templateFor} from '../creativeTemplates'
 import GoldRetentionModal from './GoldRetentionModal'
+import StudioSidebarLayout from './StudioSidebar'
+import { studioTabHash } from '../studioRoutes'
+import './ClipLibrary.css'
+import SourceChapterMap from './SourceChapterMap'
 
 type Props = {
   results: JobResults
+  projectCount?: number
   lifecycle?: ProjectLifecycle | null
   onBack: () => void
   onCreateClips: () => void
@@ -21,14 +27,6 @@ type ReviewFilter = 'all' | 'unreviewed' | 'approved' | 'rejected'
 type DurationFilter = 'all' | 'under30' | '30to60' | 'over60'
 type Sort = 'recommended' | 'score' | 'duration' | 'source'
 type ClipRow = { out: RenderOutput; clip?: Clip; ordinal: number }
-
-function time(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor(total % 3600 / 60)
-  const rest = String(total % 60).padStart(2, '0')
-  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
-}
 
 function sourcePlatform(source?: string): string | null {
   if (!source) return null
@@ -67,22 +65,21 @@ function ClipCard({ row, jobId, approved, rejected, onOpenDetails, onEdit, onApp
   const headline = clip?.headline?.trim()
   const hook = clip?.hook_line?.trim()
   const summary = clip?.summary?.trim()
-  const score = Math.round(clip?.score ?? out.score)
   return <article className={`pc-clip-card pc-surface${approved ? ' is-approved' : rejected ? ' is-rejected' : ''}`}>
     <button className="pc-clip-preview" type="button" onClick={onOpenDetails} aria-label={`Preview ${label}`}>
-      {redesignedUI ? <ClipPoster output={out} /> : <video src={api.previewUrl(jobId, out.clip)} poster={out.thumbnail_path ? api.fileUrl(out.thumbnail_path) : undefined} muted playsInline preload={out.thumbnail_path ? 'none' : 'metadata'} aria-hidden="true" />}
+      {redesignedUI ? <ClipPoster output={out} /> : <video src={api.previewUrl(jobId, out.clip)} poster={api.clipPosterUrl(out)} muted playsInline preload={api.clipPosterUrl(out) ? 'none' : 'metadata'} aria-hidden="true" />}
       <span className="pc-clip-play"><Icon name="play" /></span>
       <span className="pc-clip-duration pc-data">{time(out.duration)}</span>
+      {clip && <span className="clip-source-badge">{time(clip.start)}–{time(clip.end)} in source</span>}
     </button>
     <div className="pc-clip-content">
       <div className="pc-clip-overline"><span>{label}</span>{approved && <span className="pc-review-state is-approved">Approved in this view</span>}{rejected && <span className="pc-review-state is-rejected">Rejected in this view</span>}</div>
       <h3 className="pc-card-title"><button type="button" onClick={onOpenDetails}>{headline || label}</button></h3>
-      {hook && <p className="pc-clip-hook"><span>{redesignedUI ? 'Hook' : 'Opening'}</span> {hook}</p>}
+      {hook && hook.toLocaleLowerCase() !== headline?.toLocaleLowerCase() && <p className="pc-clip-hook"><span>{redesignedUI ? 'Hook' : 'Opening'}</span> {hook}</p>}
       {redesignedUI
         ? <>{(clip?.why_it_hits?.[0] || clip?.story_angle || summary) && <p className="pc-clip-summary">{clip?.why_it_hits?.[0] || clip?.story_angle || summary}</p>}</>
         : <p className="pc-clip-summary">{summary || 'No transcript excerpt available.'}</p>}
       <div className="pc-clip-facts pc-meta"><span>{time(out.duration)} clip</span>{clip && <span>{time(clip.start)}–{time(clip.end)} in source</span>}</div>
-      {!redesignedUI && Number.isFinite(score) && <div className="pc-clip-score pc-meta" title="Relative ranking used for clip selection; not a prediction of audience performance.">Selection score <strong>{score}</strong><span className="pc-sr-only">. A relative ranking used for clip selection, not a prediction of audience performance.</span></div>}
       <div className="pc-clip-actions">
         <button type="button" className="pc-button pc-button--primary" onClick={onEdit}><Icon name="edit" /> Edit clip</button>
         <a className="pc-button pc-clip-download" href={api.downloadUrl(jobId, out.clip)} aria-label={`Download ${label}`} title={`Download ${label}`}><Icon name="download" /></a>
@@ -92,7 +89,7 @@ function ClipCard({ row, jobId, approved, rejected, onOpenDetails, onEdit, onApp
   </article>
 }
 
-export default function ProjectClips({ results, lifecycle, onBack, onCreateClips, onOpenClipDetails, onEditClip, onOpenAnalytics, onOpenCampaigns }: Props) {
+export default function ProjectClips({ results, projectCount = 1, lifecycle, onBack, onCreateClips, onOpenClipDetails, onEditClip, onOpenAnalytics, onOpenCampaigns }: Props) {
   const outputs = results.render?.outputs ?? []
   const clips = results.score?.clips ?? []
   const title = results.ingest?.title || lifecycle?.title || 'Untitled project'
@@ -163,18 +160,24 @@ export default function ProjectClips({ results, lifecycle, onBack, onCreateClips
     .filter(index => new Set(outputs.filter(out => out.source_clip_index === index).map(out => out.output_variant_id).filter(Boolean)).size > 1)
   const resetFilters = () => { setSearch(''); setReviewFilter('all'); setDurationFilter('all') }
 
-  return <div className="project-view media-gallery-theme">
-    <aside className="project-view-side" aria-label="Project navigation">
-      <div className="project-view-brand"><span className="new-brand-mark" aria-hidden="true">✦</span><span>ideogen.</span></div>
-      <button type="button" className="project-back" onClick={onBack} title="Back to workspace"><Icon name="back" /> Back to workspace</button>
-      <nav className="project-view-nav" aria-label="Project sections">
-        <button type="button" onClick={onOpenAnalytics} title="Analytics"><Icon name="chart" /> Analytics</button>
-        <span className="selected" aria-current="page" title="Clips"><Icon name="clips" /> Clips</span>
-        <button type="button" onClick={onOpenCampaigns} title="Campaigns"><Icon name="campaign" /> Campaigns</button>
-      </nav>
-    </aside>
-    <main className="project-view-main">
-      <header className="project-view-head"><div><div className="project-header-meta"><p className="pc-eyebrow">Project / Generated clips</p><span className={`project-generation-state${outputs.length ? '' : ' is-empty'}`}>{generationState}</span></div><h1 className="pc-page-title">{title}</h1><p className="pc-body">{outputs.length} generated clip{outputs.length === 1 ? '' : 's'}{results.ingest?.probe ? ` · ${time(results.ingest.probe.duration_sec)} source video` : ''}</p></div><div className="project-head-actions"><button type="button" className="pc-button" onClick={() => setShowGoldModal(true)}>{redesignedUI ? 'Reference edits' : '✦ Gold DNA'}</button><button type="button" className="pc-button pc-button--primary" onClick={onCreateClips} title="Open workspace to create clips">Create clips <Icon name="arrow" /></button><button type="button" className="pc-button" onClick={onOpenCampaigns}>Campaigns</button></div></header>
+  return <StudioSidebarLayout currentTab="clips" projectCount={projectCount} onNewVideo={onCreateClips}
+    onNavigate={target => {
+      if (target === 'clips') onBack()
+      else if (target === 'analytics') onOpenAnalytics()
+      else if (target === 'campaigns') onOpenCampaigns()
+      else window.location.hash = target === 'templates' ? '#templates' : target === 'video_intelligence' ? '#video-intelligence/library' : studioTabHash(target) || '#dashboard'
+    }}>
+    <main className="project-view-main clip-library">
+      <button type="button" className="clip-library-back" onClick={onBack}><Icon name="back" /> All projects</button>
+      <header className="project-view-head">
+        <div>
+          <div className="project-header-meta"><span className={`project-generation-state${outputs.length ? '' : ' is-empty'}`}>{generationState}</span></div>
+          <h1 className="pc-page-title">{title}</h1>
+          <p className="pc-body">{outputs.length} clip{outputs.length === 1 ? '' : 's'}{results.ingest?.probe ? ` · ${time(results.ingest.probe.duration_sec)} source video` : ''}</p>
+        </div>
+        <button type="button" className="pc-button" onClick={() => setShowGoldModal(true)}>Reference styles</button>
+      </header>
+      <SourceChapterMap results={results} onOpen={onOpenClipDetails} />
       <section className="project-source pc-surface" aria-label="Source video"><div className="project-source-art">{lifecycle?.thumbnail_url ? <img src={lifecycle.thumbnail_url} alt="" /> : <Icon name="video" />}</div><div className="project-source-info"><span className="pc-eyebrow">Source video</span><strong>{title}</strong><p className="pc-meta">{platform || 'Source'}{results.ingest?.probe ? ` · ${time(results.ingest.probe.duration_sec)}` : ''} · {results.score ? 'Selection complete' : 'Selection unavailable'}</p></div><div className="project-source-count"><strong>{outputs.length}</strong><span>Generated clips</span></div>{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" className="project-source-link">Open source <Icon name="arrow" /></a>}</section>
       {redesignedUI && lifecycle?.status === 'failed' && <p className="cz-error">Some clips could not be rendered. <a href={`#project/${encodeURIComponent(results.job_id)}/lifecycle`}>View progress and retry</a></p>}
       <section className="project-clips" aria-labelledby="project-clips-title"><div className="project-clip-toolbar"><div><h2 className="pc-section-title" id="project-clips-title">Generated clips</h2><p className="pc-meta">{visible.length} of {outputs.length} shown</p></div><div className="project-clip-filters"><label><span className="pc-sr-only">Search clips</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search clips" /></label><label><span className="pc-sr-only">Duration</span><select value={durationFilter} onChange={event => setDurationFilter(event.target.value as DurationFilter)}><option value="all">All durations</option><option value="under30">Under 30s</option><option value="30to60">30–60s</option><option value="over60">Over 60s</option></select></label><label><span className="pc-sr-only">Sort clips</span><select value={sort} onChange={event => setSort(event.target.value as Sort)}><option value="recommended">Recommended order</option><option value="score">Selection score</option><option value="duration">Duration</option><option value="source">Source order</option></select></label></div></div>
@@ -186,7 +189,7 @@ export default function ProjectClips({ results, lifecycle, onBack, onCreateClips
             ))}
           </div>
         )}
-        {redesignedUI && !!outputs.length && <div className="cz-review-actions" aria-label="Clip view and actions">
+        {!!outputs.length && <div className="cz-review-actions clip-library-view" aria-label="Clip view and actions">
           <button type="button" className="pc-button" aria-pressed={!listView} onClick={() => setListView(false)}>Grid</button>
           <button type="button" className="pc-button" aria-pressed={listView} onClick={() => setListView(true)}>List</button>
           <button type="button" className="pc-button" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }}>{selecting ? 'Cancel selection' : 'Select clips'}</button>
@@ -195,12 +198,12 @@ export default function ProjectClips({ results, lifecycle, onBack, onCreateClips
             <option value="">Choose a moment</option>{comparable.map(index => <option value={index} key={index}>Moment {index + 1}</option>)}
           </select></label>}
         </div>}
-        {redesignedUI && selecting && selected.size > 0 && <details className="cz-info"><summary>Download selected clips</summary><ul>
+        {selecting && selected.size > 0 && <details className="cz-info"><summary>Download selected clips</summary><ul>
           {outputs.filter(out => selected.has(out.clip)).map(out => <li key={out.clip}><a href={api.downloadUrl(results.job_id, out.clip)}>Download clip {out.clip + 1}</a></li>)}
         </ul></details>}
         {redesignedUI && compare != null && <section className="cz-info"><h3>Layout variants</h3><div className="cz-compare-grid">
           {variants.map(out => <figure key={out.clip}><video controls playsInline preload="none" src={api.previewUrl(results.job_id, out.clip)}
-            poster={out.thumbnail_path ? api.fileUrl(out.thumbnail_path) : undefined} />
+            poster={api.clipPosterUrl(out)} />
           <figcaption>{out.template_id ? templateFor(out.template_id).name : `Clip ${out.clip + 1}`}</figcaption></figure>)}</div></section>}
         {feedbackMessage && <p role="status">{feedbackMessage}</p>}
         {visible.length ? <div className={`project-clips-grid${listView ? ' cz-clip-list' : ''}`}>{visible.map(row => <div key={row.out.clip}>
@@ -212,5 +215,5 @@ export default function ProjectClips({ results, lifecycle, onBack, onCreateClips
       {redesignedUI && <JobProof jobId={results.job_id} results={results} />}
     </main>
     {showGoldModal && <GoldRetentionModal onClose={() => setShowGoldModal(false)} />}
-  </div>
+  </StudioSidebarLayout>
 }

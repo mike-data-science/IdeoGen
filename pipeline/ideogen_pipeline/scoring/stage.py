@@ -8,12 +8,12 @@ existing T1/T2 scoring path for compatibility.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from ..candidates.selection import candidate_signature
 
 import numpy as np
 
 from ..candidates.windows import detect_candidate_types
+from ..artifact_paths import project_artifact, source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 from ..music import brief as music_brief
 from . import constants as constants_mod
@@ -22,6 +22,17 @@ from . import llm as llm_mod
 from . import rubric
 
 SELECT_COUNT = 12
+
+
+def _legacy_input_identity(ctx):
+    from ..candidates.cache_identity import digest, PROVIDER_FIELDS
+    source=(ctx.prior or {}).get('candidates') or {}
+    if not source.get('input_evidence_identity'): return None
+    try:
+        return digest({'version':1,'evidence':source['input_evidence_identity'],
+            'windows':source.get('candidates'),
+            'provider':{key:getattr(ctx.settings,key,None) for key in PROVIDER_FIELDS}})
+    except (TypeError,ValueError,OverflowError): return None
 
 
 def _transcript_slice(segments: list[dict], start: float, end: float) -> tuple[str, str]:
@@ -141,14 +152,15 @@ def _selection_v2_output(candidates: dict, segments: list[dict]) -> dict:
 
 class ScoreStage(Stage):
     name = "score"
-    schema_version = 3
+    schema_version = 4
 
     def artifacts_ok(self,ctx,data):
         source=(ctx.prior or {}).get('candidates') or {}
         from ..candidates.selection import resolve_target_clip_count
         target=resolve_target_clip_count((getattr(ctx,'generation_config',None) or {}).get('target_clip_count'),((ctx.prior or {}).get('ingest') or {}).get('probe',{}).get('duration_sec'))
         if source.get('selection_version')!='clip-selection-v2':
-            return data.get('portfolio_maximum')==target
+            identity=_legacy_input_identity(ctx)
+            return identity is not None and data.get('input_candidates_identity')==identity and data.get('portfolio_maximum')==target
         return data.get('portfolio_maximum')==source.get('target_clip_count',SELECT_COUNT) and data.get('input_candidate_signature')==candidate_signature(source.get('portfolio') or [])
 
     def run(self, ctx: StageContext) -> dict:
@@ -180,7 +192,10 @@ class ScoreStage(Stage):
 
         segments = diarize["segments"]
         timeline = events["timeline"]
-        curves = json.loads(Path(events["curves_path"]).read_text())
+        curves_path = project_artifact(ctx.job_dir, events.get("curves_path"))
+        if curves_path is None:
+            raise StageError("Event curves are missing; restore them or re-run events.")
+        curves = json.loads(curves_path.read_bytes())
         arousal = np.asarray(curves.get("arousal", []), dtype=float)
         arousal_grid = float(curves.get("arousal_grid_sec", 0.5))
         arousal_source = curves.get("arousal_source", "dsp-proxy")
@@ -323,17 +338,12 @@ class ScoreStage(Stage):
                 entry["deep_pass"] = None
 
         # T2 visual pass + music brief on finalists only.
-        supports_vision = client.backend == "gemini" if client else False
+        media_path = source_artifact(ctx.job_dir, ingest.get("media_path")) if client and client.backend == "gemini" else None
         for j, entry in enumerate(finalists):
             ctx.emit(0.6 + j / max(1, len(finalists)) * 0.35, f"Visual pass {j + 1}/{len(finalists)}…")
             visual = None
-            if supports_vision:
+            if media_path is not None:
                 times = frames_mod.sample_times(entry["start"], entry["end"], scene_times)
-                media_str = ingest.get("media_path", "").replace("\\", "/")
-                media_path = Path(media_str)
-                if not media_path.exists():
-                    media_path = ctx.job_dir / Path(media_str).name
-                    
                 imgs = frames_mod.extract_frames(
                     str(media_path), times, ctx.job_dir / "t2frames"
                 )
@@ -401,6 +411,7 @@ class ScoreStage(Stage):
 
         return {
             "llm_mode": llm_mode,
+            "input_candidates_identity": _legacy_input_identity(ctx),
             "model": client.model if client else "manual",
             "llm_generation": client.generation_metadata() if client else {
                 "thinking_enabled": None,

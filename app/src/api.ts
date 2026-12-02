@@ -2,6 +2,8 @@ import type { LearningProjection, LearningSection, DatasetHealth, ReferenceIntak
 import type { JobResults, JobSummary, ProjectLifecycle, LoopOverview, SetupState, SyncSummary, Campaign, CampaignFull, CampaignVideo, CampaignClip, CampaignMoment, AnalyzerVideoSummary, AnalyzerVideoDetail, CreatorPerformanceLabel, CreatorSelectionReason, CreatorSource, CreatorSourceDetail, CreatorSourceVideo, QueueSelectedResult, ResearchQueueItem, EditStyleProfile, GenerationConfig, LibraryItem, LibraryResponse, SourcePreview, SourceAddResult, SourceIntakeStart, SourceIntakeStatus, LibraryAnalysisStatus, SourceIntelligence, LibraryTranscript, LibraryStory, LibraryVisual, LibraryAudio, SourceRemovalCheck, ReferenceShortOverlay, ReferenceShortDetail } from './types'
 
 import type { CreatorLookup, CatalogLibraryResult, CreatorCatalog, CreatorCatalogList, RepairLineageProjection, RepairRequestRecord, CompareProjection, ReviewDetailItem, ReviewQueueResponse, GoldClipsResponse } from './types'
+import { isDemoMode } from './demo/transport'
+import { sampleProject, sampleVideo } from './demo/data'
 
 const API = '/api'
 
@@ -40,6 +42,7 @@ let _ws: WebSocket | null = null
 let _wsReconnectTimer: ReturnType<typeof setTimeout> | null = null
 
 function _ensureWs() {
+  if (isDemoMode()) return
   if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) return
   
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -79,6 +82,7 @@ export function listen<T = unknown>(
 /* ---- file URL helper ---- */
 
 function fileUrl(absolutePath: string): string {
+  if (isDemoMode() && /^\/(?:demo-media|showcase-media)\//.test(absolutePath)) return absolutePath
   // Convert an absolute filesystem path to a /media/ URL.
   // The backend serves files from IDEOGEN_HOME at /media/.
   // Paths look like: .../.ideogen/jobs/<id>/render_0.mp4
@@ -92,6 +96,34 @@ function fileUrl(absolutePath: string): string {
   }
   // fallback: try to use the path as-is
   return `/media/${absolutePath.replace(/\\/g, '/')}`
+}
+
+function overlayImageUrl(jobId: string, clipIndex: number, overlay: { id: string; image_path: string; source: string },
+                         draft = false) {
+  if (!overlay.image_path) return undefined
+  if (isDemoMode()) return fileUrl(overlay.image_path)
+  const query = new URLSearchParams({ overlay_id: overlay.id })
+  if (draft) {
+    query.set('draft_ref', overlay.image_path)
+    if (overlay.source === 'upload') query.set('imported', 'true')
+  }
+  return `/api/jobs/${encodeURIComponent(jobId)}/clips/${clipIndex}/overlay-image?${query}`
+}
+
+function sourceMediaUrl(source?: { media_url?: string | null; media_path?: string } | null, projectDir?: string) {
+  if (source?.media_url !== undefined) return source.media_url ?? undefined
+  const path = source?.media_path
+  if (!path) return undefined
+  const legacyPath = projectDir && !/^(?:[/\\]|[a-z]:)/i.test(path) ? `${projectDir}/${path}` : path
+  return fileUrl(legacyPath)
+}
+
+function originalClipUrl(output: { media_url?: string | null; path: string }) {
+  return sourceMediaUrl({ media_url: output.media_url, media_path: output.path })
+}
+
+function clipPosterUrl(output: { thumbnail_url?: string | null; thumbnail_path?: string }) {
+  return sourceMediaUrl({ media_url: output.thumbnail_url, media_path: output.thumbnail_path })
 }
 
 /* ---- API object ---- */
@@ -187,9 +219,9 @@ export const api = {
   jobLifecycle: (jobId: string) => get<ProjectLifecycle>(`/jobs/${encodeURIComponent(jobId)}/lifecycle`),
   listJobs: () => get<JobSummary[]>('/jobs'),
   previewUrl: (jobId: string, clipIndex: number, revision = 0) =>
-    `${API}/jobs/${encodeURIComponent(jobId)}/clips/${clipIndex}/preview?v=${revision}`,
+    isDemoMode() && sampleProject(jobId) ? sampleVideo(jobId) : `${API}/jobs/${encodeURIComponent(jobId)}/clips/${clipIndex}/preview?v=${revision}`,
   downloadUrl: (jobId: string, clipIndex: number) =>
-    `${API}/jobs/${encodeURIComponent(jobId)}/clips/${clipIndex}/download`,
+    isDemoMode() && sampleProject(jobId) ? sampleVideo(jobId) : `${API}/jobs/${encodeURIComponent(jobId)}/clips/${clipIndex}/download`,
   saveGeminiKey: (key: string) => post<boolean>('/settings/gemini-key', { key }),
   savePexelsKey: (key: string) => post<boolean>('/settings/pexels-key', { key }),
   setupState: () => get<SetupState>('/setup'),
@@ -212,7 +244,7 @@ export const api = {
     // Trigger a browser download
     const params = new URLSearchParams()
     if (title) params.set('title', title)
-    const url = `${API}/jobs/${jobId}/clips/${clipIndex}/download?${params}`
+    const url = isDemoMode() && sampleProject(jobId) ? sampleVideo(jobId) : `${API}/jobs/${jobId}/clips/${clipIndex}/download?${params}`
     const a = document.createElement('a')
     a.href = url
     a.download = `${title || 'clip'}.mp4`
@@ -221,8 +253,8 @@ export const api = {
   },
 
   // Edit commands
-  editTool: (jobId: string, editCmd: string, body?: Record<string, unknown>) =>
-    post(`/jobs/${jobId}/edit/${editCmd}`, body),
+  editTool: <T = unknown>(jobId: string, editCmd: string, body?: Record<string, unknown>) =>
+    post<T>(`/jobs/${jobId}/edit/${editCmd}`, body),
   runEditRender: (jobId: string, clipIndex: number) =>
     post(`/jobs/${jobId}/clips/${clipIndex}/render`),
   submitClipFeedback: (jobId: string, clipIndex: number, label: 'approved' | 'rejected' | 'neutral', reason?: string) =>
@@ -377,4 +409,8 @@ export const api = {
   },
 
   fileUrl,
+  overlayImageUrl,
+  sourceMediaUrl,
+  originalClipUrl,
+  clipPosterUrl,
 }

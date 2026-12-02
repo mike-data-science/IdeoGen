@@ -91,12 +91,12 @@ export function GamingSplitTemplate({ onBrowse, onOpenProject }: Props) {
         (job.source === link || (videoId && youtubeVideoId(job.source) === videoId)))
       const result = project && await api.jobResults(project.id)
       if (request !== previewRequest.current) return
-      const media = result?.ingest?.media_path
-      if (!media || !result) {
+      const mediaUrl = result && api.sourceMediaUrl(result.ingest, result.dir)
+      if (!mediaUrl) {
         setPreviewMessage('No local copy found in Projects. Enter the panel bounds below or choose a local recording.')
         return
       }
-      setPreviewUrl(api.fileUrl(media.startsWith('/') ? media : result.dir + '/' + media))
+      setPreviewUrl(mediaUrl)
     } catch {
       if (request === previewRequest.current) setPreviewMessage('Could not load the project source. You can enter the panel bounds below.')
     } finally {

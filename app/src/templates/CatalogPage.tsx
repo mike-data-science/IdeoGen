@@ -6,10 +6,10 @@ import { listTemplates } from './templateRegistry'
 import { TemplateMotionPreview, templateMotionPoster } from './TemplateMotionPreview'
 import { studioTabHash } from '../studioRoutes'
 import { WorkspaceHeading } from '../components/WorkspacePanels'
-import { AppTopNav } from '../components/AppTopNav'
+import StudioSidebarLayout from '../components/StudioSidebar'
 import '../styles/media-gallery.css'
 
-interface Props { onSelectTemplate: (templateId: string) => void; proofJobId?: string }
+interface Props { onSelectTemplate: (templateId: string) => void; proofJobId?: string; projectCount?:number }
 
 const categories: { id: TemplateCategory; label: string }[] = [
   { id: 'all', label: 'All formats' }, { id: 'clipping', label: 'Clipping & gaming' },
@@ -24,7 +24,7 @@ const examples = [
   { id: 'character-story', label: 'Story', still: '/showcase-media/frames/story.webp', stillLabel: 'Example frame', headline: 'Build a story with characters', description: 'Preview the character, backdrop, and captions together.' },
 ] satisfies Array<{ id: TemplateId; label: string; still: string; stillLabel: string; headline: string; description: string }>
 
-export function CatalogPage({ onSelectTemplate, proofJobId }: Props) {
+export function CatalogPage({ onSelectTemplate, proofJobId,projectCount=0 }: Props) {
   const [category, setCategory] = useState<TemplateCategory>('all')
   const templates = listTemplates('all')
   const visible = category === 'all' ? templates : templates.filter((item) => item.category === category)
@@ -36,8 +36,7 @@ export function CatalogPage({ onSelectTemplate, proofJobId }: Props) {
     if (hash) window.location.hash = hash
   }
 
-  return <div className="catalog-shell media-gallery-theme">
-    <AppTopNav currentTab="templates" onNavigate={navigate} onNewVideo={() => navigate('home')} />
+  return <StudioSidebarLayout currentTab="templates" projectCount={projectCount} onNavigate={navigate} onNewVideo={()=>navigate('home')}><div className="catalog-shell media-gallery-theme creative-catalog">
     <main className="catalog-main-content">
       <WorkspaceHeading title="Templates" description="Watch a preview and pick a format for your footage." />
       {redesignedUI && <section className="cz-catalog-start cz-info"><div><h2>Clip a long video</h2><p>Turn a recording into short clips with your chosen layout and look.</p></div><a className="pc-button" href="#home">Try with your video</a></section>}
@@ -82,6 +81,6 @@ export function CatalogPage({ onSelectTemplate, proofJobId }: Props) {
       </section>
       {redesignedUI && proofJobId && <JobProof jobId={proofJobId} />}
     </main>
-  </div>
+  </div></StudioSidebarLayout>
 }
 export default CatalogPage

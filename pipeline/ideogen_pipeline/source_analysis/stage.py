@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+from ..artifact_paths import source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 from .captions import build_caption_system, measure_text_style
 from .core import classify_text_tracks, merge_ocr_detections, normalize_bbox, normalize_layout_signature
@@ -19,11 +20,6 @@ from .core import classify_text_tracks, merge_ocr_detections, normalize_bbox, no
 SAMPLE_INTERVAL_SEC = 1.0
 MAX_SAMPLES = 64
 OCR_MIN_CONFIDENCE = 0.45
-
-
-def _media_path(job_dir: Path, ingest: dict[str, Any]) -> Path:
-    raw = Path(str(ingest.get("media_path") or "media.mkv").replace("\\", "/"))
-    return raw if raw.exists() else job_dir / raw.name
 
 
 def _timestamps(duration: float, scenes: list[float]) -> list[float]:
@@ -121,8 +117,8 @@ class SourceAnalysisStage(Stage):
         asr = prior.get("asr") or {}
         if not ingest:
             raise StageError("Source analysis needs the ingest stage output.")
-        media = _media_path(ctx.job_dir, ingest)
-        if not media.exists():
+        media = source_artifact(ctx.job_dir, ingest.get("media_path") or "media.mkv")
+        if media is None:
             raise StageError("Source media missing — re-run ingest.")
         probe = ingest.get("probe") or {}
         duration = float(probe.get("duration_sec") or 0)

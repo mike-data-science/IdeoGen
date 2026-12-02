@@ -1,8 +1,14 @@
 import { redesignedUI, safeUserMessage } from '../design-system/redesign'
 import CaptionPresetPreview from './CaptionPresetPreview'
 import { CAPTION_PRESETS, DEFAULT_CAPTION_PRESET, cleanCaptionColor, captionPresetForConfig } from '../creativePresets'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { api, listen } from '../api'
+import { isDemoMode } from '../demo/transport'
+import './EditorWorkspace.css'
+import { createEditorSaveQueue } from './editorSaveQueue'
+import CaptionCorrectionPanel from './CaptionCorrectionPanel'
+import { type CaptionCorrection, correctedCaption } from './captionCorrections'
+import { projectSourceTime, sourceAtOutputTime } from '../design-system/editEvidence'
 
 /**
  * The per-clip timeline editor. One horizontal timeline over a ±45s context
@@ -12,31 +18,45 @@ import { api, listen } from '../api'
  */
 
 interface Word { word: string; start: number; end: number; speaker?: number }
-interface Cut { start: number; end: number; kept: boolean; reason: string }
+type SourceRange = [number, number]
+interface Cut {
+  start: number; end: number; kept: boolean; reason: string
+  active: boolean; kept_pause_indexes: number[]
+}
+interface PausePreview { cuts: Cut[]; ranges: SourceRange[] }
 interface OverlayItem {
   id: string; query: string; source: string; image_path: string
   start: number; end: number; x: number; y: number; scale: number
   animation: string; phrase: string
 }
+type OverlayEdge = 'l' | 'r'
+type TimelineDrag = { kind: 'bound-l' | 'bound-r' | 'scrub' }
+  | { kind: 'overlay'; id: string; anchor: number; edge?: OverlayEdge }
 interface EditState {
   start: number; end: number
   caption_preset: string | null; camera_mode: string | null
   remove_dead_space: boolean; disabled_cuts: number[]
+  kept_pauses?: SourceRange[] | null
   overlays: OverlayItem[]
+  caption_corrections?: CaptionCorrection[]
+  cut_policy?: 'inherit'|'manual'
+  retained_ranges?: SourceRange[] | null
 }
 interface EditContext {
   ok: boolean
   window: { start: number; end: number }
   media_path: string
+  media_url?: string | null
   probe: { width: number; height: number }
-  trajectory: { fps: number; frames: number[][] } | null
+  trajectory: { fps: number; frames: number[][]; source_start: number; source_end: number } | null
   edit: EditState
   words: Word[]
   rms: number[]
   rms_grid: number
   events: { type: string; start: number; end: number }[]
-  auto_cuts: Cut[]
+  pause_preview: PausePreview
   run_caption_preset: string
+  caption_correction_audit?: { unapplied?: CaptionCorrection[] }
   caption_style?: {
     font: string; size: number; position: { y: number }; display_mode: string; words_per_phrase: number
     base_color: string; active_color: string; stroke_width: number; stroke_color: string
@@ -48,10 +68,31 @@ const PRESETS = CAPTION_PRESETS.map(preset => preset.id)
 const CAMERAS = ['cut', 'pan', 'locked']
 const ANIMS = ['none', 'pop', 'ping']
 
+function overlayTiming(overlay: OverlayItem, delta: number, duration: number, edge?: OverlayEdge) {
+  if (delta === 0) return { start: overlay.start, end: overlay.end }
+  const end = Math.min(duration, overlay.end)
+  const length = end - overlay.start
+  const minimum = Math.min(.4, length)
+  if (edge === 'l') return { start: Math.max(0, Math.min(end - minimum, overlay.start + delta)), end }
+  if (edge === 'r') return { start: overlay.start, end: Math.max(overlay.start + minimum, Math.min(duration, end + delta)) }
+  const start = Math.max(0, Math.min(duration - length, overlay.start + delta))
+  return { start, end: start + length }
+}
+
 function fmt(t: number): string {
   const m = Math.floor(t / 60)
   const s = (t % 60).toFixed(1)
   return `${m}:${s.padStart(4, '0')}`
+}
+
+function pausePreviewKey(edit: EditState | null | undefined): string {
+  if (!edit) return ''
+  const { start, end, cut_policy, remove_dead_space } = edit
+  return JSON.stringify({
+    start, end, cut_policy: cut_policy ?? 'manual', remove_dead_space,
+    retained_ranges: edit.retained_ranges ?? null,
+    kept_pauses: edit.kept_pauses ?? null, disabled_cuts: edit.disabled_cuts,
+  })
 }
 
 interface Props {
@@ -73,9 +114,26 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   const [suggesting, setSuggesting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedOverlay, setSelectedOverlay] = useState<string | null>(null)
+  const [settingsTab, setSettingsTab] = useState<'captions' | 'framing'>('captions')
+  const [saveStatus,setSaveStatus]=useState<'saved'|'saving'|'error'>('saved')
+  const [saveError,setSaveError]=useState('')
+  const saveMounted=useRef(true)
+  const editorIdentity=`${jobId}:${clipIndex}`
+  const activeIdentity=useRef(editorIdentity)
+  activeIdentity.current=editorIdentity
+  const loadRequest=useRef(0)
+  const saveQueue=useMemo(()=>createEditorSaveQueue<EditState>(
+    value=>api.saveClipEdits(jobId,{[String(clipIndex)]:value}),
+    value=>{if(saveMounted.current && activeIdentity.current===editorIdentity){setSavedEdit(value);setSaveStatus('saved');setSaveError('')}},
+    err=>{if(saveMounted.current && activeIdentity.current===editorIdentity){setSaveStatus('error');setSaveError(safeUserMessage(err instanceof Error?err.message:null,'Could not save changes. Retry before leaving.'))}},
+  ),[jobId,clipIndex])
+  useEffect(()=>{saveMounted.current=true;return()=>{saveMounted.current=false}},[])
   const railRef = useRef<HTMLDivElement>(null)
+  const overlayRailRef = useRef<HTMLDivElement>(null)
+  const overlayPlayheadRef = useRef<HTMLDivElement>(null)
+  const [draggingBounds, setDraggingBounds] = useState(false)
   const dragBaseline = useRef<EditState | null>(null)
-  const dragRef = useRef<{ kind: string; id?: string; edge?: 'l' | 'r' } | null>(null)
+  const dragRef = useRef<TimelineDrag | null>(null)
   const monitorDragRef = useRef<{ id: string; el: HTMLImageElement } | null>(null)
 
   // --- source-monitor player state ---------------------------------------
@@ -84,30 +142,74 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   const playheadRef = useRef<HTMLDivElement>(null)     // moved via rAF, no re-render
   const [playing, setPlaying] = useState(false)
   const [timeLabel, setTimeLabel] = useState('')
+  const [visibleOverlays, setVisibleOverlays] = useState<string[]>([])
+  const visibleOverlaysRef = useRef<string[]>([])
   const editRef = useRef<EditState | null>(null)       // rAF reads latest edit
   editRef.current = edit
   const ctxRef = useRef<EditContext | null>(null)
   ctxRef.current = ctx
-  const cutsRef = useRef<Cut[]>([])
+  const [pauseResponse, setPauseResponse] = useState<{ key: string; preview: PausePreview | null } | null>(null)
+  const [pauseRetry, setPauseRetry] = useState(0)
+  const pauseKey = pausePreviewKey(edit)
+  const inherited = edit?.cut_policy === 'inherit' && !!edit.retained_ranges?.length
+  const initialPreview = pauseKey === pausePreviewKey(ctx?.edit) ? ctx?.pause_preview : undefined
+  const needsPreview = !initialPreview && (!!edit?.remove_dead_space || inherited)
+  const responseKey = JSON.stringify([editorIdentity, pauseKey])
+  const currentResponse = pauseResponse?.key === responseKey ? pauseResponse : null
+  let pausePreview: PausePreview | null = initialPreview ?? null
+  if (needsPreview) pausePreview = currentResponse?.preview ?? null
+  else if (!pausePreview && edit) pausePreview = { ranges: [[edit.start, edit.end]], cuts: [] }
+  const pausePreviewRef = useRef(pausePreview)
+  pausePreviewRef.current = pausePreview
+  const outputDuration = pausePreview?.ranges.reduce((elapsed, [a, b]) => elapsed + (b - a), 0) ?? 0
+  const outputDurationRef = useRef(outputDuration)
+  outputDurationRef.current = outputDuration
   const seekPending = useRef<number | null>(null)
 
+  useEffect(() => {
+    if (!needsPreview || draggingBounds) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      api.editTool<PausePreview>(jobId, 'pause-preview', JSON.parse(pauseKey))
+        .then(preview => { if (!cancelled) setPauseResponse({ key: responseKey, preview }) })
+        .catch(() => { if (!cancelled) setPauseResponse({ key: responseKey, preview: null }) })
+    }, 180)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [jobId, pauseKey, responseKey, needsPreview, pauseRetry, draggingBounds])
+
   const reload = useCallback(() => {
+    const version=++loadRequest.current
     api.editTool(jobId, 'context', { clip: clipIndex })
       .then((c: any) => {
+        if(version!==loadRequest.current)return
         setCtx(c as EditContext)
         setEdit((c as EditContext).edit)
         setSavedEdit((c as EditContext).edit)
       })
-      .catch((e: unknown) => setError(String(e)))
+      .catch((e: unknown) => {if(version===loadRequest.current)setError(String(e))})
   }, [jobId, clipIndex])
 
-  useEffect(reload, [reload])
+  useEffect(()=>{reload();return()=>{++loadRequest.current}}, [reload])
+  useEffect(()=>{
+    const protectDraft=(event:BeforeUnloadEvent)=>{
+      if(edit && savedEdit && JSON.stringify(edit)!==JSON.stringify(savedEdit)) {
+        event.preventDefault();event.returnValue=''
+      }
+    }
+    window.addEventListener('beforeunload',protectDraft)
+    return()=>window.removeEventListener('beforeunload',protectDraft)
+  },[edit,savedEdit])
 
   useEffect(() => {
     let un: (() => void) | null = null
-    listen<{ event: string; message?: string; ok?: boolean; error?: string }>(
+    let disposed = false
+    listen<{ event: string; job_id?: string; clip_index?: number; message?: string; ok?: boolean; error?: string }>(
       'pipeline-event',
       ({ payload }) => {
+        if (payload.job_id !== jobId || payload.clip_index !== clipIndex) return
         if (payload.event === 'progress') setRenderMsg(payload.message ?? '')
         if (payload.event === 'result') {
           setRendering(false)
@@ -117,9 +219,9 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           } else setError(String(payload.error))
         }
       }
-    ).then((u) => (un = u))
-    return () => un?.()
-  }, [onRendered])
+    ).then((u) => { if (disposed) u(); else un = u })
+    return () => { disposed = true; un?.() }
+  }, [onRendered, jobId, clipIndex])
 
   const win = ctx?.window
   const span = win ? win.end - win.start : 1
@@ -137,6 +239,21 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
     },
     [win, span]
   )
+
+  const outputTimeFromClientX = useCallback((clientX: number) => {
+    const rect = overlayRailRef.current?.getBoundingClientRect()
+    if (!rect?.width || !outputDuration) return null
+    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) * outputDuration
+  }, [outputDuration])
+
+  function startOverlayDrag(event: ReactMouseEvent, id: string, edge?: OverlayEdge) {
+    event.stopPropagation()
+    const anchor = outputTimeFromClientX(event.clientX)
+    if (event.button !== 0 || anchor === null || rendering || suggesting) return
+    event.preventDefault()
+    setSelectedOverlay(id)
+    dragRef.current = { kind: 'overlay', id, anchor, edge }
+  }
 
   // ---- player mechanics ---------------------------------------------------
   // Throttled latest-wins seek: while the decoder is mid-seek, remember only
@@ -186,40 +303,48 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           const Ch = stage.clientHeight
           const traj = c.trajectory
           let crop: number[]
-          if (traj && traj.frames.length) {
-            const idx = Math.max(
-              0,
-              Math.min(traj.frames.length - 1, Math.round((t - e.start) * traj.fps))
-            )
+          if (traj && traj.frames.length && t >= traj.source_start && t < traj.source_end) {
+            const idx = Math.min(traj.frames.length - 1, Math.floor((t - traj.source_start) * traj.fps))
             crop = traj.frames[idx]
           } else {
             const h = v.videoHeight
             const w = (h * 9) / 16
             crop = [(v.videoWidth - w) / 2, 0, w, h]
           }
-          const [cx, cy, cw, chh] = crop
+          const [cx, cy, , chh] = crop
           const s = Ch / chh
           v.style.width = `${v.videoWidth * s}px`
           v.style.maxWidth = 'none'
           v.style.transform = `translate(${-cx * s}px, ${-cy * s}px)`
-          void cw
         }
         setTimeLabel(`${fmt(t)} / out ${fmt(e.end)}`)
+        const ranges = pausePreviewRef.current?.ranges
+        const output = ranges ? projectSourceTime(t, ranges) : null
+        const overlayPlayhead = overlayPlayheadRef.current
+        if (overlayPlayhead && outputDurationRef.current > 0) {
+          overlayPlayhead.style.left = `${100 * (output?.time ?? 0) / outputDurationRef.current}%`
+        }
+        const active = output?.retained
+          ? e.overlays.filter(overlay => overlay.start <= output.time && output.time < overlay.end).map(overlay => overlay.id)
+          : []
+        if (active.length !== visibleOverlaysRef.current.length ||
+            active.some((id, index) => id !== visibleOverlaysRef.current[index])) {
+          visibleOverlaysRef.current = active
+          setVisibleOverlays(active)
+        }
         if (!v.paused) {
-          // skip active dead-space cuts during preview playback
-          if (e.remove_dead_space) {
-            for (let i = 0; i < cutsRef.current.length; i++) {
-              const c = cutsRef.current[i]
-              if (!c.kept && !e.disabled_cuts.includes(i) && t >= c.start && t < c.end - 0.05) {
-                v.currentTime = c.end
-                break
-              }
-            }
-          }
-          if (t >= e.end) {
+          if (!ranges) {
             v.pause()
             setPlaying(false)
-            v.currentTime = e.start
+          } else if (!v.seeking) {
+            const next = ranges.find(([, end]) => t < end)
+            if (!next) {
+              v.pause()
+              setPlaying(false)
+              seekTo(ranges[0][0])
+            } else if (t < next[0]) {
+              seekTo(next[0])
+            }
           }
         }
       }
@@ -227,25 +352,22 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [win, span])
-
-  useEffect(() => {
-    cutsRef.current = ctx?.auto_cuts ?? []
-  }, [ctx])
+  }, [win, span, seekTo])
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current
-    const e = editRef.current
-    if (!v || !e) return
+    if (!v) return
     if (v.paused) {
-      if (v.currentTime < e.start - 0.01 || v.currentTime >= e.end - 0.05) v.currentTime = e.start
-      void v.play()
-      setPlaying(true)
+      const ranges = pausePreviewRef.current?.ranges
+      if (!ranges?.length) return
+      const next = ranges.find(([, end]) => v.currentTime < end) ?? ranges[0]
+      if (v.currentTime < next[0] || v.currentTime >= next[1]) seekTo(next[0])
+      void v.play().then(() => setPlaying(!v.paused)).catch(() => setPlaying(false))
     } else {
       v.pause()
       setPlaying(false)
     }
-  }, [])
+  }, [seekTo])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -270,31 +392,42 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   }, [ctx])
 
   useEffect(() => {
+    function applyDrag(current: EditState, next: EditState) {
+      dragBaseline.current ??= current
+      editRef.current = next
+      setEdit(next)
+    }
     function onMove(e: MouseEvent) {
       const drag = dragRef.current
-      if (!drag || !edit) return
-      if (redesignedUI && drag.kind !== 'scrub' && !dragBaseline.current) dragBaseline.current = edit
-      const t = fromClientX(e.clientX)
-      if (drag.kind === 'bound-l') {
-        setEdit({ ...edit, start: Math.min(t, edit.end - 3) })
-        seekTo(t) // show the exact frame being cut to
-      } else if (drag.kind === 'bound-r') {
-        setEdit({ ...edit, end: Math.max(t, edit.start + 3) })
-        seekTo(t)
-      }
-      else if (drag.kind === 'scrub') seekTo(t)
-      else if (drag.kind === 'ov' && drag.id) {
-        setEdit({
-          ...edit,
-          overlays: edit.overlays.map((o) => {
-            if (o.id !== drag.id) return o
-            const rel = t - edit.start
-            if (drag.edge === 'l') return { ...o, start: Math.min(rel, o.end - 0.4) }
-            if (drag.edge === 'r') return { ...o, end: Math.max(rel, o.start + 0.4) }
-            const dur = o.end - o.start
-            return { ...o, start: Math.max(0, rel - dur / 2), end: Math.max(dur, rel + dur / 2) }
-          })
+      const current = editRef.current
+      if (!drag || !current || !win) return
+      if (drag.kind === 'overlay') {
+        const pointer = outputTimeFromClientX(e.clientX)
+        const original = (dragBaseline.current ?? current).overlays.find(overlay => overlay.id === drag.id)
+        const item = current.overlays.find(overlay => overlay.id === drag.id)
+        if (pointer === null || !original || !item) return
+        const timing = overlayTiming(original, pointer - drag.anchor, outputDuration, drag.edge)
+        if (timing.start === item.start && timing.end === item.end) return
+        applyDrag(current, {
+          ...current,
+          overlays: current.overlays.map(overlay => overlay.id === drag.id ? { ...overlay, ...timing } : overlay),
         })
+        return
+      }
+      const t = fromClientX(e.clientX)
+      if (drag.kind === 'bound-l' || drag.kind === 'bound-r') {
+        const original = dragBaseline.current ?? current
+        const minimum = Math.min(3, original.end - original.start)
+        const start = drag.kind === 'bound-l' ? Math.max(win.start, Math.min(t, current.end - minimum)) : current.start
+        const end = drag.kind === 'bound-r' ? Math.min(win.end, Math.max(t, current.start + minimum)) : current.end
+        if (start === current.start && end === current.end) return
+        const next = start === original.start && end === original.end
+          ? original
+          : { ...current, start, end, cut_policy: 'manual' as const, retained_ranges: null }
+        applyDrag(current, next)
+        seekTo(drag.kind === 'bound-l' ? start : end)
+      } else if (drag.kind === 'scrub') {
+        seekTo(t)
       }
     }
     function onMonitorMove(e: MouseEvent) {
@@ -307,22 +440,26 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       const nx = Math.min(1, Math.max(0, (e.clientX - rect.left - iw / 2) / Math.max(1, rect.width - iw)))
       const ny = Math.min(1, Math.max(0, (e.clientY - rect.top - ih / 2) / Math.max(1, rect.height - ih)))
       const cur = editRef.current
-      if (redesignedUI && !dragBaseline.current) dragBaseline.current = cur
-      setEdit({
+      applyDrag(cur, {
         ...cur,
         overlays: cur.overlays.map((o) => (o.id === md.id ? { ...o, x: nx, y: ny } : o))
       })
     }
     function onUp() {
-      if (dragBaseline.current) {
-        const before = dragBaseline.current
+      const before = dragBaseline.current
+      const current = editRef.current
+      const drag = dragRef.current
+      const movedBound = drag?.kind === 'bound-l' || drag?.kind === 'bound-r'
+      dragBaseline.current = null
+      if (before && current && before !== current && redesignedUI) {
         setPast(previous => [...previous.slice(-39), before])
         setFuture([])
-        dragBaseline.current = null
       }
-      if (monitorDragRef.current && editRef.current) {
-        void persist(editRef.current)
+      if (!redesignedUI && before && current && before !== current) {
+        setSaveStatus('saving')
+        saveQueue.enqueue(current)
       }
+      if (movedBound) setDraggingBounds(false)
       dragRef.current = null
       monitorDragRef.current = null
     }
@@ -334,9 +471,10 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       window.removeEventListener('mousemove', onMonitorMove)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [edit, fromClientX, seekTo])
+  }, [win, fromClientX, outputTimeFromClientX, outputDuration, seekTo, saveQueue])
 
   async function persist(next: EditState) {
+    if(rendering || suggesting)return
     if (redesignedUI) {
       if (edit && JSON.stringify(edit) !== JSON.stringify(next)) setPast(previous => [...previous.slice(-39), edit])
       setFuture([])
@@ -344,16 +482,18 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       return
     }
     setEdit(next)
-    await api.saveClipEdits(jobId, { [String(clipIndex)]: next })
+    setSaveStatus('saving')
+    saveQueue.enqueue(next)
   }
 
   async function doRender() {
-    if (!edit || rendering) return
+    if (!edit || !pausePreview || rendering || suggesting || isDemoMode()) return
     setRendering(true)
     setRenderMsg('Starting…')
     setError(null)
     try {
-      await api.saveClipEdits(jobId, { [String(clipIndex)]: edit })
+      saveQueue.enqueue(edit)
+      await saveQueue.flush()
       setSavedEdit(edit)
       setReviewChanges(false)
       await api.runEditRender(jobId, clipIndex)
@@ -364,11 +504,12 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   }
 
   async function doSuggest(prefer: string) {
-    if (!edit) return
-    await api.saveClipEdits(jobId, { [String(clipIndex)]: edit })
+    if (!edit || rendering || suggesting) return
     setSuggesting(true)
     setError(null)
     try {
+      saveQueue.enqueue(edit)
+      await saveQueue.flush()
       const res = await api.editTool(jobId, 'suggest-visuals', {
         clip: clipIndex, prefer
       }) as { ok: boolean; edit?: EditState; error?: string }
@@ -389,32 +530,43 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
     )
   }
 
-  const activeCuts = ctx.auto_cuts
   const baseline = savedEdit ?? ctx.edit
+  const savedOverlays = new Map(baseline.overlays.map(overlay => [overlay.id, overlay]))
+  const overlayImageUrl = (overlay: OverlayItem) => {
+    const saved = savedOverlays.get(overlay.id)
+    const draft = !saved || saved.image_path !== overlay.image_path || saved.source !== overlay.source
+    return api.overlayImageUrl(jobId, clipIndex, overlay, draft)
+  }
   const changed = JSON.stringify(baseline) !== JSON.stringify(edit)
   const changeLabels = [
     JSON.stringify([edit.start, edit.end]) !== JSON.stringify([baseline.start, baseline.end]) && 'Source range',
     edit.caption_preset !== baseline.caption_preset && 'Caption style',
     edit.camera_mode !== baseline.camera_mode && 'Camera',
     edit.remove_dead_space !== baseline.remove_dead_space && 'Pause trimming',
-    JSON.stringify(edit.disabled_cuts) !== JSON.stringify(baseline.disabled_cuts) && 'Cuts',
+    JSON.stringify(edit.kept_pauses ?? []) !== JSON.stringify(baseline.kept_pauses ?? []) && 'Cuts',
     JSON.stringify(edit.overlays) !== JSON.stringify(baseline.overlays) && 'Visual overlays',
+    JSON.stringify(edit.caption_corrections || []) !== JSON.stringify(baseline.caption_corrections || []) && 'Caption spelling',
   ].filter(Boolean)
 
   return (
-    <div className="editor-shell">
+    <div className="editor-shell editor-studio">
       <header className="editor-head">
         <button className="btn-ghost" onClick={() => {
-          if (!redesignedUI || !changed || confirm('Discard your unsaved changes?')) onClose()
-        }}>{redesignedUI ? 'Back to clip' : 'Back to project'}</button>
+          if (!changed || confirm('Some changes are not saved yet. Leave the editor?')) onClose()
+        }}>← Back to clip</button>
         <span className="mono editor-title">
-          CLIP {clipIndex} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
+          Clip {String(clipIndex + 1).padStart(2, '0')} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
           {(edit.end - edit.start).toFixed(1)}s source
         </span>
-        <button className="btn-primary editor-render" onClick={redesignedUI ? () => setReviewChanges(value => !value) : doRender} disabled={rendering}>
-          {rendering ? 'Rendering…' : redesignedUI ? 'Re-render clip' : 'RE-RENDER CLIP'}
+        <button className="btn-primary editor-render" onClick={redesignedUI ? () => setReviewChanges(value => !value) : doRender} disabled={rendering || suggesting || !pausePreview || isDemoMode()} title={isDemoMode() ? 'Sample media: editing controls are available, rendering is disabled.' : undefined}>
+          {isDemoMode() ? 'Demo · rendering off' : rendering ? 'Rendering…' : redesignedUI ? 'Re-render clip' : 'RE-RENDER CLIP'}
         </button>
       </header>
+      {!redesignedUI && <div className="editor-save-status" role="status">
+        <span>{saveStatus==='error'?'Changes could not be saved':changed?'Saving changes…':'Changes saved'}</span>
+        {saveStatus==='error' && <button onClick={()=>{setSaveStatus('saving');saveQueue.enqueue(edit)}}>Retry save</button>}
+      </div>}
+      {saveError && <p className="editor-err" role="alert">{saveError}</p>}
       {redesignedUI && <div className="cz-editor-tools">
         <button type="button" className="pc-button" disabled={!past.length || rendering} onClick={() => {
           setFuture(previous => [edit, ...previous]); setEdit(past[past.length - 1]); setPast(past.slice(0, -1))
@@ -426,32 +578,34 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       </div>}
       {redesignedUI && reviewChanges && <section className="cz-info cz-editor-confirm"><h2>Review changes</h2>
         <p>{changeLabels.length ? changeLabels.join(' · ') : 'Render again with the current settings.'}</p>
-        <button className="cz-primary" type="button" onClick={() => void doRender()} disabled={rendering}>Confirm re-render</button>
+        <button className="cz-primary" type="button" onClick={() => void doRender()} disabled={rendering || suggesting || !pausePreview}>Confirm re-render</button>
       </section>}
       {rendering && <p className="mono editor-msg">{renderMsg}</p>}
       {error && <p className="mono editor-err" role="alert">{redesignedUI ? safeUserMessage(error, 'Could not complete the edit.') : error}</p>}
+      {!pausePreview && (currentResponse
+        ? <div className="editor-save-status" role="alert">Could not update pause cuts. <button onClick={() => { setPauseResponse(null); setPauseRetry(value => value + 1) }}>Retry pause preview</button></div>
+        : <p className="editor-save-status" role="status">Updating pause cuts…</p>)}
 
+      <div className="editor-workbench" inert={rendering || suggesting}>
       {/* vertical output monitor: the 9:16 frame, camera-trajectory-following */}
       <div className="monitor-src-wrap">
         <div className="monitor-src-stage" ref={stageRef} onClick={togglePlay}>
           <video
             ref={videoRef}
             className="monitor-src"
-            src={api.fileUrl(ctx.media_path)}
+            src={api.sourceMediaUrl(ctx)}
             preload={redesignedUI ? "metadata" : "auto"}
             muted={false}
             onLoadedMetadata={() => seekTo(edit.start)}
           />
           {/* overlay preview — EXACT render math: left = x*(W-w), top = y*(H-h) */}
-          {edit.overlays.map((o) => {
-            const v = videoRef.current
-            const t = v ? v.currentTime : -1
-            if (t < edit.start + o.start || t > edit.start + o.end) return null
+          {pausePreview && edit.overlays.map((o) => {
+            if (!visibleOverlays.includes(o.id)) return null
             const wPct = o.scale * 100
             return (
               <img
                 key={o.id}
-                src={api.fileUrl(o.image_path)}
+                src={overlayImageUrl(o)}
                 className={`monitor-ov monitor-ov-live ${selectedOverlay === o.id ? 'ov-on' : ''}`}
                 onMouseDown={(ev) => {
                   ev.stopPropagation()
@@ -538,7 +692,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
                         marginBottom: '2px'
                       }}
                     >
-                      {w.word}
+                      {correctedCaption(w,edit.caption_corrections || [])}
                     </span>
                   )
                 })}
@@ -547,7 +701,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           })()}
         </div>
         <div className="monitor-src-bar">
-          <button className="play-btn" onClick={togglePlay}>
+          <button className="play-btn" onClick={togglePlay} disabled={!pausePreview} aria-label={playing ? 'Pause preview' : 'Play preview'}>
             {playing ? '❚❚' : '▶'}
           </button>
           <span className="mono play-time">{timeLabel}</span>
@@ -557,38 +711,50 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
 
       {/* style row */}
       <div className="editor-styles">
-        <span className="opt-label">captions</span>
-        {PRESETS.map((p) => (
+        <header className="editor-inspector-heading"><h2>Clip settings</h2><p>Captions and framing</p></header>
+        <nav className="editor-inspector-tabs" aria-label="Editor settings">
+          <button type="button" aria-pressed={settingsTab === 'captions'} onClick={() => setSettingsTab('captions')}>Captions</button>
+          <button type="button" aria-pressed={settingsTab === 'framing'} onClick={() => setSettingsTab('framing')}>Framing</button>
+        </nav>
+        {settingsTab==='captions' && <CaptionCorrectionPanel words={ctx.words.filter(word=>word.start>=edit.start && word.start<edit.end)} corrections={edit.caption_corrections || []} onChange={corrections=>void persist({...edit,caption_corrections:corrections})} onSeek={seekTo} disabled={rendering} />}
+        <span className="opt-label" hidden={settingsTab !== 'captions'}>Caption style</span>
+        {settingsTab === 'captions' && PRESETS.map((p) => (
           <button
             key={p}
             className={`opt ${(edit.caption_preset ?? ctx.run_caption_preset) === p ? 'opt-on' : ''}`}
+            aria-pressed={(edit.caption_preset ?? ctx.run_caption_preset) === p}
             onClick={() => persist({ ...edit, caption_preset: p })}
           >
-            {redesignedUI ? <><CaptionPresetPreview style={(captionPresetForConfig(p) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style} /><span>{captionPresetForConfig(p)?.name || p}</span></> : p}
+            <CaptionPresetPreview style={(captionPresetForConfig(p) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style} /><span>{captionPresetForConfig(p)?.name || p.replaceAll('_', ' ')}</span>
           </button>
         ))}
-        <span className="opt-label" style={{ marginLeft: 14 }}>camera</span>
-        {CAMERAS.map((c) => (
+        <span className="opt-label editor-camera-label" hidden={settingsTab !== 'framing'}>Framing</span>
+        {settingsTab === 'framing' && CAMERAS.map((c) => (
           <button
             key={c}
             className={`opt ${(edit.camera_mode ?? 'cut') === c ? 'opt-on' : ''}`}
+            aria-pressed={(edit.camera_mode ?? 'cut') === c}
             onClick={() => persist({ ...edit, camera_mode: c })}
           >
-            {redesignedUI ? (({ cut: 'Cut between speakers', pan: 'Follow the speaker', locked: 'Keep framing fixed' } as Record<string, string>)[c] || c) : c}
+            {({ cut: 'Switch speakers', pan: 'Follow speaker', locked: 'Fixed frame' } as Record<string, string>)[c] || c}
           </button>
         ))}
         <button
           className={`opt ${edit.remove_dead_space ? 'opt-on' : ''}`}
-          style={{ marginLeft: 14 }}
-          onClick={() => persist({ ...edit, remove_dead_space: !edit.remove_dead_space })}
+          hidden={settingsTab !== 'framing'}
+          aria-pressed={edit.remove_dead_space}
+          onClick={() => persist({ ...edit, remove_dead_space: !edit.remove_dead_space,cut_policy:'manual',retained_ranges:null })}
         >
-          {redesignedUI ? 'Trim pauses' : '✂ remove dead space'}
+          Trim pauses
         </button>
+        {settingsTab==='framing' && inherited && <p className="editor-cut-policy">Saved generated cuts are preserved. Changing the source range or pause trimming switches to manual cuts.</p>}
       </div>
 
       {/* timeline */}
+      </div>
       <div
         className="timeline"
+        inert={rendering || suggesting}
         ref={railRef}
         onMouseDown={(e) => {
           seekTo(fromClientX(e.clientX))
@@ -606,22 +772,21 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
         <div className="tl-shade" style={{ left: `${toPx(edit.end)}%`, right: 0 }} />
 
         {/* dead-space cuts */}
-        {edit.remove_dead_space &&
-          activeCuts.map((c, i) => {
-            const disabled = edit.disabled_cuts.includes(i)
-            const active = !c.kept && !disabled
+        {pausePreview?.cuts.map((cut, i) => {
+            const adjustable = !cut.kept && !inherited
             return (
               <div
-                key={i}
-                className={`tl-cut ${active ? 'tl-cut-on' : 'tl-cut-off'}`}
-                style={{ left: `${toPx(c.start)}%`, width: `${Math.max(0.4, toPx(c.end) - toPx(c.start))}%` }}
-                title={`${c.reason} — click to ${active ? 'keep' : 'cut'}`}
+                key={`${cut.start}:${cut.end}:${i}`}
+                className={`tl-cut ${cut.active ? 'tl-cut-on' : 'tl-cut-off'}`}
+                style={{ left: `${toPx(cut.start)}%`, width: `${Math.max(0.4, toPx(cut.end) - toPx(cut.start))}%` }}
+                title={adjustable ? `${cut.reason} — click to ${cut.active ? 'keep' : 'cut'}` : cut.reason}
                 onClick={() => {
-                  if (c.kept) return
-                  const next = disabled
-                    ? edit.disabled_cuts.filter((d) => d !== i)
-                    : [...edit.disabled_cuts, i]
-                  persist({ ...edit, disabled_cuts: next })
+                  if (!adjustable) return
+                  const kept = edit.kept_pauses ?? []
+                  const next: SourceRange[] = cut.active
+                    ? [...kept, [cut.start, cut.end]]
+                    : kept.filter((_, index) => !cut.kept_pause_indexes.includes(index))
+                  persist({ ...edit, kept_pauses: next, disabled_cuts: [] })
                 }}
               />
             )
@@ -634,7 +799,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
               key={i}
               className={`tl-word ${w.start >= edit.start && w.start < edit.end ? '' : 'tl-word-out'}`}
               style={{ left: `${toPx(w.start)}%`, width: `${Math.max(0.3, toPx(w.end) - toPx(w.start))}%` }}
-              title={`${w.word} @ ${fmt(w.start)}`}
+              title={`${correctedCaption(w,edit.caption_corrections || [])} @ ${fmt(w.start)}`}
             />
           ))}
         </div>
@@ -658,6 +823,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           onMouseDown={(e) => {
             e.stopPropagation()
             dragRef.current = { kind: 'bound-l' }
+            setDraggingBounds(true)
           }}
         />
         <div
@@ -666,52 +832,54 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           onMouseDown={(e) => {
             e.stopPropagation()
             dragRef.current = { kind: 'bound-r' }
+            setDraggingBounds(true)
           }}
         />
       </div>
 
       {/* overlay track */}
-      <div className="ov-track">
-        <span className="opt-label">visuals</span>
-        <div className="ov-rail">
+      <div className="ov-track" inert={rendering || suggesting}>
+        <span className="opt-label">Visuals · edited time</span>
+        <div
+          className="ov-rail"
+          ref={overlayRailRef}
+          onMouseDown={(event) => {
+            const outputTime = outputTimeFromClientX(event.clientX)
+            if (event.button === 0 && outputTime !== null && pausePreview) {
+              seekTo(sourceAtOutputTime(outputTime, pausePreview.ranges))
+            }
+          }}
+        >
           {edit.overlays.map((o) => {
-            const absStart = edit.start + o.start
-            const absEnd = edit.start + o.end
+            if (o.start >= outputDuration) return null
+            const end = Math.min(o.end, outputDuration)
             return (
               <div
                 key={o.id}
                 className={`ov-item ${selectedOverlay === o.id ? 'ov-on' : ''}`}
-                style={{ left: `${toPx(absStart)}%`, width: `${Math.max(1, toPx(absEnd) - toPx(absStart))}%` }}
-                onMouseDown={() => {
-                  setSelectedOverlay(o.id)
-                  dragRef.current = { kind: 'ov', id: o.id }
-                }}
+                style={{ left: `${100 * o.start / outputDuration}%`, width: `${100 * (end - o.start) / outputDuration}%` }}
+                onMouseDown={(event) => startOverlayDrag(event, o.id)}
                 title={`${o.query} (${o.source})`}
               >
                 <span
                   className="ov-edge"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'ov', id: o.id, edge: 'l' }
-                  }}
+                  onMouseDown={(event) => startOverlayDrag(event, o.id, 'l')}
                 />
                 <span className="ov-label">{o.query.slice(0, 18)}</span>
                 <span
                   className="ov-edge ov-edge-r"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'ov', id: o.id, edge: 'r' }
-                  }}
+                  onMouseDown={(event) => startOverlayDrag(event, o.id, 'r')}
                 />
               </div>
             )
           })}
+          {outputDuration > 0 && <div className="ov-playhead" ref={overlayPlayheadRef} aria-hidden="true" />}
         </div>
         <div className="ov-actions">
-          <button className="btn-secondary" onClick={() => doSuggest('pexels')} disabled={suggesting}>
+          <button className="btn-secondary" onClick={() => doSuggest('pexels')} disabled={!pausePreview || suggesting}>
             {suggesting ? 'planning…' : '✚ suggest visuals (stock)'}
           </button>
-          <button className="btn-secondary" onClick={() => doSuggest('gemini')} disabled={suggesting}>
+          <button className="btn-secondary" onClick={() => doSuggest('gemini')} disabled={!pausePreview || suggesting}>
             ✚ suggest (AI-generated)
           </button>
         </div>
@@ -726,10 +894,10 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
               className={`ov-card ${selectedOverlay === o.id ? 'ov-on' : ''}`}
               onClick={() => setSelectedOverlay(o.id)}
             >
-              <img src={api.fileUrl(o.image_path)} className="ov-card-thumb" alt={o.query} />
+              <img src={overlayImageUrl(o)} className="ov-card-thumb" alt={o.query} />
               <div className="ov-card-body">
                 <span className="mono ov-card-title">
-                  {o.query.slice(0, 30)} · {fmt(edit.start + o.start)}–{fmt(edit.start + o.end)}
+                  {o.query.slice(0, 30)} · {fmt(o.start)}–{fmt(o.end)}
                 </span>
                 <div className="ov-card-row">
                   {ANIMS.map((a) => (
@@ -787,7 +955,13 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
                     ✕
                   </button>
                 </div>
-                <span className="ov-card-hint">drag it on the video to reposition</span>
+                {outputDuration > 0 && o.start >= outputDuration
+                  ? <button className="opt" onClick={() => {
+                    const start = Math.max(0, outputDuration - (o.end - o.start))
+                    persist({ ...edit, overlays: edit.overlays.map(item =>
+                      item.id === o.id ? { ...item, start, end: outputDuration } : item) })
+                  }}>Move into clip</button>
+                  : <span className="ov-card-hint">Drag the image in the monitor to reposition it</span>}
               </div>
             </div>
           ))}

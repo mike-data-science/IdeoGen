@@ -52,6 +52,43 @@ def test_keep_ranges_and_disable():
     assert ranges2 == [(10.0, 20.0), (21.0, 30.0)]
 
 
+def test_pause_removal_retains_short_opening_and_reply():
+    words = _words([("No", 0.0, 0.09), ("Yes", 2.0, 2.06), ("Wait", 4.0, 4.08)])
+    edit = tl.ClipEdit(0, 6, remove_dead_space=True, cut_policy="manual")
+    ranges, _ = tl.resolve_edit_ranges(edit, words, [])
+    assert ranges == [(0, 0.24), (1.85, 2.21), (3.85, 4.23), (5.85, 6)]
+    assert [word["word"] for word in tl.TimeRemap(ranges).remap_words(words)] == ["No", "Yes", "Wait"]
+
+
+def test_pause_proposals_cannot_cut_overlapping_or_boundary_speech():
+    # A longer word covers the apparent leading pause and a nested word ends
+    # before its enclosing speech interval. Both gaps were previously cut.
+    words = _words([("continuing", 0.5, 2.0), ("explanation", 2.6, 4.5),
+                    ("yes", 2.9, 3.0), ("last", 5.1, 5.4)])
+    cuts = tl.detect_dead_space(words, [], 1.0, 5.5)
+    assert [cut["kept"] for cut in cuts] == [True, True]
+    assert all(cut["reason"] == "overlaps recorded speech" for cut in cuts)
+    assert tl.keep_ranges(1.0, 5.5, cuts) == [(1.0, 5.5)]
+
+
+def test_unsorted_word_metadata_cannot_create_a_cut_that_contains_speech():
+    words = _words([("one", 0.0, 0.3), ("three", 3.0, 3.3), ("two", 1.5, 1.8)])
+    cuts = tl.detect_dead_space(words, [], 0, 4.0)
+    assert cuts and all(cut["kept"] for cut in cuts)
+
+
+def test_gap_receipt_uses_executed_intervals_and_only_matching_inherited_metadata():
+    rows = [
+        {"start": 2, "end": 3, "audio_crossfade_ms": 80},  # not in rendered mapping
+        {"start_ms": 0, "end_ms": 1000},                 # edge trim
+        {"refined_left_boundary_ms": 4000, "refined_right_boundary_ms": 5000, "audio_crossfade_ms": 20},
+    ]
+    receipt = tl.removed_ranges(0, 7, [(1, 4), (5, 7)], rows)
+    assert [(row["start_ms"], row["end_ms"]) for row in receipt] == [(0, 1000), (4000, 5000)]
+    assert tl.cut_metadata_by_gap(receipt)[(4000, 5000)]["audio_crossfade_ms"] == 20
+    assert tl.cut_metadata_by_gap(receipt)[(0, 1000)].get("audio_crossfade_ms", 0) == 0
+
+
 def test_remap_words_drop_and_shift():
     remap = tl.TimeRemap([(10.0, 12.0), (14.0, 20.0)])
     words = _words([("in1", 10.5, 11.0), ("gone", 12.5, 13.5), ("in2", 15.0, 15.5)])

@@ -6,26 +6,19 @@ import hashlib
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from ideogen_pipeline.artifact_paths import project_artifact
+from ideogen_pipeline.stages import CLIPPING_STAGE_LABELS
 
-# This is the normal clipping plan in backend.server._stages().  Keep the
-# progress representation next to the lifecycle derivation so every UI gets
-# the same complete, ordered pipeline rather than maintaining its own subset.
-PIPELINE_STAGES = (
-    ("ingest", "Ingest"),
-    ("asr", "ASR / Transcription"),
-    ("diarize", "Diarization"),
-    ("events", "Audio / Events"),
-    ("clipping_evidence", "Story boundaries"),
-    ("candidates", "Finding moments"),
-    ("semantic_compression", "Refining moments"),
-    ("score", "Scoring"),
-    ("retention_edit_planner", "Planning story edits"),
-    ("micro_speech_cleanup", "Cleaning speech"),
-    ("safe_edit_execution", "Preparing edits"),
-    ("camera", "Camera / Editing"),
-    ("render", "Rendering"),
-    ("source_analysis", "Source analysis"),
-)
+LEGACY_COMPRESSION_STAGE = ("semantic_compression", "Refining moments")
+
+
+def _stage_labels(job, stage_runs: list[dict]) -> list[tuple[str, str]]:
+    labels = list(CLIPPING_STAGE_LABELS)
+    legacy_id, _ = LEGACY_COMPRESSION_STAGE
+    if (job.dir / f"{legacy_id}.json").is_file() or any(row["stage"] == legacy_id for row in stage_runs):
+        score_index = next(index for index, (stage_id, _) in enumerate(labels) if stage_id == "score")
+        labels.insert(score_index, LEGACY_COMPRESSION_STAGE)
+    return labels
 
 
 def _read_json(path: Path) -> dict:
@@ -157,10 +150,10 @@ def _effective_status(job, stage_runs: list[dict], clip_count: int) -> str:
     return "done" if clip_count else job.status
 
 
-def _lifecycle(job, status: str, stage_runs: list[dict]) -> tuple[str | None, list[str]]:
-    pipeline_stages = tuple(stage_id for stage_id, _ in PIPELINE_STAGES)
+def _lifecycle(job, status: str, stage_runs: list[dict],
+               stages: list[tuple[str, str]]) -> tuple[str | None, list[str]]:
     completed = {row["stage"] for row in stage_runs if row.get("status") == "done"}
-    completed.update(stage for stage in pipeline_stages if (job.dir / f"{stage}.json").is_file())
+    completed.update(stage for stage, _ in stages if (job.dir / f"{stage}.json").is_file())
     if status in {"waiting_for_worker", "downloading", "uploading"}:
         return ({
             "waiting_for_worker": "worker_queued",
@@ -198,15 +191,15 @@ def list_project_jobs(
         for output in outputs:
             if not isinstance(output, dict) or not isinstance(output.get("path"), str):
                 continue
-            path = Path(output["path"].replace("\\", "/"))
-            candidates = [path if path.is_absolute() else job.dir / path, job.dir / "clips" / path.name]
-            if any(_has_clip(p) for p in candidates):
+            path = project_artifact(job.dir, output["path"], preferred_directory="clips")
+            if path is not None and _has_clip(path):
                 clip_count += 1
         source = provenance.get("canonical_url") or provenance.get("original_source_url") or provenance.get("source_url") or job.source or ""
         duration_sec = ((ingest.get("probe") or {}).get("duration_sec") if isinstance(ingest.get("probe"), dict) else None)
         stage_runs = (stage_runs_by_job or {}).get(job.id, [])
         status = _effective_status(job, stage_runs, clip_count)
-        current_stage, completed_stages = _lifecycle(job, status, stage_runs)
+        stages = _stage_labels(job, stage_runs)
+        current_stage, completed_stages = _lifecycle(job, status, stage_runs, stages)
         thumbnail_url = _thumbnail(job, provenance, metadata, source)
         summaries.append({
             "id": job.id,
@@ -222,7 +215,7 @@ def list_project_jobs(
             "current_stage": current_stage,
             "stage_progress": 1.0 if status == "done" else None,
             "completed_stages": completed_stages,
-            "pipeline_stages": [{"id": stage_id, "label": label} for stage_id, label in PIPELINE_STAGES if stage_id != 'semantic_compression' or (job.dir / 'semantic_compression.json').is_file() or any(row['stage'] == 'semantic_compression' for row in stage_runs)],
+            "pipeline_stages": [{"id": stage_id, "label": label} for stage_id, label in stages],
             "error": job.error,
             "created_at": job.created_at,
         })
@@ -243,7 +236,7 @@ def duplicate_groups(jobs, summaries: dict[str, dict]) -> dict[str, dict]:
             continue
         def rank(job):
             summary = summaries.get(job.id, {})
-            artifacts = sum((job.dir / f"{stage}.json").is_file() for stage, _ in PIPELINE_STAGES)
+            artifacts = sum((job.dir / f"{stage}.json").is_file() for stage, _ in _stage_labels(job, []))
             return (bool(summary.get("completed")), bool(summary.get("rendered")), artifacts, job.created_at)
         preferred = max(members, key=rank)
         member_ids = sorted((job.id for job in members), reverse=True)

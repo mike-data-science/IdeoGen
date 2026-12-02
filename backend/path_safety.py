@@ -1,6 +1,7 @@
 """Resolve public file requests within an explicitly selected server root."""
 
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 MEDIA_TYPES = {
     ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mkv": "video/x-matroska",
@@ -38,3 +39,17 @@ def file_within(root: Path, relative: str) -> Path | None:
         return path if path.is_relative_to(base) and path.is_file() else None
     except (OSError, RuntimeError, ValueError):
         return None
+
+
+def public_media_url(root: Path, path: Path | None) -> str | None:
+    """Build the URL using the same root and file rules as the media route."""
+    if path is None:
+        return None
+    try:
+        base = root.resolve()
+        relative = path.resolve().relative_to(base).as_posix()
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if not is_public_media_path(relative) or file_within(base, relative) is None:
+        return None
+    return '/media/' + quote(relative, safe='/')

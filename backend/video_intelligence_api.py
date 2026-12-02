@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 import hashlib
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 from datetime import datetime, timezone
 import logging
 import math
@@ -555,7 +555,7 @@ def remove_library_source(identity_id: str, body: SourceRemovalInput) -> dict:
         if not intake_path.is_file():
             raise HTTPException(409, "Only isolated Library metadata records can be removed.")
         with intake_path.open("a+", encoding="utf-8") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
+            acquire_file_lock(stream)
             plan = _removal_plan(identity_id)
             if not plan["removable"]:
                 raise HTTPException(409, {"message": "This source is protected; dependent records will not be deleted.", **plan})

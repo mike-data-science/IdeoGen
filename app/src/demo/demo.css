@@ -1,0 +1,7 @@
+.demo-control { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 500; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 28px); border: 1px solid #383838; border-radius: 99px; background: #111e; backdrop-filter: blur(16px); color: #b6b6b6; padding: 7px 9px 7px 14px; font: 11px/1.4 system-ui,sans-serif; box-shadow: 0 4px 24px #0006; }
+.demo-control > span { white-space: nowrap; }
+.demo-control .demo-indicator { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #d9e9d1; }
+.demo-control button { flex: none; border: 1px solid #444; border-radius: 99px; background: #222; color: #eee; padding: 5px 10px; cursor: pointer; font: inherit; }
+.demo-control button:hover { background: #333; }
+.demo-control button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media(max-width: 400px) { .demo-control { gap: 7px; font-size: 10px; padding-left: 10px; } }

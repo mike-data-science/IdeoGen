@@ -20,7 +20,7 @@ def test_projects_api_keeps_lifecycle_jobs_and_excludes_research():
     server.queue.set_job_status(waiting.id, "waiting_for_worker")
 
     processing = make_job()
-    server.queue.mark_stage(processing.id, "asr", "running", 1)
+    server.queue.mark_stage(processing.id, "visual_join_treatment", "running", 1)
 
     completed = make_job()
     clips = completed.dir / "clips"
@@ -45,7 +45,7 @@ def test_projects_api_keeps_lifecycle_jobs_and_excludes_research():
     assert set(projects) == {waiting.id, processing.id, completed.id, failed.id}
     assert projects[waiting.id]["status"] == "waiting_for_worker"
     assert projects[waiting.id]["current_stage"] == "worker_queued"
-    assert projects[processing.id]["current_stage"] == "asr"
+    assert projects[processing.id]["current_stage"] == "visual_join_treatment"
     assert projects[completed.id]["rendered"] is True
     assert projects[completed.id]["clip_count"] == 1
     assert projects[failed.id]["error"] == "asr: unavailable"
@@ -54,8 +54,10 @@ def test_projects_api_keeps_lifecycle_jobs_and_excludes_research():
     detail = TestClient(server.app).get(f"/api/jobs/{processing.id}/lifecycle")
     assert detail.status_code == 200
     detail_stages = {stage["id"]: stage for stage in detail.json()["stages"]}
-    assert detail.json()["current_stage"] == "asr"
-    assert detail_stages["asr"]["state"] == "active"
+    assert detail.json()["current_stage"] == "visual_join_treatment"
+    assert detail_stages["visual_join_treatment"]["state"] == "active"
+    assert detail_stages["ai_edit_plan"]["state"] == "waiting"
     assert detail_stages["source_analysis"]["label"] == "Source analysis"
-    assert detail_stages["semantic_compression"]["state"] == "waiting"
+    assert "semantic_compression" not in detail_stages
     assert detail_stages["safe_edit_execution"]["state"] == "waiting"
+    assert list(detail_stages)[1:] == [stage["id"] for stage in projects[processing.id]["pipeline_stages"]]

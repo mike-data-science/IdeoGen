@@ -21,3 +21,9 @@ test('partial failures keep the retry page and its direct clip route available',
   assert.equal(showProjectClips('failed', false, 'clips'), false)
   assert.equal(showProjectClips('done', true), true)
 })
+
+test('edit preparation and analysis after rendering have accurate progress labels', () => {
+  assert.equal(phaseForStage('visual_join_treatment')?.name, 'Edit')
+  assert.equal(phaseForStage('ai_edit_plan')?.name, 'Edit')
+  assert.equal(phaseForStage('source_analysis')?.name, 'Source analysis')
+})

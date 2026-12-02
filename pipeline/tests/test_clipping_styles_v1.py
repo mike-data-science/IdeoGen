@@ -110,7 +110,7 @@ def test_style_config_rejects_arbitrary_execution():
 
 def test_fast_timeline_from_cached_evidence_only(tmp_path):
     media=tmp_path/'source.mp4';media.write_bytes(b'fixture')
-    data={'ingest':{'media_path':str(media),'probe':{'width':1920,'height':1080,'duration_sec':3000}},'diarize':{'segments':[{'start':100,'end':120,'speaker':'A','words':[{'word':'software','start':103,'end':103.3}]}]},'source_analysis':{'story_semantics':{}},'curves':{'rms':[.1]*4000,'grid_sec':1}}
+    data={'ingest':{'media_path':r'C:\old\jobs\source\source.mp4','probe':{'width':1920,'height':1080,'duration_sec':3000}},'diarize':{'segments':[{'start':100,'end':120,'speaker':'A','words':[{'word':'software','start':103,'end':103.3}]}]},'source_analysis':{'story_semantics':{}},'curves':{'rms':[.1]*4000,'grid_sec':1}}
     for name,value in data.items():(tmp_path/f'{name}.json').write_text(json.dumps({'data':value}))
     before={p.name:p.read_bytes() for p in tmp_path.glob('*.json')}
     t,w,e,timings=construct_timeline(tmp_path,{'start':100,'end':120,'clip_plan':{'hook_text':'Build Useful Software'}},'talking_head')

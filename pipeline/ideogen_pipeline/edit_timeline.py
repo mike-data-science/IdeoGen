@@ -138,7 +138,8 @@ def resolve_timeline(*, config: dict[str, Any], media_path: str, clip_start: flo
                      clip_plan: dict | None = None,
                      face_observations: list[dict] | None = None,
                      source_width: int | None = None, source_height: int | None = None,
-                     lufs_target: float = -14.0, true_peak_db: float = -1.0) -> dict[str, Any]:
+                     lufs_target: float = -14.0, true_peak_db: float = -1.0,
+                     project_dir: Path | None = None) -> dict[str, Any]:
     from .clip_styles import apply_clip_style
     config = apply_clip_style(config, source_width, source_height, faces=face_observations or (), source_start=clip_start)
     duration_ms = round(sum(b - a for a, b in retained_ranges) * 1000)
@@ -170,6 +171,9 @@ def resolve_timeline(*, config: dict[str, Any], media_path: str, clip_start: flo
     overrides = config.get("user_overrides") or {}
     headline = config.get("title_hook") or {}
     logo = overrides.get("logo") or {}
+    if project_dir is not None and logo.get("enabled") and logo.get("asset"):
+        from .artifact_paths import require_creative_asset
+        logo = {**logo, "asset": str(require_creative_asset(project_dir, logo["asset"], "Logo image"))}
     tracks: dict[str, list[dict]] = {kind: [] for kind in ("video", "captions", "headline", "logo", "overlay", "audio", "broll", "music", "sfx")}
     tracks["video"].append({"id": "source-video", "start_ms": 0, "end_ms": duration_ms,
                             "source": {"asset": media_path, "in_ms": round(clip_start * 1000), "out_ms": round(clip_end * 1000),
@@ -268,4 +272,4 @@ def resolve_timeline(*, config: dict[str, Any], media_path: str, clip_start: flo
 
 
 def save_timeline(timeline: dict[str, Any], path: Path) -> None:
-    path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding='utf-8')

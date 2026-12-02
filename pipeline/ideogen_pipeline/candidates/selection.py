@@ -197,6 +197,7 @@ def _candidate(
     story_units: list[dict[str, Any]], hooks_by_unit: dict[str, list[dict[str, Any]]],
     signals: list[dict[str, Any]], payoff: dict[str, Any] | None, origin: str,
     source_editing: dict[str, Any], rms: list[float], grid_sec: float, story_count_early: int, max_duration_ms: int | None,
+    payoff_relationships: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     positions = {item["semantic_unit_id"]: index for index, item in enumerate(story_units)}
     selected = [units_by_id[item] for item in chosen_ids if item in units_by_id and item in positions]
@@ -215,9 +216,15 @@ def _candidate(
         return None
     roles = [item.get("primary_story_role") or "other" for item in interval_units]
     signal_types = set().union(*(_unit_signal_types(item["semantic_unit_id"], signals) for item in interval_units))
-    required_context = list(dict.fromkeys((payoff or {}).get("setup_unit_ids") or []))
-    required_context = [item for item in required_context if item in positions and positions[item] <= last_index]
     included_ids = [item["semantic_unit_id"] for item in interval_units]
+    dependencies = [relation for relation in (payoff_relationships or [])
+                    if relation.get('payoff_unit_id') in included_ids]
+    if payoff and payoff not in dependencies:
+        dependencies.append(payoff)
+    required_context = list(dict.fromkeys(uid for relation in dependencies
+                                         for uid in relation.get('setup_unit_ids') or []))
+    # Unknown, cross-story or later setup is still a dependency. Silently
+    # dropping its ID would incorrectly certify a context-free payoff.
     missing_context = [item for item in required_context if item not in included_ids]
     optional_context = [item["semantic_unit_id"] for item in story_units[max(0, first_index - 1):first_index] if item["semantic_unit_id"] not in required_context]
     all_unrelated = [item["semantic_unit_id"] for item in story_units if item["semantic_unit_id"] not in included_ids and item["semantic_unit_id"] not in optional_context]
@@ -301,7 +308,8 @@ def _candidate(
         "next_topic_boundary_ms": None, "next_topic_started": bool(story.get("completeness", {}).get("next_topic_started")),
         "completeness": {
             "context_present": not missing_context, "payoff_present": bool(payoff_ids),
-            "semantically_complete": complete >= .72, "unresolved": unresolved > 0,
+            "missing_context_unit_ids": missing_context,
+            "semantically_complete": complete >= .72 and not missing_context, "unresolved": unresolved > 0,
         },
         "start_quality": start_quality,
         "start_reason": "hook_or_question" if first_role in {"hook", "question"} else "strong_claim_or_conflict" if first_role in {"claim", "conflict", "contrast", "surprise"} else "minimum_required_context" if required_context else "semantic_unit_start",
@@ -349,7 +357,7 @@ def _seed_sets(
         if target not in positions:
             continue
         required = [item for item in payoff.get("setup_unit_ids") or [] if item in positions]
-        seeds.append(([*(required[-3:]), target], "setup_to_payoff", payoff))
+        seeds.append(([*required, target], "setup_to_payoff", payoff))
     strong_indices = []
     for index, unit in enumerate(story_units):
         unit_id = unit["semantic_unit_id"]
@@ -369,7 +377,7 @@ def _seed_sets(
         origin = f"semantic_{role}"
         linked_payoff = next((item for item in payoffs if item.get("payoff_unit_id") == unit_id), None)
         if linked_payoff:
-            chosen = [*[item for item in linked_payoff.get("setup_unit_ids") or [] if item in positions][-3:], unit_id]
+            chosen = [*[item for item in linked_payoff.get("setup_unit_ids") or [] if item in positions], unit_id]
             origin = "payoff_or_reveal"
         elif role == "question":
             # Search interview responses across up to 25 following units within 20s-65s
@@ -502,6 +510,12 @@ def deduplicate(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]],
             kept.append(candidate)
             continue
         prior, relationship = duplicate
+        prior['discovery_origins']=list(dict.fromkeys([*(prior.get('discovery_origins') or []),*(candidate.get('discovery_origins') or [])]))
+        prior['discovery_window_ids']=list(dict.fromkeys([
+            *(prior.get('discovery_window_ids') or []),*(candidate.get('discovery_window_ids') or []),
+            *([prior['discovery_window_id']] if prior.get('discovery_window_id') else []),
+            *([candidate['discovery_window_id']] if candidate.get('discovery_window_id') else []),
+        ]))
         candidate["duplicate_of"] = prior["candidate_id"]
         candidate["rejection_reason"] = "semantic_temporal_duplicate"
         candidate["related_candidates"].append({"candidate_id": prior["candidate_id"], "relationship": "duplicate", **relationship})
@@ -515,6 +529,10 @@ def select_portfolio(candidates: list[dict[str, Any]], maximum: int = MAX_FINALI
     rejected: list[dict[str, Any]] = []
     story_counts: dict[str, int] = {}
     for candidate in sorted(candidates, key=lambda item: (-item["score"], item["start_ms"])):
+        if (candidate.get("completeness") or {}).get("context_present") is False:
+            candidate["rejection_reason"] = "missing_required_context"
+            rejected.append(candidate)
+            continue
         if min_duration_ms is not None and candidate["end_ms"] - candidate["start_ms"] < min_duration_ms:
             candidate["rejection_reason"] = "below_configured_minimum_duration"
             rejected.append(candidate)
@@ -541,6 +559,7 @@ def build_selection(
     *, story_semantics: dict[str, Any], source_editing: dict[str, Any],
     rms: list[float] | None = None, grid_sec: float = .1, maximum: int = MAX_FINALISTS,
     clip_length: dict[str, Any] | None = None,
+    discovery_windows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     started = time.perf_counter()
     contract = duration_contract(clip_length)
@@ -568,11 +587,37 @@ def build_selection(
                 hooks_by_unit=hooks_by_unit, signals=signals, payoff=payoff, origin=origin,
                 source_editing=source_editing, rms=rms or [], grid_sec=grid_sec,
                 story_count_early=story_count_early, max_duration_ms=contract["max_duration_ms"],
+                payoff_relationships=payoffs,
             )
             if candidate:
                 candidate["duration_contract"] = contract.copy()
                 if story_index + 1 < len(stories):
                     candidate["next_topic_boundary_ms"] = stories[story_index + 1]["start_ms"]
+                broad.append(candidate)
+        # Optional pilot seeds supplement stories; chapters never exclude source
+        # material. Existing context/completeness/duration checks still apply.
+        for window in (discovery_windows or [])[:52]:
+            a,b=window.get('start_ms'),window.get('end_ms')
+            if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in (a,b)) or a<0 or b<=a:
+                continue
+            chosen=[unit['semantic_unit_id'] for unit in story_units if unit['start_ms']<b and unit['end_ms']>a]
+            if not chosen: continue
+            left=next(i for i,u in enumerate(story_units) if u['semantic_unit_id']==chosen[0])
+            right=next(i for i,u in enumerate(story_units) if u['semantic_unit_id']==chosen[-1])
+            minimum=contract['min_duration_ms'] or 0
+            while story_units[right]['end_ms']-story_units[left]['start_ms']<minimum and (left>0 or right+1<len(story_units)):
+                # Expand in source order around the event; never jump unrelated
+                # stories to manufacture a minimum-length teaser.
+                if left>0 and (right+1==len(story_units) or a-story_units[left-1]['end_ms']<=story_units[right+1]['start_ms']-b): left-=1
+                else: right+=1
+            chosen=[unit['semantic_unit_id'] for unit in story_units[left:right+1]]
+            candidate=_candidate(story=story,chosen_ids=chosen,units_by_id=units_by_id,story_units=story_units,
+                hooks_by_unit=hooks_by_unit,signals=signals,payoff=None,origin=str(window.get('discovery_origin') or 'local_event'),
+                source_editing=source_editing,rms=rms or [],grid_sec=grid_sec,story_count_early=story_count_early,
+                max_duration_ms=contract['max_duration_ms'],payoff_relationships=payoffs)
+            if candidate:
+                candidate['duration_contract']=contract.copy()
+                candidate['discovery_window_id']=window.get('id')
                 broad.append(candidate)
     # Stable exact-seed collapse before overlap-aware dedupe.
     unique: dict[str, dict[str, Any]] = {}
@@ -580,8 +625,15 @@ def build_selection(
         if item["candidate_id"] in unique:
             prior = unique[item["candidate_id"]]
             prior["discovery_origins"] = list(dict.fromkeys([*prior["discovery_origins"], *item["discovery_origins"]]))
+            window_ids=list(dict.fromkeys([
+                *(prior.get('discovery_window_ids') or []),*(item.get('discovery_window_ids') or []),
+                *([prior['discovery_window_id']] if prior.get('discovery_window_id') else []),
+                *([item['discovery_window_id']] if item.get('discovery_window_id') else []),
+            ]))
+            prior['discovery_window_ids']=window_ids
             if item["score"] > prior["score"]:
                 item["discovery_origins"] = prior["discovery_origins"]
+                item['discovery_window_ids']=window_ids
                 unique[item["candidate_id"]] = item
         else:
             unique[item["candidate_id"]] = item
@@ -599,7 +651,9 @@ def build_selection(
         else contract["min_duration_ms"]
     )
     for item in broad:
-        if effective_min_ms is not None and item['end_ms']-item['start_ms']<effective_min_ms:
+        if (item.get('completeness') or {}).get('context_present') is False:
+            item['rejection_reason']='missing_required_context';duration_rejections.append(item)
+        elif effective_min_ms is not None and item['end_ms']-item['start_ms']<effective_min_ms:
             item['rejection_reason']='below_configured_minimum_duration';duration_rejections.append(item)
         else:valid.append(item)
     deduped, duplicate_rejections = deduplicate(valid)
@@ -615,9 +669,10 @@ def build_selection(
         "post_dedupe_count": len(deduped), "final_count": len(selected),
         "selection_counts": {"discovered":len(broad),"ranked":len(broad),"dedupe_removed":len(duplicate_rejections),
                              "after_dedupe":len(deduped),"diversity_removed":sum(c.get("rejection_reason")=="story_diversity_limit" for c in diversity_rejections),
-                             "quality_or_duration_removed":len(duration_rejections)+sum(c.get("rejection_reason") in {"below_usable_quality","below_configured_minimum_duration"} for c in diversity_rejections),
+                             "quality_or_duration_removed":sum(c.get('rejection_reason') != 'missing_required_context' for c in duration_rejections)+sum(c.get("rejection_reason") in {"below_usable_quality","below_configured_minimum_duration"} for c in diversity_rejections),
+                             "context_removed":sum(c.get('rejection_reason') == 'missing_required_context' for c in duration_rejections),
                              "safety_cap_removed":sum(c.get("rejection_reason")=="maximum_portfolio_size" for c in diversity_rejections),"final":len(selected)},
-        "duration_valid_count":len(valid),"duration_rejected_count":len(duration_rejections),
+        "duration_valid_count":len(valid),"duration_rejected_count":sum(c.get('rejection_reason') != 'missing_required_context' for c in duration_rejections),
         "quality_passed_count":sum(c['quality_bucket']!='weak' for c in valid),
         "portfolio_before_edit_count":len(selected),"quality_bucket_counts": buckets, "duration_contract": contract, "candidates": deduped,
         "portfolio": selected,

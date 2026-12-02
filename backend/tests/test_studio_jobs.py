@@ -1,7 +1,9 @@
 import json
 from types import SimpleNamespace
 
-from backend.studio_jobs import PIPELINE_STAGES, duplicate_groups, list_project_jobs
+from backend.studio_jobs import duplicate_groups, list_project_jobs
+from ideogen_pipeline.stages import CLIPPING_STAGE_LABELS, build_clipping_stages, build_research_stages
+from ideogen_pipeline.video_intelligence import analysis
 
 
 def job(tmp_path, name, title="media", source="https://youtube.com/watch?v=abc", status="pending", job_mode="clipping"):
@@ -72,7 +74,18 @@ def test_relocated_clips_and_newest_first(tmp_path):
     rendered(older)
     rendered(newer)
     checkpoint(newer, "render", {"outputs": [{"path": "C:\\old\\clips\\clip_00.mp4"}]})
-    assert [r["id"] for r in list_project_jobs([older, newer])] == ["02", "01"]
+    rows = list_project_jobs([older, newer])
+    assert [r["id"] for r in rows] == ["02", "01"]
+    assert [r["clip_count"] for r in rows] == [1, 1]
+
+
+def test_missing_versioned_clip_does_not_match_unrelated_same_basename(tmp_path):
+    item = job(tmp_path, "01")
+    rendered(item)  # writes clips/clip_00.mp4
+    checkpoint(item, "render", {"outputs": [{"path": "clips/missing-generation/clip_00.mp4"}]})
+    summary = list_project_jobs([item])[0]
+    assert summary["clip_count"] == 0
+    assert not summary["rendered"]
 
 
 def test_research_jobs_are_not_projects_and_stage_state_is_exposed(tmp_path):
@@ -93,16 +106,17 @@ def test_pipeline_stages_include_every_current_processing_stage(tmp_path):
     item = job(tmp_path, "01", status="running")
     checkpoint(item, "events", {})
     summary = list_project_jobs([item], stage_runs_by_job={
-        item.id: [{"stage": "source_analysis", "status": "running"}],
+        item.id: [{"stage": "visual_join_treatment", "status": "running"}],
     })[0]
-    assert summary["current_stage"] == "source_analysis"
+    assert summary["current_stage"] == "visual_join_treatment"
     assert summary["completed_stages"] == ["events"]
     assert summary["pipeline_stages"] == [
-        {"id": stage_id, "label": label} for stage_id, label in PIPELINE_STAGES if stage_id != 'semantic_compression'
+        {"id": stage_id, "label": label} for stage_id, label in CLIPPING_STAGE_LABELS
     ]
     assert [stage['id'] for stage in summary['pipeline_stages']] == [
         'ingest','asr','diarize','events','clipping_evidence','candidates','score',
-        'retention_edit_planner','micro_speech_cleanup','safe_edit_execution','camera','render','source_analysis',
+        'retention_edit_planner','micro_speech_cleanup','safe_edit_execution','camera',
+        'visual_join_treatment','ai_edit_plan','render','source_analysis',
     ]
 
 
@@ -112,6 +126,14 @@ def test_historical_compression_stage_remains_inspectable(tmp_path):
     summary = list_project_jobs([item])[0]
     assert 'semantic_compression' in summary['completed_stages']
     assert any(stage['id'] == 'semantic_compression' for stage in summary['pipeline_stages'])
+
+
+def test_displayed_clipping_and_research_plans_match_the_stages_that_run():
+    full_plan = [stage.name for stage in build_clipping_stages()]
+    assert full_plan == [stage_id for stage_id, _ in CLIPPING_STAGE_LABELS]
+    assert [stage.name for stage in build_clipping_stages(False)] == full_plan[:-1]
+    research_plan = tuple(stage.name for stage in build_research_stages())
+    assert research_plan == analysis.STAGE_NAMES == ('ingest', 'asr', 'diarize', 'events', 'source_analysis')
 
 
 def test_legacy_rendered_project_is_completed_without_modern_status_records(tmp_path):

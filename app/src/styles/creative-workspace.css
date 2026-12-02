@@ -1,0 +1,132 @@
+/* Shared creative controls across routes. Media, timelines and compact icon tools
+   keep their own geometry; these rules style application surfaces and actions. */
+[data-creative-ui] {
+  --cz-canvas: #0c0c0e; --cz-panel: #17151b; --cz-input: #1a181f;
+  --cz-raised: #29232f; --cz-border: #39313f; --cz-control-border: #514259;
+  --cz-text: #f5f1fa; --cz-muted: #aaa1b3; --cz-focus: #d1ace5;
+  --cz-primary: #ece4f1; --cz-radius: 26px; --cz-control-radius: 16px;
+  --bg-app: #000; --bg-surface: #141217; --bg-surface-elevated: #201b26;
+  --bg-input: #1a181f; --bg-selected: #302737; --border-default: #39313f;
+  --border-subtle: #29232f; --border-hover: #785887;
+  --panel: #17151b; --panel-2: #211c28; --line: #39313f;
+  --text: #f5f1fa; --text-primary: #f5f1fa; --text-secondary: #aaa1b3;
+  --radius-panel: 28px; --radius-card: 24px; --radius-input: 16px;
+}
+[data-creative-ui] body { background: #000; font-family: 'Public Sans',system-ui,sans-serif; }
+[data-creative-ui] :is(.media-gallery-theme,.project-view,.vi-library,.vi-dialog,.vi-intake,.vi-workspace,.new-shell) {
+  --gallery-bg: #0c0c0e; --gallery-text: #f5f1fa; --gallery-muted: #aaa1b3;
+  --gallery-line: #39313f; --gallery-surface: #17151b; --gallery-surface-high: #24202b;
+  --gallery-accent: #d1ace5; --gallery-radius: 24px;
+  --pc-page: #0c0c0e; --pc-subtle: #17151b; --pc-card: #17151b;
+  --pc-elevated: #211c28; --pc-border: #39313f; --pc-hover: #29232f;
+  --pc-selected: #302737; --pc-text: #f5f1fa; --pc-text-secondary: #aaa1b3;
+  --pc-accent: #ece4f1; --pc-radius-card: 26px; --pc-radius-control: 16px;
+}
+[data-creative-ui] :is(.project-view,.clip-details-page.review-workspace,.clip-editor-page,.template-shell-root,.gaming-split-template) {
+  background: #0c0c0e; color: #f5f1fa; font-family: 'Public Sans',system-ui,sans-serif;
+}
+[data-creative-ui] :is(button,input,textarea,select) { font-family: 'Public Sans',system-ui,sans-serif; }
+
+/* Named action controls only: preview cards, timeline handles and nav keep their layouts. */
+[data-creative-ui] :is(.pc-button,.workspace-action,.workspace-select-button,.btn-primary,.btn-secondary,.btn-ghost,.new-primary,.new-secondary,.cz-primary,.btn-nav-new-video,.btn-generate-clips,.cd-actions button,.cd-primary,.editor-render,.btn-catalog-back,.btn-exit-studio,.review-action-primary,.review-action-secondary,.vi-button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 18px; border: 1px solid #4b3e52;
+  border-radius: 16px; background: #25212b; color: #ded3e6;
+  font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em;
+  text-transform: none; text-decoration: none; box-shadow: none;
+  transition: background .16s ease,border-color .16s ease,color .16s ease;
+}
+[data-creative-ui] :is(.pc-button--primary,.btn-primary,.new-primary,.cz-primary,.btn-nav-new-video,.btn-generate-clips,.cd-primary,.editor-render,.review-action-primary) {
+  background: #ece4f1; color: #26182d; border-color: #f2e9f7;
+}
+[data-creative-ui] :is(.pc-button,.workspace-action,.workspace-select-button,.btn-secondary,.btn-ghost,.new-secondary,.cd-actions button,.btn-catalog-back,.btn-exit-studio,.review-action-secondary,.vi-button):hover:not(:disabled) {
+  background: #342a3c; border-color: #876294; color: #faf5ff;
+}
+[data-creative-ui] :is(.pc-button--primary,.btn-primary,.new-primary,.cz-primary,.btn-nav-new-video,.btn-generate-clips,.cd-primary,.editor-render,.review-action-primary):hover:not(:disabled) {
+  background: #fff3ff; color: #26182d; border-color: #f2e9f7;
+}
+[data-creative-ui] :is(.pc-button,.workspace-action,.workspace-select-button,.btn-primary,.btn-secondary,.btn-ghost,.new-primary,.new-secondary,.cz-primary,.btn-nav-new-video,.btn-generate-clips,.cd-primary,.editor-render):disabled {
+  background: #302a37; color: #9d90a8; border-color: #44384c; opacity: .7; cursor: default;
+}
+[data-creative-ui] .workspace-select-button.is-delete { color: #ffaaa9; border-color: #694040; background: #2c1e25; }
+[data-creative-ui] :is(button,a,input,textarea,select,summary):focus-visible { outline: 2px solid #d1ace5; outline-offset: 4px; }
+[data-creative-ui] :is(input[type='text'],input[type='search'],input[type='url'],input:not([type]),textarea,select):not(.studio-url-input):not([type='hidden']) {
+  /* Geometry belongs to each field's layout (search icons, compact toolbars,
+     inline editing). A global minimum height/padding overflows those wrappers. */
+  border-color: #4b3e52; border-radius: 16px;
+  color: #f5f1fa;
+  box-shadow: none; transition: border-color .16s ease,box-shadow .16s ease;
+}
+[data-creative-ui] :is(input,textarea)::placeholder { color: #a29aa9; opacity: 1; }
+[data-creative-ui] :is(input[type='text'],input[type='search'],input[type='url'],input:not([type]),textarea,select):not(.studio-url-input):focus {
+  border-color: #b384c0; box-shadow: 0 0 0 3px #be75c812; outline: none;
+}
+[data-creative-ui] :is(input[type='checkbox'],input[type='radio'],input[type='range']) { accent-color: #c4a1d9; }
+
+/* Shared page rhythm and a quiet version of the dashboard's violet atmosphere. */
+[data-creative-ui] :is(.workspace-heading,.project-header,.project-view-head,.cd-heading) {
+  padding: 26px; margin-bottom: 28px; border: 1px solid #ffffff09; border-radius: 28px;
+  background: radial-gradient(ellipse at 90% 0%,#a14faa21,transparent 65%),#121015;
+  gap: 20px; flex-wrap: wrap;
+}
+[data-creative-ui] :is(.workspace-heading,.project-header,.project-view-head,.cd-heading) h1 {
+  font-family: 'Public Sans',system-ui,sans-serif; font-size: clamp(30px,3.3vw,46px);
+  font-weight: 750; line-height: 1.1; letter-spacing: -.05em;
+}
+[data-creative-ui] :is(.workspace-heading,.project-header,.project-view-head,.cd-heading) p { color: #aaa1b3; line-height: 1.5; }
+[data-creative-ui] :is(.workspace-panel,.pc-surface,.integration-card,.metric-card,.campaign-card,.campaign-video-card,.cd-card,.cd-settings,.cd-detail,.vi-panel) {
+  border-color: #39313f; border-radius: 26px; background-color: #17151b; box-shadow: none;
+}
+[data-creative-ui] :is(.workspace-toolbar,.project-toolbar,.clip-library-toolbar,.cd-toolbar) {
+  gap: 12px; padding: 14px; border: 1px solid #39313f; border-radius: 22px; background: #141217;
+  flex-wrap: wrap; margin-bottom: 24px;
+}
+[data-creative-ui] :is(.workspace-filter-bar,.pc-filter-bar) { gap: 8px; flex-wrap: wrap; }
+[data-creative-ui] :is(.workspace-filter-bar,.pc-filter-bar) button {
+  min-height: 40px; padding: 9px 15px; border: 1px solid #39313f; border-radius: 14px;
+  background: #1a171f; color: #aaa1b3; font-size: 13px;
+}
+[data-creative-ui] :is(.workspace-filter-bar,.pc-filter-bar) button:is(.active,[aria-pressed='true']) {
+  background: #352a40; border-color: #79598b; color: #f3e8fc;
+}
+[data-creative-ui] :is(.project-topbar,.review-app-header,.editor-head,.shell-top-navbar) {
+  background: #0c0c0ef5; border-color: #302737; backdrop-filter: none;
+}
+[data-creative-ui] .clip-editor-page .editor-studio :is(.monitor-src-wrap,.editor-styles,.editor-section) {
+  border-color: #39313f; background: #141217; border-radius: 26px;
+}
+[data-creative-ui] .clip-details-page.review-workspace :is(.review-video-stage,.ai-clip-timeline) { border-color: #514259; }
+[data-creative-ui] .template-shell-root .shell-main-canvas { background: radial-gradient(ellipse at 80% 0%,#7f429619,transparent 45%),#0c0c0e; }
+[data-creative-ui] .workspace-heading > div { min-width: 0; }
+[data-creative-ui] .clip-details-page.review-workspace .review-action-bar > button:not(.review-icon-button),
+[data-creative-ui] .clip-editor-page .editor-studio .editor-head :is(.btn-ghost,.editor-render),
+[data-creative-ui] .integration-card button,
+[data-creative-ui] .workspace-calendar-toolbar button {
+  min-height: 44px; padding: 10px 18px; border: 1px solid #4b3e52; border-radius: 16px;
+  background: #25212b; color: #ded3e6; font: 600 14px/1.25 'Public Sans',system-ui,sans-serif;
+  letter-spacing: -.015em; text-transform: none; box-shadow: none;
+}
+[data-creative-ui] .clip-details-page.review-workspace .review-action-bar > .review-edit-primary,
+[data-creative-ui] .clip-editor-page .editor-studio .editor-head .editor-render {
+  background: #ece4f1; color: #26182d; border-color: #f2e9f7;
+}
+[data-creative-ui] .integration-card button:hover:not(:disabled),
+[data-creative-ui] .workspace-calendar-toolbar button:hover:not(:disabled),
+[data-creative-ui] .clip-details-page.review-workspace .review-action-bar > button:not(.review-icon-button):hover:not(:disabled) {
+  background: #342a3c; border-color: #876294; color: #faf5ff;
+}
+[data-creative-ui] .clip-details-page.review-workspace .review-action-bar > .review-edit-primary:hover:not(:disabled),
+[data-creative-ui] .clip-editor-page .editor-studio .editor-head .editor-render:hover:not(:disabled) {
+  background: #fff3ff; color: #26182d; border-color: #f2e9f7;
+}
+[data-creative-ui] .clip-editor-page .editor-studio .editor-head .editor-render:disabled {
+  background: #302a37; color: #9d90a8; border-color: #44384c; opacity: .7;
+}
+@media(max-width:720px) {
+  [data-creative-ui] :is(.workspace-heading,.project-header,.project-view-head,.cd-heading) { padding: 20px; gap: 16px; margin-bottom: 22px; border-radius: 24px; }
+  [data-creative-ui] :is(.workspace-toolbar,.project-toolbar,.clip-library-toolbar,.cd-toolbar) { padding: 12px; gap: 10px; }
+  [data-creative-ui] :is(.workspace-heading,.cd-heading) > div { max-width: 100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-creative-ui] *,[data-creative-ui] *::before,[data-creative-ui] *::after { transition: none !important; animation: none !important; }
+}

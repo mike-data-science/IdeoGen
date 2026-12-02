@@ -8,7 +8,7 @@ import os
 import re
 import time
 
-PROMPT_VERSION = "clip-selection-v3.5.1-prevalidated-boundary-options"
+PROMPT_VERSION = "clip-selection-v3.6-isolated-context-grounded-quantities"
 
 _ITEM = {
     "type": "object", "properties": {
@@ -82,8 +82,16 @@ def candidate_pool(selection, story_semantics):
     stories = {s["story_id"]: s for s in story_semantics.get("story_segments", [])}
     pool = []
     for c in sorted(selection["candidates"], key=lambda c: (-c["score"], c["start_ms"])):
-        if sum(p["story_id"] == c["story_id"] for p in pool) >= 2:
+        if sum(p["story_id"] == c["story_id"] and bool(p['boundary_options']) for p in pool) >= 2:
             continue
+        # Surrounding speech is model context, not a rewrite of a scored seed.
+        # In particular, provider failure must preserve the original fallback.
+        c = copy.deepcopy(c)
+        protected = set(c.get("setup_context_unit_ids", [])) | set(c.get("payoff_reveal_unit_ids", []))
+        protected.update(uid for uid in c['semantic_unit_ids'] if uid in units
+                         and units[uid].get('primary_story_role') in {'hook', 'payoff', 'reveal'})
+        if c.get("hook_unit_id"):
+            protected.add(c["hook_unit_id"])
         seed_start, seed_end = c['start_ms'], c['end_ms']
         # Seed scores discover moments; supply surrounding story so judgment can assess a payoff.
         story_units = [units[uid] for uid in stories.get(c["story_id"], {}).get("semantic_unit_ids", []) if uid in units]
@@ -99,11 +107,6 @@ def candidate_pool(selection, story_semantics):
                 c["semantic_unit_ids"] = [u["semantic_unit_id"] for u in context]
                 c.update(start_ms=context[0]["start_ms"],end_ms=context[-1]["end_ms"],
                          start=context[0]["start_ms"]/1000,end=context[-1]["end_ms"]/1000)
-        protected = set(c.get("setup_context_unit_ids", [])) | set(c.get("payoff_reveal_unit_ids", []))
-        protected.update(uid for uid in c['semantic_unit_ids'] if uid in units
-                         and units[uid].get('primary_story_role') in {'hook','payoff','reveal'})
-        if c.get("hook_unit_id"):
-            protected.add(c["hook_unit_id"])
         rows = [{"id": uid, "start_s": units[uid]["start_ms"] / 1000,
                  "end_s": units[uid]["end_ms"] / 1000, "text": units[uid].get("transcript", ""),
                  "role": units[uid].get("primary_story_role"), "protected": uid in protected}
@@ -141,6 +144,8 @@ def selection_batches(pool, maximum_chars=16000, maximum_candidates=6):
 
 
 def _confidence(value):
+    if isinstance(value, bool):
+        raise ValueError("invalid confidence")
     value = float(value)
     if not math.isfinite(value) or not 0 <= value <= 1:
         raise ValueError("invalid confidence")
@@ -157,17 +162,59 @@ def _numbers(text):
             for number, suffix in re.findall(r"(\d+(?:\.\d+)?)\s*([kmb]?)\b", text)}
 
 
+def _headline_quantities(text):
+    """Conservative number/unit signatures, not a semantic truth certificate."""
+    text = text.casefold().replace(',', '').replace('\u2212', '-').replace('\u2019', "'")
+    text = re.sub(r'([+-])\s*([$€£])', r'\2\1', text)
+    for word, digit in zip(('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'), range(11)):
+        text = re.sub(r'\b' + word + r'\b', str(digit), text)
+    pattern = r'(?P<currency>[$€£])?\s*(?P<value>[+-]?\d+(?:\.\d+)?)(?:\s*(?P<scale>thousand|million|billion|[kmb])\b)?\s*(?P<unit>%|percent(?:age)?(?:\s+points?)?|dollars?|usd|euros?|eur|pounds?|gbp|seconds?|minutes?|hours?|days?|weeks?|months?|years?)?'
+    scales = {'': 1, 'k': 1000, 'thousand': 1000, 'm': 1000000, 'million': 1000000, 'b': 1000000000, 'billion': 1000000000}
+    aliases = {'$': 'usd', 'dollar': 'usd', 'dollars': 'usd', '€': 'eur', 'euro': 'eur', 'euros': 'eur',
+               '£': 'gbp', 'pound': 'gbp', 'pounds': 'gbp', '%': 'percent', 'percentage': 'percent'}
+    result = set()
+    for match in re.finditer(pattern, text):
+        unit = match['unit'] or match['currency'] or ''
+        if unit.startswith('percent') and 'point' in unit:
+            unit = 'percentage_point'
+        unit = aliases.get(unit, unit.rstrip('s'))
+        result.add((float(match['value']) * scales[match['scale'] or ''], unit))
+    return result
+
+
+def _validate_headline_support(hook, source_text, basis_units):
+    if not _numbers(hook) <= _numbers(source_text):
+        raise ValueError('unsupported headline number')
+    source_quantities = _headline_quantities(source_text)
+    for value, unit in _headline_quantities(hook):
+        if not any(value == source_value and (not unit or unit == source_unit)
+                   for source_value, source_unit in source_quantities):
+            raise ValueError('unsupported headline quantity or unit')
+    # Dropping a negation is a known failure mode; reject for source-excerpt
+    # fallback. This intentionally abstains on some valid paraphrases.
+    negation = r"\b(?:not|never|without|no|cannot)\b|n['’]t\b"
+    if any(re.search(negation, u.get('transcript', ''), re.I) for u in basis_units) and not re.search(negation, hook, re.I):
+        raise ValueError('headline may omit source negation')
+
+
 def apply_plans(selection, story_semantics, response, provenance, pool):
     """Validate model output against cached units, never accept model timestamps."""
     from .selection import duplicate_reason
     prior_portfolio = copy.deepcopy(selection.get('portfolio') or [])
     portfolio_attempts = []
     originals = {c["candidate_id"]: c for c in selection["candidates"]}
-    allowed = {c["candidate_id"] for c in pool}
+    pool_by_id = {c["candidate_id"]: c for c in pool}
+    allowed = set(pool_by_id)
     units = {u["semantic_unit_id"]: u for u in story_semantics.get("semantic_units", [])}
     accepted, seen, rejected, rejection_details = [], set(), [], []
     for raw in response.get("plans", []):
         try:
+            if not isinstance(raw, dict):
+                raise ValueError('model plan must be an object')
+            for field in ('candidate_id', 'variant', 'hook_source_basis', 'hook_text', 'titleability',
+                          'hook_type', 'minimum_context_reason', 'payoff_reason', 'discussion_potential'):
+                if not isinstance(raw.get(field), str):
+                    raise ValueError(f'invalid model plan field: {field}')
             cid, variant = raw["candidate_id"], raw["variant"]
             if cid not in allowed or variant not in {"conservative", "retention_optimized"}:
                 raise ValueError("unknown candidate/variant")
@@ -176,7 +223,7 @@ def apply_plans(selection, story_semantics, response, provenance, pool):
             if key in seen:
                 continue
             requested = raw["retained_unit_ids"]
-            available = original["semantic_unit_ids"]
+            available = [u['id'] for u in pool_by_id[cid]['units']]
             if not requested or not set(requested) <= set(available):
                 raise ValueError("unknown retained unit")
             chosen = sorted((units[u] for u in set(requested)), key=lambda u: u["start_ms"])
@@ -196,8 +243,7 @@ def apply_plans(selection, story_semantics, response, provenance, pool):
             inside = [units[u] for u in available if units[u]["start_ms"] >= start and units[u]["end_ms"] <= end]
             protected = set(original.get("setup_context_unit_ids", [])) | set(original.get("payoff_reveal_unit_ids", []))
             protected |= set(antecedents)
-            protected |= {u["semantic_unit_id"] for u in (units[i] for i in available)
-                          if u.get("primary_story_role") in {"hook", "payoff", "reveal"}}
+            protected |= {u['id'] for u in pool_by_id[cid]['units'] if u.get('protected')}
             if original.get("hook_unit_id"):
                 protected.add(original["hook_unit_id"])
             inside_ids = {u["semantic_unit_id"] for u in inside}
@@ -242,8 +288,8 @@ def apply_plans(selection, story_semantics, response, provenance, pool):
             if timing and timing.group(1).casefold() not in source_text.casefold():
                 hook = hook[:timing.start()] + hook[timing.end():]
                 headline_adjustments.append("Unsupported timing qualifier omitted")
-            if not _numbers(hook) <= _numbers(source_text):
-                raise ValueError("unsupported headline number")
+            basis_units = [u for u in kept if basis.casefold() in u.get('transcript', '').casefold()]
+            _validate_headline_support(hook, source_text, basis_units)
             duration = end - start - sum(round((r["source_end"] - r["source_start"]) * 1000) for r in removals)
             contract = original.get("duration_contract") or {}
             if end - start > (contract.get("max_duration_ms") or 90000) or duration < (contract.get("min_duration_ms") or 10000):
@@ -279,7 +325,7 @@ def apply_plans(selection, story_semantics, response, provenance, pool):
             seen.add(key)
         except (KeyError, TypeError, ValueError) as exc:
             rejected.append(str(exc))
-            rejection_details.append({'candidate_id':raw.get('candidate_id'),'reason':str(exc)})
+            rejection_details.append({'candidate_id':raw.get('candidate_id') if isinstance(raw, dict) else None,'reason':str(exc)})
     if accepted or prior_portfolio:
         target = selection.get('target_clip_count') or max(1,len(prior_portfolio))
         selected = []
@@ -299,6 +345,14 @@ def apply_plans(selection, story_semantics, response, provenance, pool):
             duration = (candidate.get('clip_plan') or {}).get('planned_duration_s',candidate['end']-candidate['start'])*1000
             if candidate.get('quality_bucket') == 'weak' or duration < (contract.get('min_duration_ms') or 10000) or duration > (contract.get('max_duration_ms') or 90000):
                 attempt['decision'] = 'quality_or_duration_contract'
+                continue
+            if (candidate.get('completeness') or {}).get('context_present') is False:
+                attempt['decision'] = 'missing_required_context'
+                continue
+            source_id = attempt['source_candidate_id']
+            if any(((existing.get('clip_plan') or {}).get('source_candidate_id') or existing['candidate_id']) == source_id for existing in selected):
+                duplicate_count += 1
+                attempt['decision'] = 'same_source_moment'
                 continue
             if any(duplicate_reason(existing,candidate) for existing in selected):
                 duplicate_count += 1
@@ -352,6 +406,10 @@ def _selection_request(pool, client):
     # The old argument remains callable, but editing references belong downstream.
     prompt = PROMPT + "\nCACHED CANDIDATES:\n" + json.dumps(pool, ensure_ascii=False)
     response = copy.deepcopy(client.generate_json(prompt, schema))
+    if not isinstance(response, dict) or not isinstance(response.get('plans'), list):
+        raise ValueError('model response must contain a plans array')
+    invalid_entries = sum(not isinstance(p, dict) for p in response['plans'])
+    response['plans'] = [p for p in response['plans'][:10] if isinstance(p, dict)]
     by_id = {p['candidate_id']:p for p in pool}
     for plan in response.get('plans',[]):
         options = by_id.get(plan.get('candidate_id'),{}).get('boundary_options',[])
@@ -361,12 +419,12 @@ def _selection_request(pool, client):
         plan.setdefault('titleability','not_assessed')
         plan.setdefault('discussion_potential','not_assessed')
     return response, {'candidate_ids':[p['candidate_id'] for p in pool],
+                      'invalid_plan_entries':invalid_entries,
                       'prompt_characters':len(prompt),'schema_characters':len(json.dumps(schema))}
 
 
 def evaluate_selection(selection, story_semantics, client, reference_edit_profiles=None):
     started = time.perf_counter()
-    selection['candidates'] = copy.deepcopy(selection['candidates'])
     all_pool = candidate_pool(selection, story_semantics)
     pool = [p for p in all_pool if p['boundary_options']]
     if not pool:
@@ -510,7 +568,12 @@ def ensure_headlines(selection, story_semantics):
     for candidate in selection['portfolio']:
         if (candidate.get('clip_plan') or {}).get('hook_text'):
             continue
-        unit = next((units[uid] for uid in candidate['semantic_unit_ids']
+        inside_ids = [uid for uid in candidate['semantic_unit_ids'] if uid in units
+                      and candidate['start'] <= units[uid]['start_ms']/1000
+                      and units[uid]['end_ms']/1000 <= candidate['end']]
+        hook_id = candidate.get('hook_unit_id')
+        ordered_ids = list(dict.fromkeys(([hook_id] if hook_id in inside_ids else []) + inside_ids))
+        unit = next((units[uid] for uid in ordered_ids
                      if uid in units and len(units[uid].get('transcript', '').split()) >= 4), None)
         if not unit:
             continue

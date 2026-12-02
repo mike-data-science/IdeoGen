@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import os
@@ -73,7 +73,7 @@ def latest_sources(path: Path, *, include_removed: bool = False) -> list[dict]:
 def append_source(path: Path, row: dict, *, upgrade_media: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+", encoding="utf-8") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+        acquire_file_lock(stream)
         stream.seek(0)
         previous = next((record for record in reversed([json.loads(line) for line in stream if line.strip()])
                          if record.get("source_id") == row["source_id"]), None)

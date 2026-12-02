@@ -1,0 +1,6 @@
+.campaigns-page { min-width:0; }
+.campaigns-demo-note { color:#aaa; font-size:13px; margin:0 0 18px; }
+.campaigns-navigation { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 28px; padding:5px; width:fit-content; max-width:100%; border:1px solid #252525; border-radius:20px; background:#0c0c0c; }
+.campaigns-navigation button { border:0; border-radius:15px; padding:13px 19px; background:transparent; color:#999; font:inherit; cursor:pointer; }
+.campaigns-navigation button[aria-pressed="true"] { background:#ededed; color:#111; }
+.campaigns-navigation button:focus-visible { outline:2px solid #aaa; outline-offset:3px; }

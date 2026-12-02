@@ -2,7 +2,7 @@
 from __future__ import annotations
 from contextlib import contextmanager
 from copy import deepcopy
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 from pathlib import Path
 import time
@@ -95,7 +95,7 @@ def enrich(registry,*,row,mode='FAST',visual_embeddings=False,deep_requested=Fal
     root=directory(registry);root.mkdir(parents=True,exist_ok=True);runfile=root/'stages'/stage_key/'result_ref.json'
     lock=root/(stage_key+'.lock')
     with lock.open('a') as stream:
-        fcntl.flock(stream,fcntl.LOCK_EX)
+        acquire_file_lock(stream)
         if runfile.is_file():
             ref=json.loads(runfile.read_text())
             try:

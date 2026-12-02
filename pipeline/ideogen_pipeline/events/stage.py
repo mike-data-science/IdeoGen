@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 from .. import config
+from ..artifact_paths import source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 from ..models import registry, specs
 from ..render import ffmpeg_bin
@@ -52,15 +53,13 @@ class EventsStage(Stage):
         ingest, asr = prior.get("ingest"), prior.get("asr")
         if not ingest or not asr:
             raise StageError("Events need ingest + asr outputs.")
-        media_str = ingest.get("media_path", "").replace("\\", "/")
-        media = Path(media_str)
-        if not media.exists():
-            media = ctx.job_dir / Path(media_str).name
-            
-        audio_str = ingest.get("audio_path", "").replace("\\", "/")
-        audio16 = Path(audio_str)
-        if not audio16.exists():
-            audio16 = ctx.job_dir / Path(audio_str).name
+        audio16 = source_artifact(ctx.job_dir, ingest.get("audio_path") or "audio16k.wav")
+        if audio16 is None:
+            raise StageError("Analysis audio missing — re-run ingest.")
+        wav32 = ctx.job_dir / "audio32k.wav"
+        media = source_artifact(ctx.job_dir, ingest.get("media_path")) if not wav32.is_file() else None
+        if not wav32.is_file() and media is None:
+            raise StageError("Source media missing — re-run ingest.")
 
         import json
 
@@ -113,8 +112,7 @@ class EventsStage(Stage):
         ctx.emit(0.35, "Detecting audio events (PANNs)…")
         t0 = time.monotonic()
         ckpt = registry.ensure(specs.PANNS_CNN14_MAX, lambda f, m: ctx.emit(0.35 + f * 0.1, m))
-        wav32 = ctx.job_dir / "audio32k.wav"
-        if not wav32.exists():
+        if media is not None:
             _extract_wav(media, wav32, panns_models.SAMPLE_RATE)
         y32k, _ = librosa.load(str(wav32), sr=panns_models.SAMPLE_RATE, mono=True)
         pmodel = panns_models.load_model(str(ckpt), device)

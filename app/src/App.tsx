@@ -25,7 +25,7 @@ export default function App() {
   const [studioLandingTab, setStudioLandingTab] = useState<StudioTab>('home')
   const [activeTemplateId, setActiveTemplateId] = useState<TemplateId>('stream-reframe')
   const [activeTemplateStep, setActiveTemplateStep] = useState<StepNumber>(1)
-  const { jobs, refreshJobs } = useStudioJobs()
+  const { jobs, jobsLoading, jobsError, refreshJobs } = useStudioJobs()
   const [activeJob, setActiveJob] = useState<string | null>(null)
   const [results, setResults] = useState<JobResults | null>(null)
   const [lifecycle, setLifecycle] = useState<ProjectLifecycle | null>(null)
@@ -169,23 +169,25 @@ export default function App() {
     [refreshJobs]
   )
 
-  const openJob = useCallback(async (jobId: string, replaceHistory = false, requested?: 'lifecycle' | 'clips') => {
+  const openJob = useCallback(async (jobId: string, replaceHistory = false, requested?: 'lifecycle' | 'clips', clipTarget?: { index: number; mode: 'review' | 'edit' }) => {
     const fromHash = window.location.hash
     const request = ++pendingJobOpen.current
     try {
       const [r, detail] = await Promise.all([api.jobResults(jobId), api.jobLifecycle(jobId)])
-      if (redesignedUI && (request !== pendingJobOpen.current || window.location.hash !== fromHash)) return
+      if (request !== pendingJobOpen.current || window.location.hash !== fromHash) return
       setActiveJob(jobId)
       setResults(r)
       setLifecycle(detail)
       const completed = redesignedUI ? showProjectClips(detail.status, detail.rendered, requested) : detail.status === 'done' || detail.rendered
-      window.history[replaceHistory || (!redesignedUI && completed) ? 'replaceState' : 'pushState'](null, '', `#project/${encodeURIComponent(jobId)}/${completed ? 'clips' : 'lifecycle'}`)
-      setView(completed ? 'project' : 'project-detail')
+      const validClip = clipTarget && r.render?.outputs.some(output => output.clip === clipTarget.index) ? clipTarget : undefined
+      const destination = validClip ? `clip/${validClip.index}/${validClip.mode}` : completed ? 'clips' : 'lifecycle'
+      window.history[replaceHistory ? 'replaceState' : 'pushState'](null, '', `#project/${encodeURIComponent(jobId)}/${destination}`)
+      if (validClip) setSelectedClip(validClip.index)
+      setView(validClip ? validClip.mode === 'edit' ? 'clip-editor' : 'clip-details' : completed ? 'project' : 'project-detail')
     } catch (error) {
-      if (!redesignedUI) throw error
       if (request !== pendingJobOpen.current || window.location.hash !== fromHash) return
       setRunError('This project could not be opened. Check the project list and try again.')
-      window.history.replaceState(null, '', '#home')
+      window.history.replaceState(null, '', '#dashboard')
       setStudioLandingTab('home')
       setView('studio')
     }
@@ -233,8 +235,9 @@ export default function App() {
         setView('studio')
         return
       }
-      const match = window.location.hash.match(/^#project\/([^/]+)(?:\/(lifecycle|clips))?$/)
-      if (match) void openJob(decodeURIComponent(match[1]), true, match[2] as 'lifecycle' | 'clips' | undefined)
+      const match = window.location.hash.match(/^#project\/([^/]+)(?:\/(lifecycle|clips)|\/clip\/(\d+)\/(review|edit))?$/)
+      if (match) void openJob(decodeURIComponent(match[1]), true, match[2] as 'lifecycle' | 'clips' | undefined,
+        match[3] ? { index: Number(match[3]), mode: match[4] as 'review' | 'edit' } : undefined)
     }
     openFromHash()
     window.addEventListener('popstate', openFromHash)
@@ -271,11 +274,12 @@ export default function App() {
   if (view === 'project' && results) {
     return <ProjectClips
       results={results}
+      projectCount={jobs.length}
       lifecycle={lifecycle}
-      onBack={() => { if (redesignedUI) window.location.hash = '#clips'; setView('studio') }}
-      onCreateClips={() => { setStudioLandingTab('home'); setView('studio') }}
-      onOpenClipDetails={(clipIndex) => { setSelectedClip(clipIndex); setView('clip-details') }}
-      onEditClip={(clipIndex) => { setSelectedClip(clipIndex); setView('clip-editor') }}
+      onBack={() => { window.location.hash = '#clips'; setView('studio') }}
+      onCreateClips={() => { window.location.hash = '#dashboard'; setStudioLandingTab('home'); setView('studio') }}
+      onOpenClipDetails={(clipIndex) => { setSelectedClip(clipIndex); window.history.pushState(null, '', `#project/${encodeURIComponent(results.job_id)}/clip/${clipIndex}/review`); setView('clip-details') }}
+      onEditClip={(clipIndex) => { setSelectedClip(clipIndex); window.history.pushState(null, '', `#project/${encodeURIComponent(results.job_id)}/clip/${clipIndex}/edit`); setView('clip-editor') }}
       onOpenAnalytics={() => { window.location.hash = '#analytics' }}
       onOpenCampaigns={() => { window.location.hash = '#campaigns' }}
     />
@@ -288,7 +292,7 @@ export default function App() {
       activeStage={activeStage}
       liveStages={stages}
       onRetry={() => setLifecycle(current => current ? { ...current, status: 'running', error: null } : current)}
-      onBack={() => { if (redesignedUI) window.location.hash = '#clips'; setView('studio') }}
+      onBack={() => { window.location.hash = '#clips'; setView('studio') }}
       onCompleted={() => { window.history.replaceState(null, '', `#project/${encodeURIComponent(lifecycle.job_id)}/clips`); setView('project') }}
       onDelete={async () => {
         await deleteProjects([lifecycle.job_id])
@@ -298,20 +302,35 @@ export default function App() {
 
   if (view === 'clip-details' && results) {
     return <ClipDetails
+      key={`${results.job_id}:${selectedClip}`}
       results={results}
       clipIndex={selectedClip}
-      onBack={() => setView('project')}
-      onEdit={() => setView('clip-editor')}
+      onBack={() => { window.history.pushState(null, '', `#project/${encodeURIComponent(results.job_id)}/clips`); setView('project') }}
+      onEdit={() => { window.history.pushState(null, '', `#project/${encodeURIComponent(results.job_id)}/clip/${selectedClip}/edit`); setView('clip-editor') }}
     />
   }
 
   if (view === 'clip-editor' && results) {
-    return <div className="clip-editor-page"><ClipEditor jobId={results.job_id} clipIndex={selectedClip} onClose={() => setView('clip-details')} onRendered={() => { void api.jobResults(results.job_id).then(setResults) }} /></div>
+    return (
+      <div className="clip-editor-page">
+        <ClipEditor
+          key={`${results.job_id}:${selectedClip}`}
+          jobId={results.job_id}
+          clipIndex={selectedClip}
+          onClose={() => {
+            window.history.pushState(null, '', `#project/${encodeURIComponent(results.job_id)}/clip/${selectedClip}/review`)
+            setView('clip-details')
+          }}
+          onRendered={() => { void api.jobResults(results.job_id).then(setResults) }}
+        />
+      </div>
+    )
   }
 
   if (view === 'designs' || view === 'template-catalog') {
     return (
       <CatalogPage
+        projectCount={jobs.length}
         proofJobId={jobs.find(job => job.status === 'done' && job.clip_count > 0)?.id}
         onSelectTemplate={(templateId) => {
           setActiveTemplateId(templateId as TemplateId)
@@ -352,6 +371,9 @@ export default function App() {
       initialTab={studioLandingTab}
       onTabChange={setStudioLandingTab}
       jobs={jobs}
+      jobsLoading={jobsLoading}
+      jobsError={jobsError}
+      onRefreshJobs={refreshJobs}
       running={running}
       stages={stages}
       activeJobId={activeJob}

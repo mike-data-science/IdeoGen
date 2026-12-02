@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 import { api } from './api'
 import type { JobSummary } from './types'
+import { isDemoMode } from './demo/transport'
 
-const CACHE_KEY = 'ideogen.studio.projects.v2'
+const CACHE_KEY = isDemoMode() ? 'ideogen.studio.projects.demo.v1' : 'ideogen.studio.projects.v2'
 
 function cachedJobs(): JobSummary[] {
   try {

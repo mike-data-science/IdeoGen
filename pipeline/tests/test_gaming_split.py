@@ -171,3 +171,22 @@ def test_background_rejects_reusing_source_asset(tmp_path):
     source=tmp_path/'source.mp4';source.write_bytes(b'not decoded')
     with pytest.raises(ValueError,match='separate gameplay'):
         attach(fixture_timeline(source),{'mode':'source_gameplay','gameplay_asset':str(source)})
+
+
+def test_background_uses_relocated_media_before_probing(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    source = tmp_path / 'source.mp4'
+    background = tmp_path / 'creative_assets' / 'game.mp4'
+    background.parent.mkdir()
+    background.write_bytes(b'metadata fixture')
+    saved = r'C:\old\jobs\original\creative_assets\game.mp4'
+
+    def probe(path):
+        assert path == background.resolve()
+        return SimpleNamespace(duration_sec=20, width=1280, height=720)
+
+    monkeypatch.setattr('ideogen_pipeline.ingest.normalize.probe', probe)
+    timeline = fixture_timeline(source)
+    attach(timeline, {'mode': 'source_gameplay', 'gameplay_asset': saved}, project_dir=tmp_path)
+    assert timeline['gaming_split']['gameplay_asset'] == str(background.resolve())
+    assert timeline['gaming_split']['options']['gameplay_asset'] == saved

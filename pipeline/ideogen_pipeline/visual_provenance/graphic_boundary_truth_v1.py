@@ -1,7 +1,7 @@
 """Isolated append-only human truth. Detector workers never import this module."""
 import copy
 from datetime import datetime,timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import math
@@ -123,7 +123,7 @@ class Store:
         if not isinstance(payload,dict):raise ValueError('Review payload must be an object')
         self.root.mkdir(parents=True,exist_ok=True)
         with (self.root/'reviews.jsonl').open('a+',encoding='utf-8') as stream:
-            fcntl.flock(stream.fileno(),fcntl.LOCK_EX);stream.seek(0);rows=self.decode(stream.read());prior=self.latest(item_id,reviewer,rows)
+            acquire_file_lock(stream);stream.seek(0);rows=self.decode(stream.read());prior=self.latest(item_id,reviewer,rows)
             expected=prior['revision'] if prior else 0
             if revision!=expected:raise ValueError('Review changed in another tab; reload')
             row=copy.deepcopy(prior) if prior else {'schema':VERSION,'reviewer':reviewer,'candidate_id':item_id,
@@ -183,7 +183,7 @@ def freeze(store,reviewer,destination,allow_partial=False):
     reviewer=reviewer_id(reviewer);path=store.root/'reviews.jsonl'
     if path.exists():
         with path.open() as stream:
-            fcntl.flock(stream.fileno(),fcntl.LOCK_SH);raw=stream.read();rows=store.decode(raw)
+            acquire_file_lock(stream, shared=True);raw=stream.read();rows=store.decode(raw)
     else:raw='';rows=[]
     latest=[store.latest(i,reviewer,rows) for i in store.items]
     complete=[r for r in latest if r and r['state']=='COMPLETE']

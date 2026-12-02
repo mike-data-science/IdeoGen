@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import os
@@ -221,7 +221,7 @@ def capture_dependencies(registry, captured_registry, db_path, output, entries):
     index = registry / 'local_cache_index_v1.jsonl'
     if index.is_file():
         with index.open() as stream:
-            fcntl.flock(stream, fcntl.LOCK_SH)
+            acquire_file_lock(stream, shared=True)
             for line in stream:
                 if line.strip():
                     try:
@@ -278,7 +278,7 @@ def prepare(inventory, output, *, bundle=True):
                         problems.append({'root': row['root'], 'path': row['path'], 'problem': 'SQLITE_INVALID; raw bytes preserved'})
                 else:
                     with source.open('rb') as incoming, target.open('xb') as outgoing:
-                        fcntl.flock(incoming, fcntl.LOCK_SH)
+                        acquire_file_lock(incoming, shared=True)
                         remaining = os.fstat(incoming.fileno()).st_size
                         while remaining:
                             chunk = incoming.read(min(remaining, 1024**2))

@@ -32,6 +32,7 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
+from ..edits.timeline import cut_metadata_by_gap
 from . import ffmpeg_bin
 
 OUT_W = 2160
@@ -544,7 +545,14 @@ def render_timeline(timeline: dict, out_path: Path, ass_path: Path | None,
     source = video["source"]
     audio = timeline["tracks"]["audio"][0]
     normalization = audio.get("normalization") or {}
-    ranges = [(a / 1000, b / 1000) for a, b in timeline["edit_decisions"]["retained_ranges_ms"]]
+    decisions = timeline["edit_decisions"]
+    ranges_ms = decisions["retained_ranges_ms"]
+    ranges = [(a / 1000, b / 1000) for a, b in ranges_ms]
+    cuts = cut_metadata_by_gap(decisions.get("removed_ranges"))
+    crossfades_ms = [
+        cuts.get((left[1], right[0]), {}).get("audio_crossfade_ms", 0)
+        for left, right in zip(ranges_ms, ranges_ms[1:])
+    ]
     try:
         render_clip(
             source["asset"], out_path, source["in_ms"] / 1000, source["out_ms"] / 1000,
@@ -553,7 +561,7 @@ def render_timeline(timeline: dict, out_path: Path, ass_path: Path | None,
             true_peak=float(normalization.get("true_peak_db", -1.0)),
             src_w=int(source.get("width") or 1920), src_h=int(source.get("height") or 1080),
             timeout=timeout, progress=progress, retained_ranges=ranges,
-            crossfades_ms=[item.get("audio_crossfade_ms", 0) for item in timeline["edit_decisions"].get("removed_ranges") or []],
+            crossfades_ms=crossfades_ms,
             edit_timeline=timeline,
         )
         if timeline.get('render_profile',{}).get('id')=='clipping_fast_1080':

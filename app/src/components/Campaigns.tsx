@@ -2,10 +2,24 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { Campaign, CampaignFull, CampaignVideo } from '../types'
 import { WorkspaceHeading } from './WorkspacePanels'
+import CampaignDiscovery from './CampaignDiscovery'
+import './CampaignsNavigation.css'
+import { isDemoMode } from '../demo/transport'
 
 type Video = CampaignVideo & { thumbnail_path?: string; transcript_excerpt?: string; clip_count?: number }
 
 export default function Campaigns({ onOpenProject }: { onOpenProject: (jobId: string) => void }) {
+  const [section, setSection] = useState<'discover' | 'workspace'>('discover')
+  return <section className="campaigns-page">
+    <nav className="campaigns-navigation" aria-label="Campaign sections">
+      <button type="button" aria-pressed={section === 'discover'} onClick={() => setSection('discover')}>Discover campaigns</button>
+      <button type="button" aria-pressed={section === 'workspace'} onClick={() => setSection('workspace')}>My campaigns</button>
+    </nav>
+    {section === 'discover' ? <>{isDemoMode() && <p className="campaigns-demo-note">Design preview · live collection is off. Open My campaigns to explore the sample projects.</p>}<CampaignDiscovery /></> : <CampaignWorkspace onOpenProject={onOpenProject} />}
+  </section>
+}
+
+function CampaignWorkspace({ onOpenProject }: { onOpenProject: (jobId: string) => void }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [active, setActive] = useState<CampaignFull | null>(null)
   const [video, setVideo] = useState<Video | null>(null)

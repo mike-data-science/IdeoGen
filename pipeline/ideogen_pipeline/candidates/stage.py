@@ -8,8 +8,9 @@ fallback, so existing artifacts remain resumable.
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import os
 
+from ..artifact_paths import project_artifact, source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 
 
@@ -30,13 +31,15 @@ def detect_scenes(media_path: str, progress=None) -> list[float]:
 
 class CandidatesStage(Stage):
     name = "candidates"
-    schema_version = 10
+    schema_version = 12
 
     def artifacts_ok(self,ctx,data):
+        from .cache_identity import candidate_input_identity
         from .selection import resolve_target_clip_count
         from .clip_plan import selection_policy
         duration=((ctx.prior or {}).get('ingest') or {}).get('probe',{}).get('duration_sec')
-        return data.get('selection_policy') == selection_policy() and data.get('target_clip_count')==resolve_target_clip_count((ctx.generation_config or {}).get('target_clip_count'),duration)
+        identity=candidate_input_identity(ctx)
+        return identity is not None and data.get('input_evidence_identity')==identity and data.get('discovery_windows_enabled',False)==(os.environ.get('IDEOGEN_DISCOVERY_WINDOWS')=='1') and data.get('selection_policy') == selection_policy() and data.get('target_clip_count')==resolve_target_clip_count((ctx.generation_config or {}).get('target_clip_count'),duration)
 
     def run(self, ctx: StageContext) -> dict:
         import numpy as np
@@ -46,6 +49,8 @@ class CandidatesStage(Stage):
         from . import windows as windows_mod
 
         prior = ctx.prior or {}
+        from .cache_identity import candidate_input_identity
+        input_identity=candidate_input_identity(ctx)
         ingest = prior.get("ingest")
         diarize = prior.get("diarize")
         events = prior.get("events")
@@ -57,18 +62,13 @@ class CandidatesStage(Stage):
         duration = float(ingest["probe"]["duration_sec"])
         n = int(np.ceil(duration))
 
-        curves_path = Path(events["curves_path"])
-        if not curves_path.exists():
+        curves_path = project_artifact(ctx.job_dir, events.get("curves_path"))
+        if curves_path is None:
             raise StageError("curves.json missing — re-run events.")
-        curves = json.loads(curves_path.read_text())
+        curves = json.loads(curves_path.read_bytes())
 
         ctx.emit(-1, "Resolving existing scene boundaries…")
         
-        media_str = ingest.get("media_path", "").replace("\\", "/")
-        media = Path(media_str)
-        if not media.exists():
-            media = ctx.job_dir / Path(media_str).name
-            
         scene_times = []
         scene_detector_outcome = "success_no_detections"
         scene_detector_error = None
@@ -86,6 +86,9 @@ class CandidatesStage(Stage):
             scene_detector_outcome = 'cached_source_editing'
         else:
             try:
+                media = source_artifact(ctx.job_dir, ingest.get("media_path"))
+                if media is None:
+                    raise FileNotFoundError("Source media is unavailable")
                 scene_times = detect_scenes(str(media))
                 if scene_times:
                     scene_detector_outcome = "success_with_detections"
@@ -115,12 +118,19 @@ class CandidatesStage(Stage):
             from .selection import build_selection, debug_artifact, resolve_target_clip_count
 
             ctx.emit(0.8, "Constructing story-aware candidate portfolio…")
+            map_data=source_analysis.get('chapter_map') or (prior.get('clipping_evidence') or {}).get('chapter_map') or {}
+            discovery_enabled=os.environ.get('IDEOGEN_DISCOVERY_WINDOWS')=='1'
+            discovery_windows=([
+                *[{**item,'discovery_origin':'event_spike'} for item in map_data.get('event_windows',[])[:40]],
+                *[{**item,'discovery_origin':'control_window'} for item in map_data.get('control_windows',[])[:12]],
+            ] if discovery_enabled else [])
             selection = build_selection(
                 story_semantics=story_semantics, source_editing=source_editing,
                 rms=[float(item) for item in curves.get("rms") or []],
                 grid_sec=float(curves.get("grid_sec") or .1),
                 clip_length=(ctx.generation_config or {}).get("clip_length"),
                 maximum=resolve_target_clip_count((ctx.generation_config or {}).get("target_clip_count"),duration),
+                discovery_windows=discovery_windows,
             )
             if selection is not None:
                 selection['target_clip_count']=resolve_target_clip_count((ctx.generation_config or {}).get('target_clip_count'),duration)
@@ -155,6 +165,8 @@ class CandidatesStage(Stage):
                 )
                 return {
                     "selection_policy": selection_policy(),
+                    "discovery_windows_enabled": discovery_enabled,
+                    "input_evidence_identity": input_identity,
                     "selection_version": "clip-selection-v2", "candidates": selection["portfolio"],
                     "portfolio": selection["portfolio"], "selection_debug": compact_debug, "clip_plan_provenance": selection["provenance"],
                     "count": selection["post_dedupe_count"],
@@ -196,6 +208,9 @@ class CandidatesStage(Stage):
         from .clip_plan import selection_policy
         return {
             "selection_policy": selection_policy(),
+            "input_evidence_identity": input_identity,
+            "discovery_windows_enabled": os.environ.get('IDEOGEN_DISCOVERY_WINDOWS')=='1',
+            "discovery_windows_applied": False,
             "target_clip_count":resolve_target_clip_count((ctx.generation_config or {}).get("target_clip_count"),duration),
             "candidates": [c.to_json() for c in candidates],
             "count": len(candidates),

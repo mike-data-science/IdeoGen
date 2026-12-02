@@ -1,6 +1,5 @@
 import { phaseForStage } from '../design-system/jobPhases'
-import { redesignedUI, safeUserMessage } from '../design-system/redesign'
-import { WorkspaceHome } from '../design-system/WorkspaceHome'
+import { redesignedUI } from '../design-system/redesign'
 import { readStudioTab, studioTabHash, type StudioTab } from '../studioRoutes'
 import VideoIntelligenceCollections from './VideoIntelligenceCollections'
 import VideoIntelligenceLegacyRoute from './VideoIntelligenceLegacyRoute'
@@ -11,6 +10,7 @@ import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import type { JobSummary, LoopOverview, LoopPlatform } from '../types'
 import type { GenerationConfig } from '../types'
 import { api } from '../api'
+import { isDemoMode } from '../demo/transport'
 import { DEFAULT_CAPTION_PRESET } from '../creativePresets'
 import CreativeSetup from './CreativeSetupV2'
 import SocialLoopPanel from './SocialLoopPanel'
@@ -23,13 +23,15 @@ import { CompareSourceChooser } from './VideoIntelligenceCompare'
 import { intelligenceHash, readIntelligenceRoute } from './videoIntelligenceRoute'
 import type { IntelligenceSection, IntelligenceRoute } from './videoIntelligenceRoute'
 import ClipsShowcase from './ClipsShowcase'
-import SourceToShorts from './SourceToShorts'
 import PageTree from './PageTree'
 import Campaigns from './Campaigns'
-import { WorkspaceCalendar, WorkspaceHeading, WorkspaceShortcuts } from './WorkspacePanels'
-import AppTopNav from './AppTopNav'
+import { WorkspaceCalendar, WorkspaceHeading } from './WorkspacePanels'
+import StudioSidebarLayout from './StudioSidebar'
+import { DashboardStories } from './DashboardStories'
 import '../styles/appTheme.css'
 import '../styles/media-gallery.css'
+import '../styles/studio-shell.css'
+import './ProjectGallery.css'
 
 const SystemLab = lazy(() => import('./SystemLab'))
 
@@ -37,6 +39,9 @@ interface Props {
   initialTab?: StudioTab
   onTabChange: (tab: StudioTab) => void
   jobs: JobSummary[]
+  jobsLoading?: boolean
+  jobsError?: string | null
+  onRefreshJobs?: () => void
   running: boolean
   error: string | null
   stages: Record<string, { fraction: number; message: string }>
@@ -50,6 +55,9 @@ interface Props {
 
 export default function RedesignedStudio({
   jobs,
+  jobsLoading = false,
+  jobsError = null,
+  onRefreshJobs,
   running,
   error,
   stages,
@@ -63,9 +71,9 @@ export default function RedesignedStudio({
   onDeleteJobs
 }: Props) {
   const [tab, setTab] = useState<StudioTab>(initialTab || 'home')
-  const [creationMode, setCreationMode] = useState<'clip' | 'edit'>('clip')
   const [intelligenceRoute, setIntelligenceRoute] = useState<IntelligenceRoute>({ section: 'library', identityId: null })
   const urlInputRef = useRef<HTMLInputElement>(null)
+  const fileUploadRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const syncRoute = (fromNavigation = false) => {
@@ -103,7 +111,11 @@ export default function RedesignedStudio({
       onTabChange('video_intelligence')
     }
     syncRoute()
-    const onNavigation = () => syncRoute(true)
+    const onNavigation = () => {
+      setShowCreativeSetup(false)
+      setPendingFile(null)
+      syncRoute(true)
+    }
     window.addEventListener('hashchange', onNavigation)
     window.addEventListener('popstate', onNavigation)
     return () => {
@@ -207,10 +219,10 @@ export default function RedesignedStudio({
       window.location.hash = '#templates'
       return
     }
-    if (target === 'home') {
+    if (target === 'home' || target === 'dashboard') {
       setTab('home')
       onTabChange('home')
-      if (window.location.hash) window.history.pushState(null, '', window.location.pathname + window.location.search)
+      window.location.hash = '#dashboard'
       return
     }
     if (target === 'video_intelligence') {
@@ -225,7 +237,7 @@ export default function RedesignedStudio({
     if (tab !== 'home') {
       setTab('home')
       onTabChange('home')
-      window.location.hash = '#home'
+      window.location.hash = '#dashboard'
     }
     setTimeout(() => {
       urlInputRef.current?.focus()
@@ -248,368 +260,188 @@ export default function RedesignedStudio({
     )
   }
 
-  return (
-    <div className="app-shell-root media-gallery-theme">
-      {/* ========================================================================= */}
-      {/* 1. SLIM TOP NAVIGATION BAR (WORDMARK + PILL GROUP + ACTIONS)              */}
-      {/* ========================================================================= */}
-      <AppTopNav
-        currentTab={tab}
-        projectCount={jobs.length}
-        onNavigate={handleNav}
-        onNewVideo={handleNewVideo}
-      />
+  const filteredDashboardJobs = jobs
+    .filter((job) => matchesProjectFilter(job, filterPreset) && (job.title || '').toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => {
+      const order = (a.created_at ?? 0) - (b.created_at ?? 0) || a.id.localeCompare(b.id)
+      return sortOrder === 'newest' ? -order : order
+    })
 
+  return (
+    <StudioSidebarLayout
+      currentTab={tab}
+      projectCount={jobs.length}
+      running={running}
+      onNavigate={handleNav}
+      onNewVideo={handleNewVideo}
+      onRefreshJobs={onRefreshJobs}
+      jobsLoading={jobsLoading}
+    >
       {/* ========================================================================= */}
       {/* 2. MAIN APPLICATION VIEWPORT                                              */}
       {/* ========================================================================= */}
       <main className={`app-main-viewport ${tab === 'system_lab' ? 'viewport-full-width' : ''}`}>
         {/* ======================================================================= */}
-        {/* HOME VIEW: "WHAT ARE YOU MAKING?" + CREATION PANEL + CONTINUE EDITING   */}
+        {/* DASHBOARD VIEW: COMPACT SOURCE LAUNCHER + REAL RECENT PROJECTS          */}
         {/* ======================================================================= */}
-        {tab === 'home' && (redesignedUI ? <WorkspaceHome
-          jobs={jobs}
-          source={source}
-          inputRef={urlInputRef}
-          running={running}
-          error={safeUserMessage(error, error ? 'The video could not be opened. Check the source and try again.' : '')}
-          onChangeSource={setSource}
-          onContinue={submit}
-          onUpload={beginUpload}
-          onEdit={() => setShowCreativeSetup(true)}
-          renderProjects={recent => <ProjectGrid totalJobs={recent.length} jobs={recent} onOpenJob={onOpenJob}
-            stages={stages} activeJobId={activeJobId} activeStage={activeStage}
-            selecting={false} selectedIds={selectedProjectIds} onToggle={toggleProject}
-            onNewProject={handleNewVideo} onClearFilters={() => {}} />}
-        /> : (
-          <div className="home-content-container">
+        {tab === 'home' && (
+          <div className="studio-dashboard">
             {running && (
-              <div
-                role="status"
-                style={{
-                  width: '100%',
-                  marginBottom: '16px',
-                  padding: '12px 18px',
-                  borderRadius: '14px',
-                  background: '#121212',
-                  border: '1px solid #333333',
-                  color: '#FFFFFF',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px'
-                }}
-              >
-                <span>◌</span>
-                <span>Generating clips... Your project will update below.</span>
+              <div className="studio-banner is-running" role="status">
+                <span>◌ Generating clips… Your active project will update in the grid below.</span>
               </div>
             )}
 
             {error && (
-              <div
-                role="alert"
-                style={{
-                  width: '100%',
-                  marginBottom: '16px',
-                  padding: '12px 18px',
-                  borderRadius: '14px',
-                  background: '#180a0a',
-                  border: '1px solid #4a1515',
-                  color: '#f87171',
-                  fontSize: '14px'
-                }}
-              >
-                {error}
+              <div className="studio-banner is-error" role="alert">
+                <span>{error}</span>
               </div>
             )}
 
-            <div className="home-stage">
-              <div className="home-stage-main">
-                <h1 className="home-hero-heading">Make the moment{' '}<br />worth watching.</h1>
-                <p className="home-hero-description">Turn a long video into short clips worth sharing.</p>
+            {jobsError && (
+              <div className="studio-banner is-error" role="alert">
+                <span>{jobsError}</span>
+                {onRefreshJobs && (
+                  <button type="button" className="studio-header-btn" onClick={onRefreshJobs}>
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
 
-            {/* Generous Rounded Creation Panel (28px radius, #101010) */}
-            <section className="home-creation-panel" aria-label="Creation Panel">
-              <div className="creation-panel-top-row">
-                <div className="creation-tab-pills" role="tablist">
-                  <button
-                    type="button"
-                    className={`creation-tab-btn ${creationMode === 'clip' ? 'active' : ''}`}
-                    onClick={() => setCreationMode('clip')}
-                    role="tab"
-                    aria-selected={creationMode === 'clip'}
-                  >
-                    Clip a long video
-                  </button>
-                  <button
-                    type="button"
-                    className={`creation-tab-btn ${creationMode === 'edit' ? 'active' : ''}`}
-                    onClick={() => setCreationMode('edit')}
-                    role="tab"
-                    aria-selected={creationMode === 'edit'}
-                  >
-                    Create from a template
-                  </button>
+              <section className="creative-launch-zone" aria-labelledby="creative-launch-title">
+                <div className="creative-storm" aria-hidden="true"><span/><span/><i/></div>
+                <h1 id="creative-launch-title" className="creative-launch-title">Create <span>clips</span></h1>
+              <form
+                className="studio-launcher-form"
+                aria-label="Create clips"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  submit()
+                }}
+              >
+                <div className="studio-url-input-wrap">
+                  <input
+                    ref={urlInputRef}
+                    name="video-url"
+                    type="url"
+                    autoComplete="url"
+                    spellCheck={false}
+                    aria-label="Video link"
+                    className="studio-url-input"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    placeholder="Paste a video link"
+                    disabled={running}
+                  />
                 </div>
 
-                {/* Secondary Action: Open Editor */}
+                <input
+                  ref={fileUploadRef}
+                  type="file"
+                  accept="video/*"
+                  style={{ display: 'none' }}
+                  aria-label="Upload video file"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) beginUpload(f)
+                    e.currentTarget.value = ''
+                  }}
+                />
                 <button
                   type="button"
-                  className="btn-open-editor-action"
-                  onClick={() => setShowCreativeSetup(true)}
-                  title="Open advanced settings and template options"
+                  className="studio-upload-btn"
+                  disabled={running}
+                  onClick={() => fileUploadRef.current?.click()}
                 >
-                  <span>Open editor</span>
-                  <span>→</span>
+                  Upload
                 </button>
-              </div>
-
-              {/* Mode A: Clipping Flow (Single row URL input + primary button, upload underneath) */}
-              {creationMode === 'clip' ? (
-                <>
-                  <div className="clipping-input-row">
-                    <div className="clipping-input-wrap">
-                      <span className="clipping-icon" aria-hidden="true">↗</span>
-                      <input
-                        name="video-url" autoComplete="url" spellCheck={false}
-                        ref={urlInputRef}
-                        type="url"
-                        aria-label="Video link"
-                        className="clipping-field"
-                        value={source}
-                        onChange={(e) => setSource(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') submit()
-                        }}
-                        placeholder="Paste a video link"
-                        disabled={running}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-generate-clips"
-                      onClick={submit}
-                      disabled={running || !source.trim()}
-                    >
-                      {running ? 'Processing…' : 'Generate clips'}
-                    </button>
-                  </div>
-
-                  {/* Simple Upload Underneath (No paragraph, no 'OR' divider, no dashed box) */}
-                  <div className="simple-upload-footer">
-                    <label className="simple-upload-trigger" title="Upload local video file">
-                      <span style={{ fontSize: '15px' }}>↑</span>
-                      <span>Upload a video file</span>
-                      <input
-                        type="file"
-                        accept="video/*"
-                        style={{ display: 'none' }}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0]
-                          if (f) beginUpload(f)
-                        }}
-                      />
-                    </label>
-                  </div>
-                </>
-              ) : (
-                /* Mode B: Template Starters Inside Creation Panel */
-                <div className="template-starter-grid">
-                  <button type="button"
-                    className="template-starter-card"
-                    onClick={() => { window.location.hash = '#template/stream-reframe/1' }}
-                  >
-                    <img src="/showcase-media/frames/gaming-split.webp" alt="IShowSpeed above the Fortnite gameplay crop" />
-                    <h3 className="starter-card-title">Stream Reframe</h3>
-                    <p className="starter-card-desc">Dual split facecam and gameplay crops.</p>
-                  </button>
-
-                  <button type="button"
-                    className="template-starter-card"
-                    onClick={() => { window.location.hash = '#template/football-spotlight/1' }}
-                  >
-                    <img src="/showcase-media/frames/football-edit.webp" alt="Football video frame" />
-                    <h3 className="starter-card-title">Football Spotlight <small>Preview</small></h3>
-                    <p className="starter-card-desc">Player tracking rings and spotlight cone.</p>
-                  </button>
-
-                  <button type="button"
-                    className="template-starter-card"
-                    onClick={() => { window.location.hash = '#template/character-story/1' }}
-                  >
-                    <img src="/showcase-media/frames/story.webp" alt="Story video frame" />
-                    <h3 className="starter-card-title">Character Stories <small>Preview</small></h3>
-                    <p className="starter-card-desc">Animated cartoon narrative over gameplay.</p>
-                  </button>
-
-                  <button type="button"
-                    className="template-starter-card"
-                    onClick={() => { window.location.hash = '#template/kinetic-viral/1' }}
-                  >
-                    <img src="/showcase-media/frames/kinetic.webp" alt="Kinetic video frame" />
-                    <h3 className="starter-card-title">Kinetic Reel <small>Preview</small></h3>
-                    <p className="starter-card-desc">Dynamic typography and word bounce.</p>
-                  </button>
-                </div>
-              )}
-            </section>
-
-              </div>
-            </div>
-
-            <SourceToShorts />
-
-            {/* =================================================================== */}
-            {/* CONTINUE EDITING (COMPACT 16:9 PROJECT THUMBNAILS)                  */}
-            {/* =================================================================== */}
-            {jobs.length > 0 && <section className="home-section-wrap">
-              <div className="home-section-head">
-                <div>
-                  <h2 className="home-section-title">Continue editing</h2>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#8E8E93' }}>
-                    Your active video projects
-                  </p>
-                </div>
                 <button
-                  type="button"
-                  className="home-section-link"
-                  onClick={() => { setTab('clips'); onTabChange('clips'); window.location.hash = '#clips' }}
+                  type="submit"
+                  className="studio-launch-submit"
+                  disabled={running || !source.trim()}
                 >
-                  View all projects →
+                  {running ? 'Processing…' : 'Create'}
                 </button>
-              </div>
+              </form>
+              </section>
 
-              <div className="home-media-grid home-project-grid">
-                {jobs.slice(0, 3).map((job) => {
-                    const dur = fmtDuration(job.duration_sec)
-                    const clipsCount = job.clip_count
-                      ? `${job.clip_count} ${job.clip_count === 1 ? 'clip' : 'clips'}`
-                      : job.status === 'failed' ? 'Failed' : 'Processing'
-                    return (
-                      <div
-                        key={job.id}
-                        className="home-media-card"
-                        onClick={() => onOpenJob(job.id)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            onOpenJob(job.id)
-                          }
-                        }}
-                      >
-                        <div className="media-card-thumb-wrap">
-                          <ProjectThumbnail src={job.thumbnail_url} jobId={job.id} alt={job.title || 'Project thumbnail'} className="media-card-img" />
-                        </div>
-                        <div className="media-card-body">
-                          <h3 className="media-card-title">{job.title || `Project #${job.id.slice(0, 8)}`}</h3>
-                          <div className="media-card-meta">{dur ? `${dur} · ` : ''}{clipsCount}</div>
-                        </div>
+            <DashboardStories jobs={filteredDashboardJobs} onOpen={onOpenJob} />
+
+            {/* Recent Projects Near Top with Search, Filter & ProjectGrid */}
+            <section className="studio-projects-section" aria-labelledby="dashboard-recent-projects-heading">
+              <div className="studio-section-bar">
+                <div className="studio-section-title-wrap">
+                  <h2 id="dashboard-recent-projects-heading" className="studio-section-title">
+                    Recent projects
+                  </h2>
+                  <span className="studio-section-count">
+                    {jobsLoading && jobs.length === 0
+                      ? 'Loading projects…'
+                      : `${jobs.length} ${jobs.length === 1 ? 'project' : 'projects'}`}
+                  </span>
+                </div>
+
+                <div className="studio-section-controls">
+                  {jobs.length > 0 && (
+                    <>
+                      <div className="studio-filter-pills" role="group" aria-label="Filter recent projects">
+                        {projectFilters.filter(filter => filter.id !== 'clips' && filter.id !== 'full').map(({ id, label }) => (
+                          <button
+                            key={id}
+                            type="button"
+                            className="studio-filter-pill"
+                            aria-pressed={filterPreset === id}
+                            onClick={() => setFilterPreset(id)}
+                          >
+                            <span>{label}</span>
+                            <small>{jobs.filter((job) => matchesProjectFilter(job, id)).length}</small>
+                          </button>
+                        ))}
                       </div>
-                    )
-                  })}
-              </div>
-            </section>}
-
-            {/* =================================================================== */}
-            {/* FEATURED EXAMPLES (ACTUAL OUTPUT MEDIA PREVIEWS)                    */}
-            {/* =================================================================== */}
-            <section className="home-section-wrap">
-              <div className="home-section-head">
-                <div>
-                  <h2 className="home-section-title">See the formats</h2>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#8E8E93' }}>
-                    Frames from example videos. Gaming uses the source reference until a real split preview is available.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="home-section-link"
-                  onClick={() => { window.location.hash = '#templates' }}
-                >
-                  Browse all templates →
-                </button>
-              </div>
-
-              <div className="home-media-grid">
-                {/* 1. Interview clip */}
-                <div
-                  className="home-media-card"
-                  onClick={() => { window.location.hash = '#template/podcast-cohost/1' }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && (window.location.hash = '#template/podcast-cohost/1')}
-                >
-                  <div className="media-card-thumb-wrap">
-                    <img src="/showcase-media/frames/interview.webp" alt="Vertical interview video frame" className="media-card-img" loading="lazy" />
-                    <span className="gallery-image-label">Video frame</span>
-                  </div>
-                  <div className="media-card-body">
-                    <h3 className="media-card-title">Clip a conversation</h3>
-                    <div className="media-card-meta">Find a moment and make a focused vertical edit.</div>
-                  </div>
-                </div>
-
-                {/* 2. Football Spotlight */}
-                <div
-                  className="home-media-card"
-                  onClick={() => { window.location.hash = '#template/stream-reframe/1' }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && (window.location.hash = '#template/stream-reframe/1')}
-                >
-                  <div className="media-card-thumb-wrap gaming-output-thumb">
-                    <img src="/showcase-media/frames/gaming-split.webp" alt="IShowSpeed above the Fortnite gameplay crop" className="media-card-img" loading="lazy" />
-                    <span className="gallery-image-label">Rendered frame</span>
-                  </div>
-                  <div className="media-card-body">
-                    <h3 className="media-card-title">Split a gaming stream</h3>
-                    <div className="media-card-meta">Set the facecam and gameplay in separate frames.</div>
-                  </div>
-                </div>
-
-                {/* 3. Character Stories */}
-                <div
-                  className="home-media-card"
-                  onClick={() => { window.location.hash = '#template/football-spotlight/1' }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && (window.location.hash = '#template/football-spotlight/1')}
-                >
-                  <div className="media-card-thumb-wrap">
-                    <img src="/showcase-media/frames/football-edit.webp" alt="Football edit video frame" className="media-card-img" loading="lazy" />
-                    <span className="gallery-image-label">Video frame</span>
-                  </div>
-                  <div className="media-card-body">
-                    <h3 className="media-card-title">Frame the football play</h3>
-                    <div className="media-card-meta">Keep the ball and decisive action in view.</div>
-                  </div>
-                </div>
-
-                {/* 4. Kinetic Viral Reel */}
-                <div
-                  className="home-media-card"
-                  onClick={() => { window.location.hash = '#template/kinetic-viral/1' }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && (window.location.hash = '#template/kinetic-viral/1')}
-                >
-                  <div className="media-card-thumb-wrap">
-                    <img src="/showcase-media/frames/kinetic.webp" alt="Kinetic typography video frame" className="media-card-img" loading="lazy" />
-                    <span className="gallery-image-label">Video frame</span>
-                  </div>
-                  <div className="media-card-body">
-                    <h3 className="media-card-title">Kinetic Viral Reel</h3>
-                    <div className="media-card-meta">Use motion and captions to bring a line forward.</div>
-                  </div>
+                      <input
+                        type="search"
+                        className="studio-compact-search"
+                        aria-label="Search recent projects"
+                        placeholder="Search projects…"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="studio-header-btn"
+                    onClick={() => handleNav('clips')}
+                  >
+                    <span>All projects</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
                 </div>
               </div>
+
+              {jobsLoading && !jobs.length ? <p role="status" className="studio-projects-placeholder">Loading your projects…</p>
+                : jobsError && !jobs.length ? <p className="studio-projects-placeholder">Your projects could not be loaded. Use Retry above to load them again.</p>
+                : !jobs.length ? <p className="studio-empty-projects">Your projects will appear here.</p>
+                : <ProjectGrid
+                totalJobs={jobs.length}
+                jobs={filteredDashboardJobs.slice(0, 6)}
+                onOpenJob={onOpenJob}
+                stages={stages}
+                activeJobId={activeJobId}
+                activeStage={activeStage}
+                selecting={false}
+                selectedIds={selectedProjectIds}
+                onToggle={toggleProject}
+                onNewProject={handleNewVideo}
+                onClearFilters={() => {
+                  setSearch('')
+                  setFilterPreset('all')
+                }}
+              />}
             </section>
-            <WorkspaceShortcuts />
           </div>
-        ))}
+        )}
 
         {/* ======================================================================= */}
         {/* PROJECTS VIEW: LARGE TITLE + SINGLE UNIFIED TOOLBAR + 16:9 MEDIA GRID   */}
@@ -912,7 +744,7 @@ export default function RedesignedStudio({
           </section>
         )}
       </main>
-    </div>
+    </StudioSidebarLayout>
   )
 }
 
@@ -960,7 +792,8 @@ function fmtDuration(value?: number | null): string {
 
 function ProjectThumbnail({ src, jobId, alt, className }: { src?: string | null; jobId: string; alt: string; className: string }) {
   // Old YouTube imports may store the letterboxed 480px thumbnail even when a sharp 16:9 frame exists.
-  const original = src || `/api/jobs/${encodeURIComponent(jobId)}/thumbnail`
+  const jobPoster = isDemoMode() ? '' : `/api/jobs/${encodeURIComponent(jobId)}/thumbnail`
+  const original = src || jobPoster
   const preferred = original.replace(/^(https:\/\/i\.ytimg\.com\/vi\/[^/]+\/)(?:hq|mq|sd)default\.jpg(\?.*)?$/, '$1maxresdefault.jpg$2')
   const [imageSrc, setImageSrc] = useState(preferred)
   useEffect(() => setImageSrc(preferred), [preferred])
@@ -975,7 +808,6 @@ function ProjectThumbnail({ src, jobId, alt, className }: { src?: string | null;
       loading="lazy"
       decoding="async"
       onError={() => {
-        const jobPoster = `/api/jobs/${encodeURIComponent(jobId)}/thumbnail`
         setImageSrc(imageSrc === jobPoster ? '' : imageSrc === original ? (redesignedUI ? jobPoster : '') : original)
       }}
       onLoad={(event) => { if (imageSrc !== original && event.currentTarget.naturalWidth < 500) setImageSrc(original) }}
@@ -1131,7 +963,7 @@ function ProjectGrid({
         return (
           <div
             key={job.id}
-            className="project-gallery-card"
+            className={`project-gallery-card${selected ? ' is-selected' : ''}`}
             role="button"
             tabIndex={selecting && !canDelete ? -1 : 0}
             title={selecting && !canDelete ? 'Active projects cannot be deleted' : undefined}
@@ -1143,7 +975,6 @@ function ProjectGrid({
               }
             }}
             style={{
-              borderColor: selected ? '#a8bcff' : undefined,
               cursor: selecting && !canDelete ? 'not-allowed' : undefined,
               opacity: selecting && !canDelete ? 0.6 : 1,
             }}
@@ -1156,6 +987,7 @@ function ProjectGrid({
                 <span
                   style={{
                     position: 'absolute',
+                    zIndex: 2,
                     top: '10px',
                     left: '10px',
                     width: '20px',
@@ -1174,12 +1006,7 @@ function ProjectGrid({
                 </span>
               )}
 
-            </div>
-
-            <div className="project-gallery-body">
-              <h3 className="project-gallery-title">
-                {job.title || `Project #${job.id.slice(0, 8)}`}
-              </h3>
+            <div className="project-gallery-overlay">
               <p className="project-gallery-meta">
                 {dur && <>{dur}<span aria-hidden="true"> · </span></>}
                 {job.clip_count ? `${job.clip_count} ${job.clip_count === 1 ? 'clip' : 'clips'}` : isComplete || isFailed ? 'No clips yet' : 'Processing'}
@@ -1195,8 +1022,8 @@ function ProjectGrid({
 
               {redesignedUI && isFailed && <p className="project-gallery-meta cz-error">{phaseForStage(job.current_stage)?.failure || 'This project stopped before finishing.'}</p>}
               {isActive && !redesignedUI && (
-                <div style={{ marginTop: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#8E8E93', marginBottom: '4px' }}>
+                <div className="project-gallery-progress" style={{ marginTop: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#dedede', marginBottom: '4px' }}>
                     <span>{liveStage?.message || stageLabel(activeStage, pipelineStages)}</span>
                     {typeof activeFraction === 'number' && activeFraction >= 0 && <b>{Math.round(activeFraction * 100)}%</b>}
                   </div>
@@ -1217,6 +1044,10 @@ function ProjectGrid({
                 </div>
               )}
             </div>
+            </div>
+            <h3 className="project-gallery-title">
+              {job.title || `Project #${job.id.slice(0, 8)}`}
+            </h3>
           </div>
         )
       })}

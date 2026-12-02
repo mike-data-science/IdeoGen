@@ -2,12 +2,7 @@ import { ClipPoster } from './ClipPoster'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import type { Clip, JobResults, RenderOutput } from '../types'
-import { outputToSourceTime, sourceToOutputTime, type EditEvidence } from './editEvidence'
-
-function clock(seconds: number) {
-  const value = Math.floor(seconds)
-  return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`
-}
+import { formatClipTime as clock, outputToSourceTime, sourceToOutputTime, type EditEvidence } from './editEvidence'
 
 export function JobProof({ jobId, results }: { jobId: string; results?: JobResults }) {
   const [loaded, setLoaded] = useState<JobResults>()
@@ -20,11 +15,12 @@ export function JobProof({ jobId, results }: { jobId: string; results?: JobResul
   const job = results || (loaded?.job_id === jobId ? loaded : undefined)
   const output = job?.render?.outputs.find(item => job.score?.clips[item.source_clip_index ?? item.clip])
   const clip = output && job?.score?.clips[output.source_clip_index ?? output.clip]
-  if (!job?.ingest?.media_path || !clip || !output) return null
-  return <ProofMedia key={`${jobId}:${output.clip}`} jobId={jobId} job={job} clip={clip} output={output} />
+  const sourceUrl = api.sourceMediaUrl(job?.ingest, job?.dir)
+  if (!job || !sourceUrl || !clip || !output) return null
+  return <ProofMedia key={`${jobId}:${output.clip}`} jobId={jobId} job={job} clip={clip} output={output} sourceUrl={sourceUrl} />
 }
 
-function ProofMedia({ job, jobId, clip, output }: { job: JobResults; jobId: string; clip: Clip; output: RenderOutput }) {
+function ProofMedia({ job, jobId, clip, output, sourceUrl }: { job: JobResults; jobId: string; clip: Clip; output: RenderOutput; sourceUrl: string }) {
   const [mode, setMode] = useState<'source' | 'edited' | null>(null)
   const [timeline, setTimeline] = useState<EditEvidence>()
   const [error, setError] = useState(false)
@@ -83,7 +79,7 @@ function ProofMedia({ job, jobId, clip, output }: { job: JobResults; jobId: stri
     </div>
     <div className="cz-proof-frame" data-mode={mode || 'poster'}>
       {mode && !error ? <video key={mode} ref={video} controls playsInline preload="metadata" aria-label={mode === 'source' ? 'Continuous source excerpt' : 'Edited clip'}
-        src={mode === 'source' ? api.fileUrl(job.ingest!.media_path!) : api.fileUrl(output.path)}
+        src={mode === 'source' ? sourceUrl : api.originalClipUrl(output)}
         onError={() => setError(true)} onTimeUpdate={event => {
           const player = event.currentTarget
           if (mode === 'source') {

@@ -864,11 +864,12 @@ body {
 }
 .tl-handle-r::after { background: var(--amber); }
 
-.ov-track { display: flex; align-items: center; gap: 12px; }
+.ov-track { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ov-rail {
-  position: relative; flex: 1; height: 34px;
+  position: relative; flex: 1 1 120px; height: 34px;
   background: var(--panel); border: 1px solid var(--line);
 }
+.ov-playhead { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; width: 1px; background: currentColor; pointer-events: none; }
 .ov-item {
   position: absolute; top: 4px; bottom: 4px;
   background: rgba(255, 178, 36, 0.16);
@@ -880,7 +881,7 @@ body {
 .ov-label { font-family: var(--mono); font-size: 9px; color: var(--text); padding: 0 8px; white-space: nowrap; }
 .ov-edge { width: 7px; align-self: stretch; cursor: ew-resize; background: rgba(255,178,36,0.4); flex: none; }
 .ov-edge-r { margin-left: auto; }
-.ov-actions { display: flex; gap: 8px; }
+.ov-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ov-inspector {
   display: flex; gap: 16px; align-items: flex-start;
   background: var(--panel); border: 1px solid var(--line); padding: 12px 16px;

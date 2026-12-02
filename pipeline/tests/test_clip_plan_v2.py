@@ -110,5 +110,7 @@ def test_provider_fallback_has_grounded_title_not_fake_confidence():
 def test_candidate_seed_receives_full_short_story_context():
     selection,story,_=fixture()
     c=selection['candidates'][0];c.update(start_ms=30000,end_ms=40000,semantic_unit_ids=['u3'])
+    before=copy.deepcopy(selection)
     pool=candidate_pool(selection,story)
-    assert len(pool[0]['units'])==4 and c['start_ms']==0 and c['end_ms']==40000
+    assert len(pool[0]['units'])==4
+    assert selection==before  # Prompt context must never rewrite scored source evidence.

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import copy
 import hashlib
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 import logging
 from pathlib import Path
@@ -580,7 +580,7 @@ class CollectionEngine:
         if item_ids is not None:item_ids=set(item_ids)
         # One persistent OS lock bounds all collection resource stages, including restart recovery.
         with (self.work/'collection_worker.lock').open('a') as lock:
-            try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            try:acquire_file_lock(lock, blocking=False)
             except BlockingIOError: return {'status':'QUEUED','message':'Another collection worker owns the bounded resource slot'}
             if self.store.get(cid)['status']=='PAUSED':return self.store.report(cid)
             self.store.update(cid,status='RUNNING')

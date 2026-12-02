@@ -1,5 +1,5 @@
 """URL acquisition adapter for the existing Dataset batch builder, not a second pipeline."""
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 import logging
 from pathlib import Path
@@ -42,7 +42,7 @@ def prepare_intake(reg, item, entries, options):
         raise ValueError("Download the source before adding reference shorts.")
     # Serialize registration/deduplication across batches and requests, not only within one browser.
     with (reg.root / "reference_intake.lock").open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        acquire_file_lock(lock)
         digest = sha256_file(media)
         source = next((s for s in reg.read("sources") if s["source_id"] in item.dataset_source_ids), None)
         if source and source["media"]["sha256"] != digest:
@@ -97,7 +97,7 @@ def intake_status(reg, batch_id):
         else:
             with lock_path.open("r") as lock:
                 try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquire_file_lock(lock, blocking=False)
                 except BlockingIOError:
                     pass
                 else:

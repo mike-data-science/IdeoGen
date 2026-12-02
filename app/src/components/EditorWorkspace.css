@@ -1,0 +1,50 @@
+.clip-editor-page .editor-shell.editor-studio { max-width: 1400px; gap: 20px; padding-bottom: 50px; color: #eee; font-family: 'Public Sans',system-ui,sans-serif; }
+.editor-studio .editor-head { position: sticky; top: 0; z-index: 20; min-height: 76px; padding: 12px 0; gap: 18px; background: #080808ed; backdrop-filter: blur(18px); }
+.clip-editor-page .editor-studio .editor-title { font-family: inherit; font-size: 13px; color: #999; letter-spacing: 0; }
+.clip-editor-page .editor-studio .editor-head .btn-ghost { min-height: 40px; padding: 0 15px; border: 1px solid #ffffff24; border-radius: 99px; background: transparent; color: #ddd; font-family: inherit; }
+.clip-editor-page .editor-studio .editor-render { min-height: 42px; border-radius: 99px; letter-spacing: 0; text-transform: none; font-family: inherit; font-size: 13px; }
+.editor-studio .editor-workbench { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; }
+.editor-studio .monitor-src-wrap { min-width: 0; align-items: center; padding: 26px; border: 1px solid #ffffff16; border-radius: 28px; background: #080808; }
+.clip-editor-page .editor-studio .monitor-src-stage { width: min(100%,280px); height: auto; aspect-ratio: 9 / 16; margin: 0 auto; border: 1px solid #ffffff28; border-radius: 22px; box-shadow: 0 16px 50px #0008; }
+.clip-editor-page .editor-studio .monitor-src-bar { width: 100%; min-width: 0; padding: 14px 0 0; margin-top: 16px; gap: 12px; flex-wrap: wrap; border: 0; border-radius: 0; background: transparent; }
+.clip-editor-page .editor-studio .play-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #fff3; background: #eee; color: #111; }
+.clip-editor-page .editor-studio .play-time { font-family: inherit; color: #ddd; font-size: 12px; }
+.clip-editor-page .editor-studio .play-hint { font-family: inherit; font-size: 10px; color: #777; white-space: normal; }
+.clip-editor-page .editor-studio .editor-styles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; max-height: 650px; overflow-y: auto; padding: 22px; border: 1px solid #ffffff1c; border-radius: 26px; background: #080808; align-content: start; }
+.editor-studio .editor-inspector-heading, .editor-studio .editor-styles .opt-label { grid-column: 1/-1; }
+.editor-studio .editor-inspector-heading { margin-bottom: 10px; }
+.editor-studio [hidden] { display: none !important; }
+.editor-studio .editor-save-status { display:flex; align-items:center; gap:14px; font-size:12px; color:#999; }
+.editor-studio .editor-cut-policy { grid-column:1/-1; color:#999; font-size:12px; line-height:1.6; }
+.editor-studio .editor-save-status button { border:1px solid #444; border-radius:12px; background:#151515; color:#eee; padding:7px 12px; cursor:pointer; }
+.editor-studio .caption-correction-panel { grid-column:1/-1; min-width:0; border:1px solid #333; border-radius:18px; padding:12px; }
+.editor-studio .caption-correction-panel summary { cursor:pointer; font-size:13px; color:#eee; }
+.editor-studio .caption-correction-panel summary span { display:block; font-size:11px; color:#999; margin-top:6px; }
+.editor-studio .caption-correction-panel p { font-size:12px; line-height:1.6; color:#aaa; overflow-wrap:anywhere; }
+.editor-studio .caption-correction-panel label { display:flex; flex-direction:column; gap:8px; color:#bbb; font-size:12px; margin:12px 0; }
+.editor-studio .caption-correction-panel input { box-sizing:border-box; width:100%; min-width:0; background:#171717; border:1px solid #333; border-radius:12px; color:#eee; padding:10px; font:inherit; }
+.editor-studio .caption-word-picker { max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; }
+.editor-studio .caption-word-picker>div { display:flex; gap:6px; }
+.editor-studio .caption-correction-panel button { border:1px solid #333; border-radius:11px; background:#171717; color:#ccc; padding:8px; font:inherit; font-size:12px; cursor:pointer; }
+.editor-studio .caption-word-picker button:first-child { flex:1; min-width:0; overflow-wrap:anywhere; text-align:left; }
+.editor-studio .caption-word-picker button[aria-pressed="true"] { background:#e6e6e6; color:#111; }
+.editor-studio .caption-word-edit>div { display:flex; flex-wrap:wrap; gap:6px; }
+.editor-studio .editor-inspector-tabs { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border: 1px solid #ffffff24; border-radius: 99px; }
+.clip-editor-page .editor-studio .editor-inspector-tabs button { min-height: 34px; padding: 6px 8px; border: 0; border-radius: 99px; background: transparent; color: #aaa; font: 12px 'Public Sans',system-ui,sans-serif; cursor: pointer; }
+.clip-editor-page .editor-studio .editor-inspector-tabs button[aria-pressed="true"] { background: #eee; color: #111; }
+.editor-studio .editor-inspector-heading h2 { font: 600 21px/1.2 'Public Sans',system-ui,sans-serif; letter-spacing: -.025em; margin: 0 0 7px; }
+.editor-studio .editor-inspector-heading p { margin: 0; font-size: 12px; color: #888; line-height: 1.5; }
+.clip-editor-page .editor-studio .editor-styles .opt-label { margin: 10px 0 3px; color: #aaa; font-family: inherit; letter-spacing: 0; text-transform: none; font-size: 12px; }
+.clip-editor-page .editor-studio .editor-styles .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 62px; padding: 10px 7px; border: 1px solid #ffffff20; border-radius: 16px; color: #aaa; background: transparent; font-family: inherit; font-size: 11px; line-height: 1.3; text-transform: none; }
+.clip-editor-page .editor-studio .editor-styles .opt:hover { background: #161616; border-color: #555; color: #eee; }
+.clip-editor-page .editor-studio .editor-styles .opt-on { border-color: #ddd; background: #191919; color: #fff; }
+.clip-editor-page .editor-studio .editor-styles .editor-camera-label ~ .opt { min-height: 42px; }
+.clip-editor-page .editor-studio :is(.timeline,.ov-rail,.ov-inspector,.ov-card) { border: 1px solid #ffffff22; border-radius: 22px; background: #080808; }
+.editor-studio .timeline { height: 126px; }
+.editor-studio .tl-wave { opacity: .7; }
+.clip-editor-page .editor-studio .ov-add { gap: 10px; flex-wrap: wrap; }
+.clip-editor-page .editor-studio .ov-add :is(input,button) { border-radius: 16px; min-height: 42px; font-family: inherit; }
+.editor-studio :is(button,input,select):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media(max-width:1000px) { .editor-studio .editor-workbench { grid-template-columns: minmax(0,1fr) 300px; gap: 18px; } .clip-editor-page .editor-studio .editor-styles { padding: 16px; } }
+@media(max-width:800px) { .editor-studio .editor-workbench { grid-template-columns: minmax(0,1fr); } .editor-studio .monitor-src-wrap { padding: 18px; } .clip-editor-page .editor-studio .monitor-src-stage { width: min(100%,220px); } .clip-editor-page .editor-studio .editor-styles { max-height: none; grid-template-columns: repeat(3,minmax(0,1fr)); } .editor-studio .editor-inspector-heading,.editor-studio .editor-styles .opt-label { grid-column: 1/-1; } .editor-studio .editor-head { flex-wrap: wrap; gap: 10px; } .clip-editor-page .editor-studio .editor-title { flex: 1 1 calc(100% - 160px); font-size: 11px; } .editor-studio .editor-render { margin-left: auto; } }
+@media(max-width:420px) { .clip-editor-page .editor-studio .editor-styles { grid-template-columns: repeat(2,minmax(0,1fr)); } }

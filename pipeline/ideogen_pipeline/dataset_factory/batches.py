@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 from typing import Any, Callable
+from uuid import uuid4
 
+from ..atomic_files import replace_file
 from .contracts import (ArtifactRef, ORIGINS, PerformanceRecord, ShortRecord,
                         SourceRecord, TrainingExample)
 from .importers import build_example_from_artifacts
@@ -32,10 +33,10 @@ def _path(registry: DatasetRegistry, batch_id: str) -> Path:
 
 def _save(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    temp = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
     try:
         temp.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-        os.replace(temp, path)
+        replace_file(temp, path)
     finally:
         temp.unlink(missing_ok=True)
 

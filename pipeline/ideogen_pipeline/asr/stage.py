@@ -20,9 +20,9 @@ import os
 import sys
 import re
 import time
-from pathlib import Path
 
 from .. import config
+from ..artifact_paths import source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 
 ASR_MODEL = "large-v3-turbo"
@@ -74,12 +74,8 @@ class AsrStage(Stage):
         if not ingest:
             raise StageError("ASR needs the ingest stage output.")
             
-        audio_str = ingest.get("audio_path", "").replace("\\", "/")
-        audio_path = Path(audio_str)
-        if not audio_path.exists():
-            audio_path = ctx.job_dir / Path(audio_str).name
-
-        if not audio_path.exists():
+        audio_path = source_artifact(ctx.job_dir, ingest.get("audio_path") or "audio16k.wav")
+        if audio_path is None:
             raise StageError("Analysis audio missing — re-run ingest.")
 
         _point_caches_at_home()

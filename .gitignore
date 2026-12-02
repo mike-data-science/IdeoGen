@@ -126,6 +126,9 @@ wav2vec2_checkpoints/
 /media/
 /models/
 /cookies*.txt
+**/campaign-session*.json
+**/campaign-session*.tmp
+**/playwright/.auth/
 *.pem
 *.p12
 *.pfx

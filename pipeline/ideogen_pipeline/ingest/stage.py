@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from ..artifact_paths import source_artifact
 
 from ..jobs.queue import Stage, StageContext, StageError
 from . import normalize, ytdlp
@@ -29,25 +30,13 @@ class IngestStage(Stage):
     schema_version = 1
 
     def artifacts_ok(self, ctx: StageContext, data: dict) -> bool:
-        media_str = data.get("media_path", "").replace("\\", "/")
-        media = Path(media_str)
-        if not media.exists():
-            media = ctx.job_dir / Path(media_str).name
-            
-        audio_str = data.get("audio_path", "").replace("\\", "/")
-        if audio_str:
-            audio = Path(audio_str)
-        else:
-            audio = ctx.job_dir / "audio16k.wav"
-            
-        if not audio.exists():
-            audio = ctx.job_dir / Path(audio_str).name if audio_str else ctx.job_dir / "audio16k.wav"
-
-        if not (media.exists() and audio.exists()):
+        media = source_artifact(ctx.job_dir, data.get("media_path"))
+        audio = source_artifact(ctx.job_dir, data.get("audio_path") or "audio16k.wav")
+        if media is None or audio is None:
             return False
         if data.get("source_hash"):
             try:
-                return _sample_hash(media) == data["source_hash"] or media.parent == ctx.job_dir
+                return _sample_hash(media) == data["source_hash"] or media.parent == ctx.job_dir.resolve()
             except OSError:
                 return False
         return True

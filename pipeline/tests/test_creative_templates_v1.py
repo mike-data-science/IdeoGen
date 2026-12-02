@@ -75,17 +75,28 @@ def test_production_renderer_fans_out_same_moments_and_persists_all(tmp_path,mon
         audio_calls.append((path, target, peak))
         return {'status':'fixture_final_mix'}
     monkeypatch.setattr('ideogen_pipeline.render.loudness.normalize_final_mix',normalize)
+    monkeypatch.setattr('ideogen_pipeline.sound_design.ensure_sfx_assets',lambda **_: {})
     monkeypatch.setattr(renderer,'verify_output',lambda path,duration:{'ok':True,'duration':duration,'width':1080,'height':1920})
     curves=tmp_path/'curves.json';curves.write_text(json.dumps({'rms':[.4]*600,'grid_sec':.1}))
     trajectories={}
     for i in range(2):
         path=tmp_path/f'trajectory{i}.json';path.write_text(json.dumps({'frames':[[0,0,1920,1080]]*500,'fps':25}));trajectories[str(i)]=str(path)
     clips=[{'candidate_id':str(i),'start':i*30,'end':i*30+20,'score':.9,'best_platform':'TikTok','clip_plan':{'hook_text':'300 million visits per month'}} for i in range(2)]
-    prior={'ingest':{'media_path':'unused.mp4','probe':{'width':1920,'height':1080,'duration_sec':80}},'diarize':{'segments':[]},'events':{'timeline':[],'curves_path':str(curves)},'score':{'clips':clips},'camera':{'trajectories':trajectories}}
-    ctx=SimpleNamespace(prior=prior,job_dir=tmp_path,job=SimpleNamespace(id='fixture'),settings=Settings(),generation_config={'layout':{'template_id':'ideogen','clipping_style':'talking_head','render_profile':'fast'}},generation_config_run_id=None,emit=lambda *args,**kwargs:None)
+    (tmp_path/'source.mp4').write_bytes(b'metadata sentinel')
+    assets=tmp_path/'creative_assets';assets.mkdir()
+    logo=assets/'logo.png';logo.write_bytes(b'image sentinel')
+    bed=assets/'bed.wav';bed.write_bytes(b'audio sentinel')
+    logo_ref=r'C:\old\jobs\original\creative_assets\logo.png'
+    prior={'ingest':{'media_path':'source.mp4','probe':{'width':1920,'height':1080,'duration_sec':80}},'diarize':{'segments':[]},'events':{'timeline':[],'curves_path':str(curves)},'score':{'clips':clips},'camera':{'trajectories':trajectories}}
+    cfg={'layout':{'template_id':'ideogen','clipping_style':'talking_head','render_profile':'fast'},
+         'user_overrides':{'logo':{'enabled':True,'asset':logo_ref},'music_asset':'creative_assets/bed.wav'}}
+    ctx=SimpleNamespace(prior=prior,job_dir=tmp_path,job=SimpleNamespace(id='fixture'),settings=Settings(),generation_config=cfg,generation_config_run_id=None,emit=lambda *args,**kwargs:None)
     result=RenderStage().run(ctx)
     assert len(result['outputs'])==8 and len(captured)==8 and len(clips)==2
     assert len(audio_calls)==8 and all(target==-14 and peak==-1 for _,target,peak in audio_calls)
+    assert all(t['tracks']['logo'][0]['asset']==str(logo.resolve()) for t in captured)
+    assert all(t['tracks']['music'][0]['asset']==str(bed.resolve()) for t in captured)
+    assert all(t['generation_config_snapshot']['user_overrides']['logo']['asset']==logo_ref for t in captured)
     assert len({o['output_variant_id'] for o in result['outputs']})==8
     assert [o['source_clip_index'] for o in result['outputs']]==[0]*4+[1]*4
     for o,t in zip(result['outputs'],captured):assert o['template_id']==t['template_plan']['template_id']

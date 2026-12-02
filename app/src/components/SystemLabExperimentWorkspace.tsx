@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
 import './SystemLabExperimentWorkspace.css'
-import {SandboxResearch} from './SystemLabSandbox'
+import {SandboxResearch} from './SystemLabSandboxPanel'
 
 export type ExperimentEntry={id:string;name:string;status:string;goal:string;methods:string;dataset:string;result:string;lesson:string;evidence:{path:string;sha256?:string}[];metrics:{label:string;value:string}[];baseline?:string;candidate?:string;verifier?:string;truth_version?:string;coverage?:string;measurements?:Record<string,number|null>;flow?:string[];explanation?:string;limitation?:string}
 const metricNames=['Top-1 retrieval recall','Top-5 retrieval recall','Verified precision','Verified recall','Abstention','Runtime ms/query','VRAM']

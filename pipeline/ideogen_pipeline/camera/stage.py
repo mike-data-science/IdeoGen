@@ -5,7 +5,7 @@ the whole hour (ARCHITECTURE-DRAFT stage 7)."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from ..artifact_paths import project_artifact, source_artifact
 from ..candidates.selection import candidate_signature
 
 from ..jobs.queue import Stage, StageContext, StageError
@@ -23,7 +23,8 @@ class CameraStage(Stage):
             return False
         if data.get("camera_settings") != ctx.settings.camera.__dict__:
             return False  # camera style changed → re-direct
-        return all(Path(p).exists() for p in data.get("trajectories", {}).values())
+        return all(project_artifact(ctx.job_dir, path) is not None
+                   for path in data.get("trajectories", {}).values())
 
     def run(self, ctx: StageContext) -> dict:
         style = (ctx.generation_config.get("layout") or {}).get("clipping_style")
@@ -32,20 +33,9 @@ class CameraStage(Stage):
         diarize = prior.get("diarize")
         events = prior.get("events")
         score = prior.get("score")
-        media_str = str((ingest or {}).get("media_path", "")).replace("\\", "/")
-        media_candidate = Path(media_str) if media_str else None
-        if media_candidate and not media_candidate.exists():
-            media_candidate = ctx.job_dir / media_candidate.name
-        has_live_inputs = bool(
-            ingest
-            and diarize
-            and events
-            and score
-            and media_candidate
-            and media_candidate.is_file()
-            and events.get("curves_path")
-            and Path(events["curves_path"]).is_file()
-        )
+        media_path = source_artifact(ctx.job_dir, (ingest or {}).get("media_path"))
+        curves_path = project_artifact(ctx.job_dir, (events or {}).get("curves_path"))
+        has_live_inputs = bool(ingest and diarize and events and score and media_path and curves_path)
         if style and not has_live_inputs:
             from ..clipping_styles import cached_camera
             if not ingest or not score:
@@ -62,26 +52,18 @@ class CameraStage(Stage):
                     "input_candidate_signature": candidate_signature(score['clips']),
                     "camera_settings": ctx.settings.camera.__dict__.copy(), "clipping_style": style}
 
+        if not (ingest and diarize and events and score):
+            raise StageError("Camera needs ingest + diarize + events + score outputs.")
+        if media_path is None or curves_path is None:
+            raise StageError("Source media or event curves are missing; restore them before camera analysis.")
+
         import numpy as np
 
         from . import asd as asd_mod
         from . import director
         from .detect import FaceDetector
 
-        prior = ctx.prior or {}
-        ingest = prior.get("ingest")
-        diarize = prior.get("diarize")
-        events = prior.get("events")
-        score = prior.get("score")
-        if not (ingest and diarize and events and score):
-            raise StageError("Camera needs ingest + diarize + events + score outputs.")
-
-        media_str = ingest.get("media_path", "").replace("\\", "/")
-        media = Path(media_str)
-        if not media.exists():
-            media = ctx.job_dir / Path(media_str).name
-        media = str(media)
-        
+        media = str(media_path)
         probe = ingest["probe"]
         src_w, src_h = int(probe["width"]), int(probe["height"])
 
@@ -94,7 +76,7 @@ class CameraStage(Stage):
         device = "CUDA GPU" if "CUDAExecutionProvider" in model.frontend.get_providers() else "CPU"
         ctx.emit(-1, f"Camera analysis: {device}")
 
-        curves = json.loads(Path(events["curves_path"]).read_text())
+        curves = json.loads(curves_path.read_bytes())
         dynamics = np.asarray(curves["dynamics"], dtype=float)
         grid = float(curves["grid_sec"])
         turns = diarize["turns"]

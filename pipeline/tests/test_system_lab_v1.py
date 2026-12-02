@@ -12,6 +12,13 @@ module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+def test_stage_registration_extracted_without_experiment_archives():
+    from ideogen_pipeline.stages import build_clipping_stages, build_research_stages
+
+    assert module.stages(ROOT, '_stages') == [type(stage).__name__ for stage in build_clipping_stages()]
+    assert module.stages(ROOT, '_research_stages') == [type(stage).__name__ for stage in build_research_stages()]
+
+
 class SystemLabTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -40,11 +47,6 @@ class SystemLabTest(unittest.TestCase):
         for feature in self.registry['features']:
             self.assertIn(feature['produced_by'],ids)
             self.assertTrue(set(feature['used_by'])<=ids)
-
-    def test_stage_registration_extracted_from_backend(self):
-        self.assertEqual(self.registry['stage_registration']['clipping'],module.stages(ROOT,'_stages'))
-        self.assertIn('RenderStage',self.registry['stage_registration']['clipping'])
-        self.assertNotIn('RenderStage',self.registry['stage_registration']['research'])
 
     def test_failed_provenance_not_production(self):
         node=next(n for n in self.registry['nodes'] if n['id']=='identity')

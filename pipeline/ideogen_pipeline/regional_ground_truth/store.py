@@ -1,7 +1,7 @@
 """Append-only experimental ledger, with server-enforced blind-before-reveal."""
 import copy
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 import os
 from pathlib import Path
@@ -53,7 +53,7 @@ class ReviewStore:
         item = self.items[item_id]
         # No production ledger path can be supplied by an HTTP caller.
         with (self.root / 'reviews.jsonl').open('a+', encoding='utf-8') as stream:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+            acquire_file_lock(stream)
             stream.seek(0)
             rows = self._decode(stream.read())
             prior = self.latest(item_id, reviewer, rows)

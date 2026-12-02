@@ -1,0 +1,52 @@
+.studio-shell-layout .clip-library {
+  --pc-page: #080808; --pc-surface: #080808; --pc-elevated: #080808;
+  --pc-border: #ffffff1c; --pc-accent: #eee; --pc-selected: #ffffff0b;
+  width: min(1320px, calc(100% - 56px)); padding: 28px 0 80px; color: #eee;
+}
+.clip-library .clip-library-back { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; margin-bottom: 18px; padding: 0; border: 0; background: transparent; color: #999; cursor: pointer; font-size: 12px; font-family: inherit; }
+.clip-library .project-view-head { gap: 20px; padding-bottom: 24px; }
+.clip-library .pc-page-title { font-size: clamp(25px,2.5vw,36px); line-height: 1.15; letter-spacing: -.035em; font-weight: 650; }
+.clip-library .project-header-meta .pc-eyebrow { text-transform: none; letter-spacing: 0; font-size: 12px; font-family: inherit; color: #888; }
+.clip-library .project-generation-state { border-radius: 99px; padding: 5px 9px; background: #ffffff0a; color: #aaa; font-weight: 500; }
+.clip-library .project-source { min-height: 82px; border-radius: 24px; padding: 12px 16px; margin-bottom: 30px; }
+.clip-library .project-source-art { width: 90px; height: 56px; border-radius: 14px; }
+.clip-library .project-source-info strong { font-size: 13px; font-weight: 550; }
+.clip-library .project-source-count strong { font-size: 24px; font-weight: 600; }
+.clip-library .project-source-link { font-size: 12px; color: #ddd; }
+.clip-library :is(.pc-button,.project-clip-filters input,.project-clip-filters select) { border-radius: 16px; min-height: 40px; }
+.clip-library .project-clip-toolbar { gap: 18px; margin-bottom: 16px; }
+.clip-library .project-clip-toolbar .pc-section-title { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.clip-library .workspace-filter-bar { gap: 6px; margin-bottom: 14px; }
+.clip-library .workspace-filter-bar button { border-radius: 99px; padding: 8px 13px; min-height: 36px; font-size: 12px; }
+.clip-library .workspace-filter-bar button[aria-pressed="true"] { background: #191919; border-color: #444; color: #eee; }
+.clip-library .clip-library-view { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+.clip-library .clip-library-view .pc-button { min-height: 34px; border-radius: 99px; font-size: 12px; padding-inline: 14px; }
+.studio-shell-layout .clip-library .clip-library-view .pc-button[aria-pressed="true"] { background: #eee; color: #111; border-color: #eee; }
+.clip-library .project-clips-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,240px),1fr)); gap: 30px 22px; }
+.clip-library .pc-clip-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.clip-library .pc-clip-preview { aspect-ratio: 4 / 5; border: 1px solid #ffffff16; border-radius: 24px; background: #111; }
+.clip-library .pc-clip-preview :is(video,img) { width: 100%; height: 100%; object-fit: cover; }
+.clip-library .pc-clip-play { width: 44px; height: 44px; background: #0005; border: 1px solid #fff8; backdrop-filter: blur(10px); }
+.clip-library .pc-clip-duration { right: 12px; bottom: 13px; padding: 5px 8px; border-radius: 9px; background: #0009; font-size: 11px; }
+.clip-library .clip-rank-badge { position: absolute; top: 13px; left: 13px; display: flex; gap: 6px; align-items: center; background: #0009; backdrop-filter: blur(10px); color: white; padding: 7px 10px; border: 1px solid #fff3; border-radius: 99px; }
+.clip-library .clip-rank-badge strong { font-size: 14px; font-weight: 650; }
+.clip-library .clip-rank-badge small { color: #ddd; font-size: 10px; }
+.clip-library .clip-source-badge { position: absolute; bottom: 14px; left: 12px; max-width: calc(100% - 78px); padding: 5px 7px; border-radius: 9px; background: #0009; color: #eee; font-size: 10px; }
+.clip-library .pc-clip-content { padding: 13px 2px 0; gap: 8px; }
+.clip-library .pc-clip-overline { font-weight: 500; font-size: 11px; }
+.clip-library .pc-card-title { font-size: 15px; line-height: 1.4; font-weight: 600; letter-spacing: -.015em; }
+.clip-library :is(.pc-clip-hook,.pc-clip-summary,.pc-clip-facts) { display: none; }
+.clip-library .pc-clip-actions { gap: 8px; padding-top: 5px; }
+.clip-library .pc-clip-actions .pc-button { min-height: 38px; border-radius: 14px; }
+.clip-library .pc-review-options { z-index: 15; border-radius: 18px; background: #181818; padding: 6px; }
+.clip-library .pc-review-options button { border-radius: 12px; }
+.clip-library .cz-clip-select { display: flex; align-items: center; gap: 8px; padding: 8px 2px; font-size: 12px; color: #bbb; }
+.clip-library .project-clips-grid.cz-clip-list { grid-template-columns: minmax(0,1fr); gap: 20px; }
+.clip-library .cz-clip-list .pc-clip-card { display: grid; grid-template-columns: minmax(130px,200px) minmax(0,1fr); gap: 24px; align-items: center; padding: 16px; border: 1px solid #ffffff14; border-radius: 26px; }
+.clip-library .cz-clip-list .pc-clip-preview { aspect-ratio: 4 / 5; }
+.clip-library .cz-clip-list .pc-clip-content { padding: 6px 0; }
+.clip-library .cz-clip-list :is(.pc-clip-summary,.pc-clip-facts) { display: block; color: #999; font-size: 13px; line-height: 1.6; }
+.clip-library .cz-clip-list .pc-clip-actions { margin-top: 10px; width: min(320px,100%); }
+.clip-library :is(button,a,input,select,summary):focus-visible { outline: 2px solid #eee; outline-offset: 4px; }
+@media(max-width:980px) { .studio-shell-layout .clip-library { width: calc(100% - 36px); } .clip-library .project-view-head { flex-direction: column; align-items: flex-start; gap: 12px; } }
+@media(max-width:600px) { .studio-shell-layout .clip-library { width: calc(100% - 32px); padding-top: 20px; } .clip-library .project-source { gap: 12px; margin-bottom: 24px; } .clip-library .project-source-count { display: none; } .clip-library .project-clip-filters { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); } .clip-library .project-clip-filters label:first-child { grid-column: 1/-1; } .clip-library .project-clip-filters :is(input,select) { width: 100%; min-width: 0; } .clip-library .cz-clip-list .pc-clip-card { grid-template-columns: 110px minmax(0,1fr); padding: 10px; gap: 14px; } .clip-library .cz-clip-list .pc-clip-summary { display: none; } .clip-library .cz-clip-list .pc-clip-actions { flex-wrap: wrap; } .clip-library .cz-clip-list .clip-source-badge { display: none; } }

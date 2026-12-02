@@ -410,7 +410,7 @@ def save_project_config(job_id: str, raw_config: dict[str, Any] | None, *, conn:
         if not asset.exists():
             asset.write_bytes(content)
         logo.pop("data_url", None)
-        logo["asset"] = str(asset)
+        logo["asset"] = asset.relative_to(asset_dir.parent).as_posix()
     raw.setdefault("style_profile_id", DEFAULT_PROFILE_ID)
     now = time.time()
     owns_connection = conn is None

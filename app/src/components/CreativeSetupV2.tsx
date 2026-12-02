@@ -1,4 +1,4 @@
-import { redesignedUI, safeUserMessage } from '../design-system/redesign'
+import { safeUserMessage } from '../design-system/redesign'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { GenerationConfig } from '../types'
@@ -41,12 +41,23 @@ const lengths = [
 ]
 
 const setupPresetKey = 'ideogen:setup-preset:v1'
+const setupSections = ['Layout', 'Captions', 'Branding', 'Advanced'] as const
+type SetupSection = typeof setupSections[number]
 
 function savedSetupPreset(): Partial<GenerationConfig> | null {
   try {
     const data = JSON.parse(localStorage.getItem(setupPresetKey) || 'null')
     return data && typeof data === 'object' && data.config_version === 1 ? data : null
   } catch { return null }
+}
+
+function setupErrorMessage(value: string) {
+  const fallback = 'Could not start this project. Check the source and try again.'
+  try {
+    const parsed = JSON.parse(value)
+    if (typeof parsed?.detail === 'string') return safeUserMessage(parsed.detail, fallback)
+  } catch { /* Plain text errors are handled below. */ }
+  return safeUserMessage(value, fallback)
 }
 
 const defaultAlignment = { vertical: 'start', horizontal: 'end' } as const
@@ -128,7 +139,8 @@ function useSourcePreview(file: File | null, source: string) {
         const result = await api.jobResults(job.id)
         if (!active) return
         if (result.cached_source_available) setCachedSource({ source, jobId: job.id })
-        if (result.ingest?.media_path) load(api.fileUrl(result.ingest.media_path))
+        const mediaUrl = api.sourceMediaUrl(result.ingest, result.dir)
+        if (mediaUrl) load(mediaUrl)
       }).catch(() => undefined)
     }
 
@@ -166,6 +178,7 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
   const [stylesLoading, setStylesLoading] = useState(true)
   const [stylesError, setStylesError] = useState<string | null>(null)
   const [presetMessage, setPresetMessage] = useState('')
+  const [section, setSection] = useState<SetupSection>('Layout')
   const [previewSource, setPreviewSource] = useState(source.trim())
   const { preview, cachedJobId } = useSourcePreview(file, previewSource)
   const currentPreview = file || previewSource === source.trim() ? preview : null
@@ -187,6 +200,7 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
   const caption = config.captions?.enabled !== false ? 'Everything changed' : ''
   const selectedLength = lengths.findIndex(({ min_seconds, max_seconds }) =>
     min_seconds === config.clip_length?.min_seconds && max_seconds === config.clip_length?.max_seconds)
+  const layoutName = selectedLearned?.name || (isBundle ? 'All layouts' : templateId ? templateFor(templateId).name : 'Clean vertical')
 
   useEffect(() => {
     if (!referencesOpen) return
@@ -294,20 +308,20 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
   }
 
   return (
-    <div className="creative-v3 media-gallery-theme">
+    <div className="creative-v3 creative-workspace media-gallery-theme">
       <header className="cs-header">
         <div className="cs-header-inner">
           <button type="button" className="cs-back" onClick={onBack} disabled={saving}>← Back</button>
-          <strong>IDEOGEN</strong>
+          <strong>New clip project</strong>
           <button type="button" className="cs-save" disabled={saving || (!file && !source.trim()) || selectedLearned?.execution_enabled === false} onClick={save}>
-            {saving ? 'Starting…' : 'Create clips'}
+            {saving ? 'Starting…' : 'Generate clips'}
           </button>
         </div>
       </header>
 
       <main className="cs-main">
         <div className="cs-intro">
-          <h1>Set up your clips</h1>
+          <div><h1>Set up your clips</h1><p className="cs-intro-note">Choose the look. Fine-tune the details. Make it yours.</p></div>
           {file ? <p className="cs-source-name">{file.name}</p> : (
             <label className="cs-source-field">
               <span>Video link</span>
@@ -317,11 +331,11 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
             </label>
           )}
         </div>
-        {(error || requestError) && <p className="cs-error" role="alert">{redesignedUI ? safeUserMessage(error || requestError, 'Could not start this project. Check the source and try again.') : error || requestError}</p>}
+        {(error || requestError) && <p className="cs-error" role="alert">{setupErrorMessage(error || requestError || '')}</p>}
         <div className="cs-workspace">
           <section className="cs-preview-workspace" aria-label="Clip preview">
             <div className="cs-preview-label">
-              <strong>{selectedLearned?.name || (isBundle ? 'All layouts' : templateId ? templateFor(templateId).name : 'Clean vertical')}</strong>
+              <strong>{layoutName}</strong>
               <span>{currentPreview?.isThumbnail ? 'Source thumbnail' : currentPreview ? 'Source frame' : 'Example preview'}</span>
             </div>
             <div className={selectedLearned ? 'cs-template-comparison' : 'cs-template-live'}>
@@ -331,15 +345,23 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                 <TemplatePreview id={templateId || 'dylan_dna'} typographyOnly={!templateId} src={frame} width={width} height={height} headline={headline} caption={caption} logo={previewLogo} />
               )}
             </div>
+            <p className="cs-preview-note">{currentPreview ? 'Preview of your selected style. Final framing is applied during generation.' : 'Style example shown. Your video appears here when a source preview is available.'}</p>
+            <div className="cs-config-summary" aria-label="Selected clip settings" aria-live="polite">
+              <div><span>Clip length</span><strong>{lengths[Math.max(0, selectedLength)].label}</strong></div>
+              <div><span>Maximum clips</span><strong>{config.target_clip_count ? `Up to ${config.target_clip_count}` : 'Automatic'}</strong></div>
+              <div><span>Captions</span><strong>{config.captions?.enabled === false ? 'Off' : 'On'}</strong></div>
+              <div><span>Headline</span><strong>{headlineEnabled ? config.title_hook?.manual_text?.trim() ? 'Custom text' : 'Automatic' : 'Off'}</strong></div>
+              <div><span>Logo</span><strong>{logo?.name || 'None'}</strong></div>
+            </div>
           </section>
 
           <div className="cs-controls">
-            {redesignedUI && <section className="cz-setup-step">
-              <h2>Source and range</h2>
-              <p>{file?.name || (source ? 'Linked video' : 'Add a video to get started.')}</p>
-              {(file || source) && <p className="cz-muted">Search the full video{currentPreview?.duration && Number.isFinite(currentPreview.duration) ? ` · ${Math.round(currentPreview.duration / 60)} min` : ''}</p>}
-            </section>}
-            {redesignedUI && <section className="cz-setup-step">
+            <nav className="cs-section-nav" aria-label="Clip settings sections">
+              {setupSections.map(name => <button key={name} type="button" aria-pressed={section === name}
+                aria-controls={`cs-panel-${name.toLowerCase()}`} onClick={() => { setSection(name); if (name === 'Advanced') setReferencesOpen(true) }}>{name}</button>)}
+            </nav>
+            <section id="cs-panel-layout" className="cs-layout-panel" hidden={section !== 'Layout'} aria-label="Layout settings">
+            <section className="cs-moments">
               <h2>Moments</h2>
               <label className="cs-select-row">Clip length
                 <select value={Math.max(0, selectedLength)} onChange={event => {
@@ -355,7 +377,10 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                   {Array.from({ length: 12 }, (_, i) => <option value={i + 1} key={i}>Up to {i + 1}</option>)}
                 </select>
               </label>
-            </section>}
+              <label className="cs-text-field">Moment to find <small>Optional</small>
+                <input value={overrides.find_clip_moment || ''} onChange={event => updateOverrides({ find_clip_moment: event.target.value })} placeholder="For example, their advice on starting a business" />
+              </label>
+            </section>
             <section className="cs-layout-picker" aria-labelledby="cs-layout-title">
               <h2 id="cs-layout-title">Choose a layout</h2>
               <div className="cs-quick-layouts">
@@ -376,24 +401,12 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                 ))}
               </div>
             </section>
+            </section>
 
-            <div className="cs-settings">
-              <details>
-                <summary>{redesignedUI ? 'Look' : 'Clip settings'} <small>{redesignedUI ? 'Captions and headline' : 'Length, captions, headline'}</small></summary>
+            <div className="cs-settings" hidden={section === 'Layout'}>
+              <section id="cs-panel-captions" hidden={section !== 'Captions'} aria-label="Captions settings">
+                <header className="cs-section-heading"><h2>Captions &amp; headline</h2><p>Make the words easy to follow and give the clip a clear opening.</p></header>
                 <div className="cs-detail-body">
-                  {!redesignedUI && <><div className="cs-select-row">
-                    <label htmlFor="cs-clip-length">Clip length</label>
-                    <select id="cs-clip-length" value={Math.max(0, selectedLength)} onChange={event => {
-                      const { min_seconds, max_seconds } = lengths[Number(event.target.value)]
-                      setConfig(current => ({ ...current, clip_length: { min_seconds, max_seconds } }))
-                    }}>
-                      {lengths.map((length, index) => <option value={index} key={length.label}>{length.label}</option>)}
-                    </select>
-                  </div>
-                  <label className="cs-text-field">
-                    Moment to find <small>Optional</small>
-                    <input value={overrides.find_clip_moment || ''} onChange={event => updateOverrides({ find_clip_moment: event.target.value })} placeholder="When they talk about…" />
-                  </label></>}
                   <Toggle label="Captions" checked={config.captions?.enabled !== false}
                     onChange={enabled => setConfig(current => ({ ...current, captions: { ...current.captions, enabled } }))} />
                   <Toggle label="Hook headline" checked={headlineEnabled}
@@ -408,10 +421,10 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                     }} />
                   </label>}
                 </div>
-              </details>
+              </section>
 
-              <details>
-                <summary>Branding <small>{logo?.name || 'Add a logo'}</small></summary>
+              <section id="cs-panel-branding" hidden={section !== 'Branding'} aria-label="Branding settings">
+                <header className="cs-section-heading"><h2>Your branding</h2><p>Add a logo and choose where it appears in the frame.</p></header>
                 <div className="cs-detail-body">
                   <label className="cs-text-field">{logo ? 'Replace logo' : 'Upload logo'}
                     <input type="file" accept="image/*" onChange={event => uploadLogo(event.target.files?.[0])} />
@@ -431,10 +444,10 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                     <button type="button" className="cs-secondary" onClick={() => updateOverrides({ logo: null })}>Remove logo</button>
                   </>}
                 </div>
-              </details>
+              </section>
 
-              <details>
-                <summary>Editing tools <small>B-roll, sound, callouts</small></summary>
+              <section id="cs-panel-advanced" hidden={section !== 'Advanced'} aria-label="Advanced settings">
+                <header className="cs-section-heading"><h2>Editing tools</h2><p>Choose which finishing touches run when your clips are generated.</p></header>
                 <div className="cs-detail-body">
                   <Toggle label="Automatic B-roll" checked={config.broll?.mode !== 'off'} onChange={enabled => setConfig(current => ({
                     ...current, broll: { ...current.broll, mode: enabled ? 'balanced' : 'off' },
@@ -443,23 +456,21 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                   <Toggle label="Sound effects" checked={overrides.enable_sound_design !== false} onChange={enable_sound_design => updateOverrides({ enable_sound_design })} />
                   <Toggle label="Visual callouts" checked={overrides.enable_visual_callouts !== false} onChange={enable_visual_callouts => updateOverrides({ enable_visual_callouts })} />
                 </div>
-              </details>
 
               <details onToggle={event => { if (event.currentTarget.open) setReferencesOpen(true) }}>
-                <summary>{redesignedUI ? 'Advanced' : 'Reference styles'}{redesignedUI && <small>Learned styles</small>}</summary>
+                <summary>Reference styles <small>Learned from reviewed edits</small></summary>
                 <div className="cs-detail-body">
                   {referencesOpen && <LearnedStyleCards styles={learned} selected={selectedLearned?.template_id}
                     onSelect={selectLearned} onRefresh={refreshStyles} loading={stylesLoading} error={stylesError} />}
-                  <button type="button" className="cs-secondary" onClick={() => setShowGoldModal(true)}>{redesignedUI ? 'Inspect reference edits' : 'Gold DNA reference'}</button>
+                  <button type="button" className="cs-secondary" onClick={() => setShowGoldModal(true)}>Inspect reference edits</button>
                 </div>
               </details>
+              </section>
             </div>
-            {redesignedUI && <section className="cz-setup-step">
-              <h2>Review and create</h2>
-              <p>{isBundle ? 'All layouts' : templateId ? templateFor(templateId).name : 'Clean vertical'} · {lengths[Math.max(0, selectedLength)].label}</p>
-              <p className="cz-muted">{config.captions?.enabled === false ? 'Captions off' : 'Captions on'} · {headlineEnabled ? 'Headline on' : 'Headline off'}</p>
-              <div className="cz-review-actions">
-                <button type="button" className="pc-button" disabled={!!selectedLearned} onClick={() => {
+            <section className="cs-preset-tools" aria-label="Saved settings">
+              <div><strong>Keep your setup</strong><p>Save these settings on this device for your next video.</p></div>
+              <div className="cs-preset-actions">
+                <button type="button" className="cs-secondary" disabled={!!selectedLearned} onClick={() => {
                   const { config_version, layout, captions, title_hook, clip_length, target_clip_count, broll } = config
                   const preset = {
                     config_version, layout, captions, title_hook, clip_length, target_clip_count,
@@ -469,7 +480,7 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                   try { localStorage.setItem(setupPresetKey, JSON.stringify(preset)); setPresetMessage('Preset saved on this device.') }
                   catch { setPresetMessage('This browser could not save the preset.') }
                 }}>Save preset</button>
-                <button type="button" className="pc-button" disabled={!!selectedLearned} onClick={() => {
+                <button type="button" className="cs-secondary" disabled={!!selectedLearned} onClick={() => {
                   const preset = savedSetupPreset()
                   if (!preset) { setPresetMessage('No preset saved on this device.'); return }
                   setConfig(current => ({ ...current, ...preset, user_overrides: { ...current.user_overrides, ...preset.user_overrides } }))
@@ -477,8 +488,7 @@ export default function CreativeSetupV2({ source, file, requestError, onSourceCh
                 }}>Use saved preset</button>
               </div>
               {presetMessage && <p role="status">{presetMessage}</p>}
-              <button type="button" className="cs-save cz-primary" disabled={saving || (!file && !source.trim()) || selectedLearned?.execution_enabled === false} onClick={save}>{saving ? 'Starting…' : 'Create clips'}</button>
-            </section>}
+            </section>
             {selectedLearned?.execution_enabled === false && <p className="cs-muted">This reference is available for preview. Pick an approved style or a layout to create clips.</p>}
           </div>
         </div>

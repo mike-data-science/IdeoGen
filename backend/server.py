@@ -25,9 +25,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 if __package__:
-    from .path_safety import MEDIA_TYPES, file_within, is_public_media_path, is_relative_file_path
+    from .path_safety import MEDIA_TYPES, file_within, is_public_media_path, is_relative_file_path, public_media_url
+    from .clip_render_jobs import ClipRenderJobs
 else:
-    from path_safety import MEDIA_TYPES, file_within, is_public_media_path, is_relative_file_path
+    from path_safety import MEDIA_TYPES, file_within, is_public_media_path, is_relative_file_path, public_media_url
+    from clip_render_jobs import ClipRenderJobs
+
+_clip_render_jobs = ClipRenderJobs.from_environment()
 
 # ---- resolve the pipeline package ------------------------------------------
 # The pipeline lives at ../pipeline relative to this file. Add it to sys.path
@@ -54,6 +58,8 @@ except ImportError:
     pass
 
 from ideogen_pipeline import config  # noqa: E402
+from ideogen_pipeline.artifact_paths import project_artifact, relocate_render_outputs, source_artifact  # noqa: E402
+from ideogen_pipeline.edits.media_api import register_clip_overlay_route  # noqa: E402
 # Force reload to pick up ytdlp.py changes
 from ideogen_pipeline.jobs import queue  # noqa: E402
 from ideogen_pipeline import creator_sources, generation_config, research_queue  # noqa: E402
@@ -64,6 +70,16 @@ except ModuleNotFoundError:  # pragma: no cover - deployment entrypoint variant
 
 # ---- app setup -------------------------------------------------------------
 app = FastAPI(title="Ideogen", version="0.1.0")
+if __package__:
+    from backend.campaign_discovery_api import router as campaign_discovery_router
+else:
+    from campaign_discovery_api import router as campaign_discovery_router
+app.include_router(campaign_discovery_router)
+if __package__:
+    from backend.editorial_context_api import router as editorial_context_router
+else:
+    from editorial_context_api import router as editorial_context_router
+app.include_router(editorial_context_router)
 try:
     from backend.dataset_api import dataset_job_dependencies, router as dataset_router
 except ModuleNotFoundError:  # deployment entrypoint variant
@@ -280,10 +296,18 @@ def _read_stage(job_dir: Path, name: str):
     if not path.exists():
         return None
     try:
-        envelope = json.loads(path.read_text(errors="replace"))
-        return envelope.get("data")
-    except (json.JSONDecodeError, OSError):
+        envelope = json.loads(path.read_bytes())
+        if not isinstance(envelope, dict):
+            return None
+        data=envelope.get("data")
+        return relocate_render_outputs(job_dir,data) if name=='render' else data
+    except (ValueError, OSError):
         return None
+
+
+def _source_media_url(job_dir: Path, saved_path: object) -> str | None:
+    home = _home()
+    return public_media_url(home, source_artifact(job_dir, saved_path, external_root=home))
 
 
 # ---- API endpoints ---------------------------------------------------------
@@ -458,9 +482,9 @@ def project_source_thumbnail(job_id: str):
         media_path = ingest.get("media_path") if isinstance(ingest, dict) else None
         if not isinstance(media_path, str):
             raise HTTPException(404, "thumbnail unavailable")
-        source = Path(media_path)
-        source = (source if source.is_absolute() else job.dir / source).resolve()
-        if (not source.is_file() or not source.is_relative_to(_home().resolve())
+        home = _home().resolve()
+        source = source_artifact(job.dir, media_path, external_root=home)
+        if (source is None or not source.is_relative_to(home)
                 or source.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm"}):
             raise HTTPException(404, "thumbnail unavailable")
         temporary = job.dir / f"source-poster.{threading.get_ident()}.tmp.jpg"
@@ -523,16 +547,28 @@ def job_results(job_id: str):
         cache_available = True
     except (OSError, ValueError):
         cache_available = False
+    ingest = _read_stage(job_dir, "ingest")
+    if isinstance(ingest, dict):
+        ingest["media_url"] = _source_media_url(job_dir, ingest.get("media_path"))
+    rendered = _read_stage(job_dir, "render")
+    if isinstance(rendered, dict) and isinstance(rendered.get("outputs"), list):
+        home = _home()
+        for output in rendered["outputs"]:
+            if isinstance(output, dict):
+                original = project_artifact(job_dir, output.get("path"), preferred_directory="clips")
+                poster = project_artifact(job_dir, output.get("thumbnail_path"), preferred_directory="clips")
+                output.update(media_url=public_media_url(home, original), thumbnail_url=public_media_url(home, poster))
     return {
         "job_id": job_id,
         "cached_source_available": cache_available,
         "dir": str(job_dir),
-        "ingest": _read_stage(job_dir, "ingest"),
+        "ingest": ingest,
         "score": _read_stage(job_dir, "score"),
         "camera": _read_stage(job_dir, "camera"),
-        "render": _read_stage(job_dir, "render"),
+        "render": rendered,
         "events": _read_stage(job_dir, "events"),
         "candidates": _read_stage(job_dir, "candidates"),
+        "clipping_evidence": _read_stage(job_dir, "clipping_evidence"),
     }
 
 
@@ -540,9 +576,9 @@ def job_results(job_id: str):
 def job_lifecycle(job_id: str):
     """Return the existing job/stage bookkeeping for lifecycle detail UI."""
     try:
-        from backend.studio_jobs import PIPELINE_STAGES, list_project_jobs
+        from backend.studio_jobs import list_project_jobs
     except ModuleNotFoundError:
-        from studio_jobs import PIPELINE_STAGES, list_project_jobs
+        from studio_jobs import list_project_jobs
     job = queue.get_job(job_id)
     if not job or getattr(job, "job_mode", "clipping") == "research":
         raise HTTPException(404, "normal project not found")
@@ -564,7 +600,8 @@ def job_lifecycle(job_id: str):
         source_state = "completed" if summary["ingested"] else "waiting"
         source_label = "Source"
     detail_stages = [{"id": "source", "label": source_label, "state": source_state, "progress": None, "message": source_label}]
-    for stage_id, label in PIPELINE_STAGES:
+    for stage in summary["pipeline_stages"]:
+        stage_id, label = stage["id"], stage["label"]
         row = by_stage.get(stage_id)
         checkpointed = (job.dir / f"{stage_id}.json").is_file()
         state = "waiting"
@@ -1194,9 +1231,11 @@ async def resume_job(job_id: str, body: dict | None = None):
 
 # -- Clip editing --
 
+register_clip_overlay_route(app, lambda job_id: queue.get_job(job_id), lambda: _home())
+
 @app.post("/api/jobs/{job_id}/edit/{edit_cmd}")
 async def edit_tool(job_id: str, edit_cmd: str, body: dict | None = None):
-    """Synchronous edit commands: context, suggest-visuals."""
+    """Read editor context, preview a trim, or suggest visuals."""
     body = body or {}
     job = queue.get_job(job_id)
     if job is None:
@@ -1207,33 +1246,28 @@ async def edit_tool(job_id: str, edit_cmd: str, body: dict | None = None):
 
     if edit_cmd == "context":
         from ideogen_pipeline.edits import render_clip as rc
-        return {"ok": True, **rc.context_for_clip(job_dir, clip)}
+        context = rc.context_for_clip(job_dir, clip)
+        return {"ok": True, **context, "media_url": _source_media_url(job_dir, context.get("media_path"))}
+
+    if edit_cmd == "pause-preview":
+        from ideogen_pipeline.edits.render_clip import preview_pause_cuts
+        try:
+            preview = await asyncio.to_thread(preview_pause_cuts, job_dir, body)
+        except FileNotFoundError as exc:
+            raise HTTPException(409, "Source analysis is unavailable for the pause preview.") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"ok": True, **preview}
 
     if edit_cmd == "suggest-visuals":
-        from ideogen_pipeline.edits import store, visuals
-        score = json.loads((job_dir / "score.json").read_text(errors="replace"))["data"]
-        from ideogen_pipeline.creative_templates import source_index_for_output
-        clip_data = score["clips"][source_index_for_output(job_dir,clip)]
-        edit = store.edit_for_clip(job_dir, clip, clip_data)
-        diarize = json.loads((job_dir / "diarize.json").read_text(errors="replace"))["data"]
-        words = [
-            {"word": w["word"], "start": w["start"] - edit.start, "end": w["end"] - edit.start}
-            for seg in diarize["segments"]
-            for w in seg.get("words", [])
-            if edit.start <= w["start"] < edit.end
-        ]
+        from ideogen_pipeline.edits.render_clip import suggest_visuals_for_clip
+
         settings = config.Settings.from_json(json.loads(job.settings_json))
         prefer = body.get("prefer", "pexels")
         try:
-            suggestions = visuals.suggest(job_dir, words, settings.llm_mode, prefer=prefer)
+            current = await asyncio.to_thread(suggest_visuals_for_clip, job_dir, clip, settings.llm_mode, prefer)
         except Exception as err:
             return {"ok": False, "error": str(err)}
-        edits = store.load(job_dir)
-        current = edits.get(str(clip), edit)
-        known = {o.id for o in current.overlays}
-        current.overlays.extend(o for o in suggestions if o.id not in known)
-        edits[str(clip)] = current
-        store.save(job_dir, edits)
         return {"ok": True, "edit": current.to_json()}
 
     raise HTTPException(400, f"unknown edit command: {edit_cmd}")
@@ -1245,42 +1279,55 @@ async def render_clip(job_id: str, clip_index: int):
     job = queue.get_job(job_id)
     if job is None:
         raise HTTPException(404, f"no job {job_id}")
+    if clip_index < 0:
+        raise HTTPException(400, 'Clip index must be nonnegative')
+    render_claim = _clip_render_jobs.claim_lease(job_id)
+    if render_claim.reason == 'project_busy':
+        raise HTTPException(409, 'A clip from this project is already rendering. Wait for it to finish.')
+    if not render_claim.accepted:
+        raise HTTPException(429, 'Clip render capacity is busy. Retry after the current render finishes.',headers={'Retry-After':'3'})
 
     def do_render():
-        from ideogen_pipeline.edits import render_clip as rc
-        job_dir = Path(job.dir)
-
         def emit(fraction: float, message: str):
             _broadcast_sync({
                 "event": "progress",
+                "job_id": job_id,
+                "clip_index": clip_index,
                 "stage": "render",
                 "fraction": fraction,
                 "message": message,
             })
 
         try:
+            from ideogen_pipeline.edits import render_clip as rc
+            job_dir = Path(job.dir)
             entry = rc.render_clip_edit(job_dir, clip_index, lambda f, m: emit(f, m))
-            _broadcast_sync({"event": "result", "ok": True, "output": entry})
+            _broadcast_sync({"event": "result", "job_id": job_id, "clip_index": clip_index, "ok": True, "output": entry})
         except Exception as err:
-            _broadcast_sync({"event": "result", "ok": False, "error": str(err)})
+            _broadcast_sync({"event": "result", "job_id": job_id, "clip_index": clip_index, "ok": False, "error": str(err)})
+        finally:
+            _clip_render_jobs.release(job_id,render_claim.token)
 
-    threading.Thread(target=do_render, daemon=True).start()
+    try:
+        threading.Thread(target=do_render, daemon=True).start()
+    except Exception:
+        _clip_render_jobs.release(job_id,render_claim.token)
+        raise
+    return {"ok": True, "job_id": job_id, "clip_index": clip_index}
 @app.put("/api/jobs/{job_id}/edits")
 async def save_clip_edits(job_id: str, body: dict):
     job = queue.get_job(job_id)
     if not job or not job.dir.exists():
         raise HTTPException(404, "Job not found")
-    job_dir = job.dir
-    path = job_dir / "clip_edits.json"
-    current = {}
-    if path.exists():
-        try:
-            current = json.loads(path.read_text(errors="replace"))
-        except Exception:
-            pass
-    if isinstance(body, dict):
-        current.update(body)
-    path.write_text(json.dumps(current, indent=2))
+    from ideogen_pipeline.edits import store
+    try:
+        store.merge_patch(job.dir,body)
+    except store.EditStateError as exc:
+        raise HTTPException(409,str(exc)) from exc
+    except (TypeError,ValueError) as exc:
+        raise HTTPException(400,str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(409,str(exc)) from exc
     return {"ok": True}
 
 
@@ -1299,10 +1346,8 @@ def preview_clip(job_id: str, clip_index: int):
     output = next((o for o in rendered.get("outputs", []) if o.get("clip") == clip_index), None)
     if not output:
         raise HTTPException(404, "Rendered clip not found")
-    source = Path(output["path"].replace("\\", "/"))
-    if not source.is_file():
-        source = job.dir / "clips" / source.name
-    if not source.is_file():
+    source = project_artifact(job.dir,output.get('path'),preferred_directory='clips')
+    if source is None:
         raise HTTPException(404, "Clip file missing")
     try:
         preview = ensure_preview(source, float(output["duration"]))
@@ -1324,8 +1369,8 @@ async def download_clip(job_id: str, clip_index: int, title: str | None = None):
     match = next((o for o in outputs if o.get("clip") == clip_index), None)
     if not match:
         raise HTTPException(404, f"no output for clip {clip_index}")
-    clip_path = Path(match["path"])
-    if not clip_path.exists():
+    clip_path = project_artifact(job.dir,match.get('path'),preferred_directory='clips')
+    if clip_path is None:
         raise HTTPException(404, "clip file missing")
     filename = f"{title or 'ideogen-clip'}.mp4"
     return FileResponse(clip_path, media_type="video/mp4", filename=filename)
@@ -1341,8 +1386,8 @@ def download_edit_data(job_id: str, clip_index: int):
     output = next((item for item in rendered.get("outputs", []) if item.get("clip") == clip_index), None)
     if not output or not output.get("edit_timeline"):
         raise HTTPException(404, "Edit data unavailable for this clip")
-    path = Path(output["edit_timeline"]).resolve()
-    if not path.is_relative_to(job.dir.resolve()) or not path.is_file():
+    path = project_artifact(job.dir,output['edit_timeline'],preferred_directory='clips')
+    if path is None:
         raise HTTPException(404, "Edit data missing")
     return FileResponse(path, media_type="application/json", filename=f"clip_{clip_index:02d}.edit_timeline_v1.json")
 

@@ -1,5 +1,5 @@
 """Fixture-only learning/intake checks; no platform, ASR, detector or renderer calls."""
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 from types import SimpleNamespace
 
@@ -124,7 +124,7 @@ def test_bulk_url_partial_failure_reuses_dataset_builder(records, monkeypatch):
     entries += [{'url': 'https://youtube.com/watch?v=bad12345678'}, {'url': 'file:///etc/passwd'}]
     result = reference_intake.prepare_intake(reg, item, entries, {})
     lock = (reg.root / 'batches' / result['batch_id'] / 'analysis_status_v1.lock').open('a+')
-    fcntl.flock(lock, fcntl.LOCK_EX)
+    acquire_file_lock(lock)
     reference_intake.run_intake(reg, result['batch_id'], lock)
     value = reference_intake.intake_status(reg, result['batch_id'])
     assert value['phase'] == 'partial'
@@ -221,7 +221,7 @@ def test_new_intake_is_portable_and_original_records_unchanged(records, monkeypa
     assert all(reg.path(name).read_bytes() == value for name, value in original.items())
     monkeypatch.setattr('ideogen_pipeline.ingest.ytdlp.download', lambda url, path, *a, **kw: path.write_bytes(b'fixture new'))
     lock = (reg.root/'batches'/result['batch_id']/'analysis_status_v1.lock').open('a+')
-    fcntl.flock(lock, fcntl.LOCK_EX)
+    acquire_file_lock(lock)
     reference_intake.run_intake(reg, result['batch_id'], lock)
     assert reg.read('sources')[0]['media']['sha256'] == sha256_file(item.local_media_refs[0])
     assert reg.path('shorts').read_bytes().startswith(original['shorts'])

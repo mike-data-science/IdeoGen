@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from . import config, edit_timeline, generation_config
+from .artifact_paths import source_artifact
 from .captions import ass
 from .clipping_styles import STYLES, apply_layout_plan, build_layout_plan, cached_camera
 from .edits.timeline import TimeRemap
@@ -17,7 +18,7 @@ from .render import renderer
 def load_artifact(job_dir, name):
     path=job_dir/f'{name}.json'
     if not path.is_file():raise ValueError(f'Cached {name} is required; analyze the source separately')
-    body=json.loads(path.read_text());return body.get('data',body)
+    body=json.loads(path.read_bytes());return body.get('data',body)
 
 
 def select_cached(job_dir, analysis, curves, plans=None, *, reference_edit_profiles=None, client=None, timing=None):
@@ -60,8 +61,10 @@ def select_cached(job_dir, analysis, curves, plans=None, *, reference_edit_profi
 def construct_timeline(job_dir, candidate, requested, *, assets=(), fast=True, config_override=None):
     timing={};t=time.perf_counter()
     ingest=load_artifact(job_dir,'ingest');diarize=load_artifact(job_dir,'diarize');analysis=load_artifact(job_dir,'source_analysis');curves=load_artifact(job_dir,'curves')
-    media=Path(ingest['media_path']);probe=ingest['probe']
-    if not media.is_file():raise ValueError('Source media is unavailable; acquire it separately')
+    media = source_artifact(job_dir, ingest.get('media_path'))
+    if media is None:
+        raise ValueError('Source media is unavailable; acquire it separately')
+    probe = ingest['probe']
     start,end=float(candidate['start']),float(candidate['end'])
     plan=candidate.get('clip_plan') or {}
     ranges=[(float(s['source_start']),float(s['source_end'])) for s in plan.get('retained_spans',[])] or [(start,end)]

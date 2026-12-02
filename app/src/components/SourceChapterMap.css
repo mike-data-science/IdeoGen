@@ -1,0 +1,12 @@
+.source-chapter-map { padding:22px; margin-bottom:24px; }
+.source-chapter-map summary { cursor:pointer; font-size:17px; font-weight:650; }
+.source-chapter-map summary span { margin-left:12px; color:#aaa1b3; font-size:12px; font-weight:400; }
+.source-chapter-map > p { margin:14px 0; color:#aaa1b3; font-size:13px; line-height:1.5; }
+.source-map-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.source-map-groups section { min-width:0; }
+.source-map-groups h3 { font-size:14px; margin:12px 0; }
+.source-map-groups article { display:grid; gap:8px; border-top:1px solid #39313f; padding:14px 0; overflow-wrap:anywhere; }
+.source-map-groups article > span { font-size:12px; color:#c4a1d9; }
+.source-map-groups article > strong { font-size:13px; line-height:1.5; }
+.source-map-groups article button { justify-self:start; }
+@media(max-width:720px) { .source-map-groups { grid-template-columns:1fr; } }

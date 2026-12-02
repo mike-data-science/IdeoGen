@@ -1,5 +1,5 @@
 """Learning projection and explicit reference intake over Dataset infrastructure."""
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 import logging
 import threading
@@ -132,7 +132,7 @@ class ReferenceInput(BaseModel):
 def launch(reg, batch_id):
     lock = (reg.root / "batches" / batch_id / "analysis_status_v1.lock").open("a+")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        acquire_file_lock(lock, blocking=False)
     except BlockingIOError:
         lock.close()
         raise HTTPException(409, "Reference intake is already running.") from None
@@ -146,11 +146,11 @@ def launch(reg, batch_id):
                 status["shorts"][entry["short_id"]] = {"short_id": entry["short_id"], "title": entry.get("title") or entry.get("url") or "Uploaded short", "status": "queued"}
         status.update(phase="running", stage="queued")
         batches._save(status_path, status)
+        threading.Thread(target=reference_intake.run_intake, args=(reg, batch_id, lock),
+                         name=f"dataset-reference-{batch_id}", daemon=True).start()
     except Exception:
         lock.close()
         raise
-    threading.Thread(target=reference_intake.run_intake, args=(reg, batch_id, lock),
-                     name=f"dataset-reference-{batch_id}", daemon=True).start()
 
 
 def prepare(identity_id, body):
@@ -267,7 +267,7 @@ def attach_saved_intake(identity_id: str, batch_id: str):
         raise HTTPException(409, "Open the verified existing learning source to continue this intake.")
     lock = (reg.root / "batches" / batch_id / "analysis_status_v1.lock").open("a+")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        acquire_file_lock(lock, blocking=False)
     except BlockingIOError:
         lock.close()
         raise HTTPException(409, "Reference intake is already running.") from None

@@ -1,7 +1,7 @@
 """Hash-verified local artifacts and atomic, independent storage writes."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import os
@@ -51,7 +51,7 @@ def atomic_json(path,value):
 def artifact_lock(root,sha):
     directory=Path(root)/'.locks';directory.mkdir(exist_ok=True,parents=True)
     with (directory/sha).open('a') as stream:
-        fcntl.flock(stream,fcntl.LOCK_EX)
+        acquire_file_lock(stream)
         yield
 
 

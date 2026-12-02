@@ -3,10 +3,9 @@ turns → word-level speaker labels merged back into the transcript."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 
+from ..artifact_paths import source_artifact
 from ..jobs.queue import Stage, StageContext, StageError
 from ..models import registry, specs
 
@@ -20,12 +19,8 @@ class DiarizeStage(Stage):
         ingest, asr = prior.get("ingest"), prior.get("asr")
         if not ingest or not asr:
             raise StageError("Diarization needs ingest + asr outputs.")
-        audio_str = ingest.get("audio_path", "").replace("\\", "/")
-        audio_path = Path(audio_str)
-        if not audio_path.exists():
-            audio_path = ctx.job_dir / Path(audio_str).name
-            
-        if not audio_path.exists():
+        audio_path = source_artifact(ctx.job_dir, ingest.get("audio_path") or "audio16k.wav")
+        if audio_path is None:
             raise StageError("Analysis audio missing — re-run ingest.")
 
         import torch

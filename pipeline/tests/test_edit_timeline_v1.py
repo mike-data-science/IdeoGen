@@ -41,7 +41,9 @@ def test_snapshot_resolves_visual_tracks_and_asset(tmp_path):
     snapshot = generation_config.snapshot_run(job.id)
     assert snapshot["resolved_config"]["user_overrides"]["find_clip_moment"] == "the reveal"
     assert snapshot["resolved_config"]["broll"]["mode"] == "balanced"
-    asset = Path(snapshot["resolved_config"]["user_overrides"]["logo"]["asset"])
+    reference = Path(snapshot["resolved_config"]["user_overrides"]["logo"]["asset"])
+    assert not reference.is_absolute()
+    asset = job.dir / reference
     assert asset.is_file() and asset.read_bytes() == png
     assert "data_url" not in snapshot["resolved_config"]["user_overrides"]["logo"]
     generation_config.save_project_config(job.id, {"captions": {"enabled": False}})
@@ -49,12 +51,13 @@ def test_snapshot_resolves_visual_tracks_and_asset(tmp_path):
     kwargs = dict(config=snapshot["resolved_config"], media_path="/tmp/input.mp4", clip_start=1,
                   clip_end=4, retained_ranges=[(1, 4)], words=[Word("hello", 0, 1)], events=[],
                   trajectory={"fps": 25, "frames": [[0, 0, 360, 640]]}, source_job_id=job.id,
-                  generation_run_id=snapshot["run_id"], created_at=snapshot["created_at"])
+                  generation_run_id=snapshot["run_id"], created_at=snapshot["created_at"], project_dir=job.dir)
     timeline = edit_timeline.resolve_timeline(**kwargs)
     assert timeline == edit_timeline.resolve_timeline(**kwargs)
     assert timeline["schema_version"] == "1.0"
     assert timeline["tracks"]["headline"][0]["text"] == "Big news"
     assert timeline["tracks"]["logo"][0]["scale"] == 2
+    assert timeline["tracks"]["logo"][0]["asset"] == str(asset.resolve())
     assert timeline["tracks"]["video"][0]["viewport"]["aspect_ratio"] == "1:1"
     assert timeline["tracks"]["captions"][0]["style"]["base_color"] == "#ff0000"
     assert timeline["tracks"]["captions"][0]["style"]["position"] == {"x": .4, "y": .66}
@@ -171,6 +174,14 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
     media.write_bytes(b"fixture")
     logo = job.dir / "overlay.png"
     logo.write_bytes(b"fixture")
+    assets = job.dir / "creative_assets"
+    assets.mkdir()
+    music = assets / "bed.wav"
+    music.write_bytes(b"audio metadata fixture")
+    saved_ref = r"C:\old\jobs\previous-id\creative_assets\bed.wav"
+    generation_config.save_project_config(job.id, {"user_overrides": {"music_asset": saved_ref}})
+    monkeypatch.setattr("ideogen_pipeline.sound_design.ensure_sfx_assets", lambda **_: {})
+    monkeypatch.setattr("ideogen_pipeline.render.loudness.normalize_final_mix", lambda *_: {"status": "fixture"})
     curves = job.dir / "curves.json"
     curves.write_text(json.dumps({"rms": [0.2] * 30, "grid_sec": .1}))
     stages = {
@@ -178,6 +189,7 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
         "diarize": {"segments": [{"words": [{"word": "hello", "start": .2, "end": .7}]}]},
         "events": {"timeline": [], "curves_path": str(curves)},
         "score": {"clips": [{"start": 0, "end": 2, "score": .8, "best_platform": "reels"}]},
+        "render": {"outputs": [{"clip": 0}]},
     }
     for name, data in stages.items():
         (job.dir / f"{name}.json").write_text(json.dumps({"data": data}))
@@ -188,11 +200,19 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
     monkeypatch.setattr(manual_render.ffmpeg_bin, "supports_captions", lambda: True)
     monkeypatch.setattr(manual_render.ass_mod, "emoji_probe", lambda: False)
     calls = []
-    monkeypatch.setattr(renderer, "render_timeline", lambda timeline, *_args, **_kwargs: calls.append(timeline))
+    def render(timeline, path, *_args, **_kwargs):
+        calls.append(timeline)
+        path.write_bytes(b"render output fixture")
+
+    monkeypatch.setattr(renderer, "render_timeline", render)
     monkeypatch.setattr(renderer, "verify_output", lambda *_: {"ok": True, "duration": 2})
     result = manual_render.render_clip_edit(job.dir, 0, lambda *_: None)
     assert result["edit_timeline"]
     assert calls[0]["tracks"]["overlay"][0]["id"] == "ov"
+    assert calls[0]["tracks"]["music"][0]["asset"] == str(music.resolve())
+    assert calls[0]["generation_config_snapshot"]["user_overrides"]["music_asset"] == saved_ref
+    assert calls[0]["final_audio_loudness"] == {"status": "fixture"}
+    assert result["final_audio_loudness"] == {"status": "fixture"}
     assert json.loads(Path(result["edit_timeline"]).read_text()) == calls[0]
 
 

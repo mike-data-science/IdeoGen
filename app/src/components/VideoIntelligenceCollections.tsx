@@ -1,4 +1,4 @@
-import SourceOperations from './SourceOperations'
+import SourceOperations from './SourceOperationsPanel'
 import type { SourceSnapshot } from './sourceOperations'
 import MatchDiagnostics, { QualityOverview, LearningReadiness } from './AnalyzerQuality'
 import './AnalyzerQuality.css'

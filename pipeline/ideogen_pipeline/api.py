@@ -14,7 +14,8 @@ from . import config
 from .cli import _stages
 from .jobs import queue as job_queue
 from .edits import render_clip as rc
-from .edits import store, visuals
+from .edits import store
+from .edits.media_api import register_clip_overlay_route
 from .insights import calibration, instagram
 
 app = FastAPI(title="IDEOGEN API")
@@ -333,8 +334,12 @@ async def check_ollama():
         pass
     return {"running": False, "models": []}
 
+register_clip_overlay_route(app, lambda job_id: job_queue.get_job(job_id), lambda: config.home_dir())
+
+
 @app.post("/api/jobs/{job_id}/edit/{edit_cmd}")
 async def edit_tool(job_id: str, edit_cmd: str, req: dict = None):
+    req = req or {}
     job = job_queue.get_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -344,31 +349,23 @@ async def edit_tool(job_id: str, edit_cmd: str, req: dict = None):
         clip = int(req.get("clip", 0))
         return {"ok": True, **rc.context_for_clip(job_dir, clip)}
 
+    if edit_cmd == "pause-preview":
+        try:
+            preview = await asyncio.to_thread(rc.preview_pause_cuts, job_dir, req)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=409, detail="Source analysis is unavailable for the pause preview.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"ok": True, **preview}
+
     if edit_cmd == "suggest-visuals":
         clip_idx = int(req.get("clip", 0))
         prefer = req.get("prefer", "pexels")
-        score = json.loads((job_dir / "score.json").read_text())["data"]
-        clip = score["clips"][clip_idx]
-        edit = store.edit_for_clip(job_dir, clip_idx, clip)
-        diarize = json.loads((job_dir / "diarize.json").read_text())["data"]
-        words = [
-            {"word": w["word"], "start": w["start"] - edit.start, "end": w["end"] - edit.start}
-            for seg in diarize["segments"]
-            for w in seg.get("words", [])
-            if edit.start <= w["start"] < edit.end
-        ]
         settings = config.Settings.from_json(json.loads(job.settings_json))
         try:
-            suggestions = visuals.suggest(job_dir, words, settings.llm_mode, prefer=prefer)
+            current = await asyncio.to_thread(rc.suggest_visuals_for_clip, job_dir, clip_idx, settings.llm_mode, prefer)
         except Exception as err:
             return {"ok": False, "error": str(err)}
-        
-        edits = store.load(job_dir)
-        current = edits.get(str(clip_idx), edit)
-        known = {o.id for o in current.overlays}
-        current.overlays.extend(o for o in suggestions if o.id not in known)
-        edits[str(clip_idx)] = current
-        store.save(job_dir, edits)
         return {"ok": True, "edit": current.to_json()}
 
     raise HTTPException(status_code=400, detail="Unknown edit command")
@@ -386,15 +383,14 @@ async def save_clip_edits(job_id: str, edits: dict):
     job = job_queue.get_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
-    path = Path(job.dir) / "clip_edits.json"
-    current = {}
-    if path.exists():
-        current = json.loads(path.read_text())
-    
-    for k, v in edits.items():
-        current[k] = v
-        
-    path.write_text(json.dumps(current, indent=2))
+    try:
+        store.merge_patch(Path(job.dir),edits)
+    except store.EditStateError as exc:
+        raise HTTPException(status_code=409,detail=str(exc)) from exc
+    except (TypeError,ValueError) as exc:
+        raise HTTPException(status_code=400,detail=str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=409,detail=str(exc)) from exc
     return {"ok": True}
 
 @app.get("/api/instagram/status")

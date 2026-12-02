@@ -1,5 +1,5 @@
 """Bounded experimental E2 runner. Labels are available only to preparation/evaluation."""
-import argparse,hashlib,json,resource,subprocess,time
+import argparse,hashlib,json,subprocess,time
 from collections import Counter,defaultdict
 from pathlib import Path
 import cv2
@@ -252,7 +252,13 @@ def run(output):
     results={'schema_version':VERSION,'benchmark_manifest_sha256':sha(output/'benchmark_manifest.json'),'events':events,'intervals':intervals,'frame_summaries':frame_summaries,'optional_embeddings':manifest['model_audit'],'decode_errors':decode_errors}
     publish(output/'results.json',results)
     publish(output/'metrics.json',{'methods':metrics,'decision':'CONTINUE_EXPERIMENT','promotion_blockers':['No labeled inserted/source-negative panels; false source safety cannot be estimated.','Panel/source-time/boundary ground truth missing; most queries UNLABELED.','Historically exposed references are not fresh independent confirmation.','SSCD candidate NOT_RUN.'],'metric_scope':'Partial reviewed source-native controls only; no general recall/accuracy claim'})
-    runtime={'source_indexes':index_stats,'methods':runtimes,'reference_frames_sampled':len(reference_frames),'source_frames_sampled':sum(s['sampled_frames'] for s in index_stats),'query_count':len(queries),'query_coverage':len(reference_frames)/len({(q['reference_id'],q['timestamp_ms']) for q in queries}),'reference_decode_ms':decode_ms,'wall_ms':(time.perf_counter()-wall)*1000,'cpu_self_ms':(time.process_time()-cpu)*1000,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'model_calls':0,'gpu_calls':0,'media_frame_files_saved':0,'budget_note':'Source seek timestamps are requested decoder positions; exact frame PTS not recorded.'}
+    try:
+        import resource
+    except ImportError:
+        peak_rss_mib = None
+    else:
+        peak_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    runtime={'source_indexes':index_stats,'methods':runtimes,'reference_frames_sampled':len(reference_frames),'source_frames_sampled':sum(s['sampled_frames'] for s in index_stats),'query_count':len(queries),'query_coverage':len(reference_frames)/len({(q['reference_id'],q['timestamp_ms']) for q in queries}),'reference_decode_ms':decode_ms,'wall_ms':(time.perf_counter()-wall)*1000,'cpu_self_ms':(time.process_time()-cpu)*1000,'peak_rss_mib':peak_rss_mib,'model_calls':0,'gpu_calls':0,'media_frame_files_saved':0,'budget_note':'Source seek timestamps are requested decoder positions; exact frame PTS not recorded.'}
     publish(output/'runtime.json',runtime)
     provenance_manifest=e1_manifest(output,manifest,index_stats,outputs,runtimes,decode_ms)
     publish(output/'run_manifest_ref.json',{'path':str(provenance_manifest),'sha256':sha(provenance_manifest)})

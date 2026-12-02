@@ -1,12 +1,38 @@
 """Public file roots, SPA fallbacks and endpoint dispatch without job startup."""
 
+import os
+import subprocess
 from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.path_safety import file_within, is_relative_file_path
+from backend.path_safety import file_within, is_relative_file_path, public_media_url
+
+
+def directory_alias(link, target):
+    """Create a directory alias without requiring Windows symlink privileges."""
+    if os.name != 'nt':
+        link.symlink_to(target, target_is_directory=True)
+        return
+    env = {**os.environ, 'IDEOGEN_TEST_LINK': str(link), 'IDEOGEN_TEST_TARGET': str(target)}
+    subprocess.run([
+        'powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+        '$ErrorActionPreference = "Stop"; New-Item -ItemType Junction -Path $env:IDEOGEN_TEST_LINK '
+        '-Target $env:IDEOGEN_TEST_TARGET | Out-Null',
+    ], env=env, check=True, capture_output=True, text=True)
+
+
+def test_media_url_uses_configured_root_and_encodes_filename(tmp_path):
+    home = tmp_path / 'custom storage'
+    project = home / 'jobs' / 'sample'
+    project.mkdir(parents=True)
+    video = project / 'Sursă #1.mp4'
+    video.write_bytes(b'metadata sentinel')
+    assert public_media_url(home, video) == '/media/jobs/sample/Surs%C4%83%20%231.mp4'
+    assert public_media_url(home, tmp_path / 'outside.mp4') is None
+    assert public_media_url(home, project / 'missing.mp4') is None
 
 
 @pytest.mark.parametrize("path", ["../secret", "nested/../../secret", "/etc/passwd", "\\secret", "a\x00b", "", ".", "./"])
@@ -20,12 +46,14 @@ def test_root_aliases_are_supported_but_escaping_file_symlinks_are_not(tmp_path)
     root.mkdir()
     (root / "clip.mp4").write_bytes(b"clip")
     alias = tmp_path / "root-alias"
-    alias.symlink_to(root, target_is_directory=True)
+    directory_alias(alias, root)
     assert file_within(alias, "clip.mp4") == root / "clip.mp4"
-    secret = tmp_path / "secret.txt"
+    private = tmp_path / "private"
+    private.mkdir()
+    secret = private / "secret.txt"
     secret.write_text("private")
-    (root / "escape.txt").symlink_to(secret)
-    assert file_within(root, "escape.txt") is None
+    directory_alias(root / "escape", private)
+    assert file_within(root, "escape/secret.txt") is None
     assert file_within(root, ".") is None
 
 
@@ -65,7 +93,7 @@ def test_media_job_and_gold_roots_preserve_existing_delivery(serving, tmp_path):
     archive = tmp_path / "gold-archive"
     archive.mkdir()
     (archive / "reference.mp4").write_bytes(b"reference")
-    (repo / "gold").symlink_to(archive, target_is_directory=True)
+    directory_alias(repo / "gold", archive)
     assert client.get("/media/gold/reference.mp4").content == b"reference"
 
 
@@ -102,24 +130,40 @@ def test_home_credentials_are_private_while_job_transcripts_remain_public(servin
         response = client.get("/media/" + name)
         assert response.status_code == 404
         assert "private configuration" not in response.text
-    (home / "private-alias.mp4").symlink_to(home / "secrets.json")
-    assert client.get("/media/private-alias.mp4").status_code == 404
     job = home / "jobs" / "j1"
     job.mkdir(parents=True)
     (job / "asr.json").write_text('{"segments": []}')
     assert client.get("/media/jobs/j1/asr.json").json() == {"segments": []}
 
 
+def test_resolved_home_file_must_also_have_a_public_extension(serving, monkeypatch):
+    from backend import server
+    client, home, _, _ = serving
+    secret = home / "secrets.json"
+    secret.write_text("private configuration")
+    alias = home / "private-alias.mp4"
+    try:
+        alias.symlink_to(secret)
+    except OSError as exc:
+        if getattr(exc, 'winerror', None) != 1314:
+            raise
+        # Isolate the resolved-file policy when file links need elevation.
+        monkeypatch.setattr(server, 'file_within', lambda root, path:
+                            secret if root == home and path == alias.name else file_within(root, path))
+    assert client.get("/media/private-alias.mp4").status_code == 404
+
+
 def test_encoded_traversal_and_escaping_symlinks_never_serve_private_bytes(serving, tmp_path):
     client, home, repo, _ = serving
-    private = tmp_path / "secret.txt"
-    private.write_text("private bytes")
-    (home / "escape.txt").symlink_to(private)
-    (repo / "app" / "dist" / "escape.txt").symlink_to(private)
-    for path in ("/media/..%2Fsecret.txt", "/media/escape.txt", "/..%2Fsecret.txt", "/escape.txt"):
+    private = tmp_path / "private"
+    private.mkdir()
+    (private / "secret.png").write_text("private bytes")
+    directory_alias(home / "escape", private)
+    directory_alias(repo / "app" / "dist" / "escape", private)
+    for path in ("/media/..%2Fprivate%2Fsecret.png", "/media/escape/secret.png", "/..%2Fprivate%2Fsecret.png", "/escape/secret.png"):
         response = client.get(path)
         assert response.text != "private bytes"
-        if path != "/escape.txt":
+        if path != "/escape/secret.png":
             assert response.status_code == 404
 
 

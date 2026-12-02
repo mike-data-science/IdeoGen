@@ -1,7 +1,7 @@
 """Append-only Library visibility; identities and their evidence remain untouched."""
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import json
 import os
 from pathlib import Path
@@ -35,7 +35,7 @@ def set_visibility(path: Path, identity_id: str, state: str) -> LibraryVisibilit
     record = LibraryVisibility(identity_id, state, datetime.now(timezone.utc).isoformat())
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+", encoding="utf-8") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+        acquire_file_lock(stream)
         previous = visibility_states(path).get(identity_id)
         if previous and previous.state == state:
             return previous

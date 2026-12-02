@@ -159,7 +159,6 @@ def cmd_edit(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from .edits import render_clip as rc
-    from .edits import store, visuals
 
     job = queue.get_job(args.job_id)
     if job is None:
@@ -172,30 +171,12 @@ def cmd_edit(args: argparse.Namespace) -> int:
         return 0
 
     if args.edit_cmd == "suggest-visuals":
-        score = json.loads((job_dir / "score.json").read_text())["data"]
-        clip = score["clips"][args.clip]
-        edit = store.edit_for_clip(job_dir, args.clip, clip)
-        # plan against OUTPUT-time words = current bounds without dead-space
-        # (suggestions land on the source-bounds timeline the UI shows)
-        diarize = json.loads((job_dir / "diarize.json").read_text())["data"]
-        words = [
-            {"word": w["word"], "start": w["start"] - edit.start, "end": w["end"] - edit.start}
-            for seg in diarize["segments"]
-            for w in seg.get("words", [])
-            if edit.start <= w["start"] < edit.end
-        ]
         settings = config.Settings.from_json(json.loads(job.settings_json))
         try:
-            suggestions = visuals.suggest(job_dir, words, settings.llm_mode, prefer=args.prefer)
+            current = rc.suggest_visuals_for_clip(job_dir, args.clip, settings.llm_mode, args.prefer)
         except Exception as err:  # noqa: BLE001 — surface, don't crash the app
             print(json.dumps({"ok": False, "error": str(err)}))
             return 1
-        edits = store.load(job_dir)
-        current = edits.get(str(args.clip), edit)
-        known = {o.id for o in current.overlays}
-        current.overlays.extend(o for o in suggestions if o.id not in known)
-        edits[str(args.clip)] = current
-        store.save(job_dir, edits)
         print(json.dumps({"ok": True, "edit": current.to_json()}))
         return 0
 

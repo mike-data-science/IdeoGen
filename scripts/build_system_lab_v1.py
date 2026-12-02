@@ -16,7 +16,7 @@ def read_json(root, path):
     file = root / path
     if file.stat().st_size > 2_000_000:
         raise ValueError(f'Not a bounded summary: {path}')
-    return json.loads(file.read_text())
+    return json.loads(file.read_bytes())
 
 
 def evidence(root, path):
@@ -30,13 +30,22 @@ def evidence(root, path):
 
 
 def stages(root, function):
-    tree = ast.parse((root / 'backend/server.py').read_text())
+    tree = ast.parse((root / 'backend/server.py').read_bytes())
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function)
     result = next(n.value for n in ast.walk(fn) if isinstance(n, ast.Return))
     if isinstance(result, ast.List):
         return [n.func.id for n in result.elts]
     if isinstance(result, ast.Call) and isinstance(result.func, ast.Name):
-        shared_tree = ast.parse((root / 'pipeline/ideogen_pipeline/stages.py').read_text())
+        shared_tree = ast.parse((root / 'pipeline/ideogen_pipeline/stages.py').read_bytes())
+        for node in shared_tree.body:
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == 'STAGE_CATALOG' for target in node.targets
+            ):
+                catalog = ast.literal_eval(node.value)
+                if result.func.id == 'build_clipping_stages':
+                    return [class_name for _, _, _, class_name, _ in catalog]
+                if result.func.id == 'build_research_stages':
+                    return [class_name for _, _, _, class_name, research in catalog if research]
         shared_fn = next(n for n in shared_tree.body if isinstance(n, ast.FunctionDef) and n.name == result.func.id)
         names = []
         for node in ast.walk(shared_fn):
@@ -236,7 +245,7 @@ def build(root=ROOT):
     ]
     for name,cat,status,path,needle,purpose,cost in tech_seeds:
         proof=evidence(root,P+path)
-        text=(root/P/path).read_text()
+        text=(root/P/path).read_text(encoding='utf-8')
         proof['line']=next(i+1 for i,line in enumerate(text.splitlines()) if needle.lower() in line.lower())
         technologies.append(dict(id=name.lower().replace(' ','-').replace('+','plus'),name=name,category=cat,status=status,
             purpose=purpose,use=purpose,cost=cost,evidence=[proof],notes='Code-backed use. Availability of weights/hardware is not tested by this snapshot.',competitor='See related technologies; no automatic replacement.',could_help=purpose))
@@ -247,11 +256,11 @@ def build(root=ROOT):
             cost=t.get('gpu_requirements',{}).get('level','Unknown'),evidence=[evidence(root,'docs/technology_registry_v1.json')],
             notes=' '.join(t.get('decision_notes',[])[:2]),competitor=', '.join(t.get('do_not_reuse',[])[:1]) or 'Not established',could_help=', '.join(t.get('reuse',[])[:3]),recommendation=t['status']))
     research_doc='docs/ideogen_research_synthesis_audit_v1.md'
-    text=(root/research_doc).read_text()
+    text=(root/research_doc).read_text(encoding='utf-8')
     for name in ['Demucs','TransNetV2','AutoShot','PaddleOCR','docTR','Qwen','Gemini','FAISS','DINOv2','CLIP','SigLIP','LightGlue','LoFTR','YOLO','Qdrant','SSCD','Chromaprint','PDQ']:
         matches=[]
         for path in [research_doc,'docs/analyzer_multimodal_v2.md','docs/regional_source_provenance_v1.md','docs/media_fingerprint_temporal_fusion_v1.md']:
-            if (root/path).exists() and name.lower() in (root/path).read_text().lower(): matches.append(evidence(root,path))
+            if (root/path).exists() and name.lower() in (root/path).read_text(encoding='utf-8').lower(): matches.append(evidence(root,path))
         if matches:
             technologies.append(dict(id=name.lower(),name=name,category='Research',status='RESEARCH',purpose='Alternative method discussed in saved research.',use='Research mention only; not certified as an active pipeline dependency.',cost='Not benchmarked here',evidence=matches[:2],notes='Inspect the referenced audit before adoption. A mention is not integration.',competitor='Not established',could_help='Candidate for a controlled benchmark, not node swapping.'))
     experiments=[]
@@ -341,7 +350,9 @@ def write_snapshot(root=ROOT):
     targets={'architecture_snapshot.json':{k:result[k] for k in ['schema_version','source_git_head','source_content_sha256','nodes','edges','pipelines','stage_registration','evolution']},**{f'{k}_snapshot.json':result[k] for k in ['technologies','experiments','features','glossary']}}
     targets['../../app/src/generated/systemLabRegistry.json']=result
     for path,value in targets.items():
-        file=out/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+        file = out / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     return result
 
 

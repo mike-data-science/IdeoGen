@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -17,11 +16,13 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from ideogen_pipeline.atomic_files import replace_file
 from ideogen_pipeline.dataset_factory.batches import (
     add_short, attach_source_media, build_batch, create_batch, list_batches, load_batch,
 )
 from ideogen_pipeline.dataset_factory.contracts import ArtifactRef, HumanLabel, HumanLabelRecord, Preference
 from ideogen_pipeline.dataset_factory.registry import DatasetRegistry
+from ideogen_pipeline.file_locks import acquire_file_lock
 
 router = APIRouter(prefix="/api/dataset", tags=["dataset"])
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "data/dataset_registry/ideogen_dataset"
@@ -237,10 +238,17 @@ def _status_path(reg: DatasetRegistry, batch_id: str) -> Path:
 def _write_status(path: Path, value: dict) -> None:
     temporary = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
     try:
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
-        os.replace(temporary, path)
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        replace_file(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _read_status(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        return json.loads(path.read_text())  # Existing Windows status files may use the local code page.
 
 
 class BuildInput(BaseModel):
@@ -261,16 +269,18 @@ def start_build(batch_id: str, body: BuildInput):
     status_path = _status_path(reg, batch_id)
     lock_file = status_path.with_suffix(".lock")
     lock = lock_file.open("a+")
-    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        acquire_file_lock(lock, blocking=False)
     except BlockingIOError:
         lock.close()
         raise HTTPException(409, "collection analysis is already running") from None
+    except OSError:
+        lock.close()
+        raise
     status = {"schema_version": "dataset_batch_analysis_status_v1", "batch_id": batch_id,
               "phase": "running", "stage": "queued", "started_at": datetime.now(timezone.utc).isoformat(),
               "updated_at": datetime.now(timezone.utc).isoformat(),
               "shorts": {item["short_id"]: {"stage": "queued", "status": "queued"} for item in manifest["shorts"]}}
-    _write_status(status_path, status)
-
     def worker() -> None:
         def progress(event: dict) -> None:
             status["stage"] = event["stage"]
@@ -287,10 +297,17 @@ def start_build(batch_id: str, body: BuildInput):
             status.update(phase="failed", stage="failed", error=str(error))
         finally:
             status["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _write_status(status_path, status)
-            fcntl.flock(lock, fcntl.LOCK_UN); lock.close()
+            try:
+                _write_status(status_path, status)
+            finally:
+                lock.close()
 
-    threading.Thread(target=worker, name=f"dataset-build-{batch_id}", daemon=True).start()
+    try:
+        _write_status(status_path, status)
+        threading.Thread(target=worker, name=f"dataset-build-{batch_id}", daemon=True).start()
+    except Exception:
+        lock.close()
+        raise
     return {"batch_id": batch_id, "phase": "running", "status_url": f"/api/dataset/batches/{batch_id}/status"}
 
 
@@ -307,19 +324,18 @@ def build_status(batch_id: str):
     try: path = _status_path(reg, batch_id)
     except (FileNotFoundError, ValueError): raise HTTPException(404, "collection not found") from None
     if path.is_file():
-        status = json.loads(path.read_text())
+        status = _read_status(path)
         if status.get("phase") == "running":
-            lock = path.with_suffix(".lock").open("a+")
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                lock.close()
-                return status
-            else:
-                fcntl.flock(lock, fcntl.LOCK_UN)
-                lock.close()
-                status.update(phase="interrupted", stage="interrupted",
-                              error="Analysis stopped before completion; restart the collection analysis.")
+            with path.with_suffix(".lock").open("a+") as lock:
+                try:
+                    acquire_file_lock(lock, blocking=False)
+                except BlockingIOError:
+                    return status
+                # The worker may have written its final status since our first read.
+                status = _read_status(path)
+                if status.get("phase") == "running":
+                    status.update(phase="interrupted", stage="interrupted",
+                                  error="Analysis stopped before completion; restart the collection analysis.")
         return status
     manifest = load_batch(reg, batch_id)
     summary_path = path.parent / "batch_summary.json"

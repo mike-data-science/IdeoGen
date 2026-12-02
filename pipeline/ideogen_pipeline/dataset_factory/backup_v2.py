@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import os
@@ -247,9 +247,9 @@ class BackupService:
         if backend not in {'azure', 'local'}: raise ValueError('Invalid backend')
         self.state.mkdir(parents=True, exist_ok=True)
         with (self.state / 'allocate_v2.lock').open('a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            acquire_file_lock(lock)
             with (self.state / 'operation_v2.lock').open('a') as operation:
-                try: fcntl.flock(operation, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try: acquire_file_lock(operation, blocking=False)
                 except BlockingIOError: raise RuntimeError('Another backup is active') from None
             for old in self.history():
                 if old['status'] in ACTIVE and not old.get('requires_upload_approval'):
@@ -306,7 +306,7 @@ class BackupService:
         run = self.load(backup_id)
         self.state.mkdir(parents=True, exist_ok=True)
         with (self.state / 'operation_v2.lock').open('a') as lock:
-            try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try: acquire_file_lock(lock, blocking=False)
             except BlockingIOError: raise RuntimeError('Another backup is active') from None
             self.save(run, worker_pid=os.getpid(), requires_upload_approval=False)
             try:

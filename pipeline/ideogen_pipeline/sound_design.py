@@ -186,6 +186,25 @@ def _overlaps(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
     return min(a_end, b_end) > max(a_start, b_start)
 
 
+def apply_timeline_sound_design(timeline, words, events, *, project_dir, beats_output_s=()):
+    """Apply the same configured soundtrack policy to generation and re-export."""
+    from .artifact_paths import require_creative_asset
+
+    overrides = (timeline.get("generation_config_snapshot") or {}).get("user_overrides") or {}
+    enabled = overrides.get("enable_sound_design", True) is not False
+    music = overrides.get("music_asset") if enabled else None
+    if music:
+        music = str(require_creative_asset(project_dir, music, "Music file"))
+    preferences = ((timeline.get("learned_style_plan") or {}).get("preferences") or {}).get("audio_preferences") or {}
+    rate = preferences.get("sfx_events_per_10s") or {}
+    value = rate.get("value") if rate.get("state") in {"CONFIRMED", "SUPPORTED"} else None
+    return build_sound_design_plan(
+        timeline=timeline, words=words, events=events, beats_output_s=beats_output_s,
+        enabled=enabled, max_sfx_per_10s=float(value) if isinstance(value, (int, float)) else 1.5,
+        music_asset=music, retention_riser=overrides.get("enable_retention_riser", "auto"),
+    )
+
+
 def build_sound_design_plan(
     *,
     timeline: dict[str, Any],

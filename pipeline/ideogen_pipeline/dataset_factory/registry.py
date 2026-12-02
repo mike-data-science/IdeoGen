@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import fcntl
+from ideogen_pipeline.file_locks import acquire_file_lock
 import hashlib
 import json
 import os
@@ -70,7 +70,7 @@ class DatasetRegistry:
         index = self.root / "local_cache_index_v1.jsonl"
         row = {"uri": reference.uri, "local_path": str(local)}
         with index.open("a+", encoding="utf-8") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
+            acquire_file_lock(stream)
             stream.seek(0)
             existing = [json.loads(line) for line in stream if line.strip()]
             if row in existing: return
@@ -105,7 +105,7 @@ class DatasetRegistry:
         item = record.to_dict()
         path = self.root / file_name
         with path.open("a+", encoding="utf-8") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
+            acquire_file_lock(stream)
             stream.seek(0)
             existing = [json.loads(line) for line in stream if line.strip()]
             if any(row[id_field] == item[id_field] for row in existing):

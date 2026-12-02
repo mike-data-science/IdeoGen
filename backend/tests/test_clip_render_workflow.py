@@ -1,0 +1,217 @@
+"""Backend integration with the renderer replaced by a metadata fixture."""
+import asyncio
+import json
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import server
+from ideogen_pipeline import cli
+from ideogen_pipeline.edits import store, visuals
+from ideogen_pipeline.edits import render_clip as renderer
+from ideogen_pipeline.edits.timeline import ClipEdit, Overlay, resolve_edit_ranges
+from backend.clip_render_jobs import ClipRenderJobs
+
+
+@pytest.mark.parametrize('fail', [False, True])
+def test_render_exclusion_scoped_events_and_failure_cleanup(tmp_path, monkeypatch, fail):
+    workers, events = [], []
+    monkeypatch.setattr(server,'_clip_render_jobs',ClipRenderJobs(max_active=1))
+    monkeypatch.setattr(server.queue, 'get_job', lambda job_id: SimpleNamespace(dir=tmp_path))
+    monkeypatch.setattr(server, '_broadcast_sync', events.append)
+    monkeypatch.setattr(server.threading.Thread, 'start', lambda thread: workers.append(thread))
+    def render(job_dir, index, emit):
+        emit(.5, 'metadata fixture')
+        if fail:
+            raise RuntimeError('simulated render failure')
+        return {'clip':index}
+    monkeypatch.setattr(renderer, 'render_clip_edit', render)
+    result = asyncio.run(server.render_clip('test-project',0))
+    assert result == {'ok':True,'job_id':'test-project','clip_index':0}
+    with pytest.raises(server.HTTPException) as blocked:
+        asyncio.run(server.render_clip('test-project',1))
+    assert blocked.value.status_code == 409
+    with pytest.raises(server.HTTPException) as full:
+        asyncio.run(server.render_clip('different-project',0))
+    assert full.value.status_code==429
+    assert full.value.headers['Retry-After']=='3'
+    workers.pop().run()
+    assert len(events) == 2
+    assert all(e['job_id']=='test-project' and e['clip_index']==0 for e in events)
+    assert events[-1]['event']=='result' and events[-1]['ok'] is not fail
+    assert asyncio.run(server.render_clip('test-project',1))['ok']
+    workers.pop().run()
+
+
+def test_thread_start_failure_releases_its_own_render_slot(tmp_path,monkeypatch):
+    jobs=ClipRenderJobs(max_active=1)
+    monkeypatch.setattr(server,'_clip_render_jobs',jobs)
+    monkeypatch.setattr(server.queue,'get_job',lambda job_id:SimpleNamespace(dir=tmp_path))
+    def fail(thread): raise RuntimeError('Cannot start worker')
+    monkeypatch.setattr(server.threading.Thread,'start',fail)
+    with pytest.raises(RuntimeError,match='Cannot start worker'):
+        asyncio.run(server.render_clip('project',0))
+    assert jobs.claim_lease('next-project').accepted
+
+
+def test_pause_preview_after_trim_keeps_the_selected_source_pause(tmp_path, monkeypatch):
+    words = [
+        {'word': 'first', 'start': 1, 'end': 2},
+        {'word': 'second', 'start': 6, 'end': 7},
+        {'word': 'third', 'start': 12, 'end': 13},
+    ]
+    stages = {
+        'ingest': {'media_path': str(tmp_path / 'missing.mp4'),
+                   'probe': {'duration_sec': 20, 'width': 1920, 'height': 1080}},
+        'diarize': {'segments': [{'words': words}]},
+        'score': {'clips': [{'start': 0, 'end': 13}]},
+        'camera': {'trajectories': {'0': str(tmp_path / 'trajectory_00.json')}},
+        'events': {'timeline': [], 'curves_path': str(tmp_path / 'curves.json')},
+        'render': {'outputs': []},
+    }
+    for name, data in stages.items():
+        (tmp_path / f'{name}.json').write_text(json.dumps({'data': data}), encoding='utf-8')
+    (tmp_path / 'curves.json').write_text('{"grid_sec": 1, "rms": []}', encoding='utf-8')
+    (tmp_path / 'trajectory_00.json').write_text('{"fps": 1, "frames": [[0, 0, 608, 1080]]}', encoding='utf-8')
+    store.merge_patch(tmp_path, {'0': {'start': 0, 'end': 13, 'remove_dead_space': True, 'disabled_cuts': [1]}})
+    saved = store.path_for(tmp_path).read_bytes()
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: SimpleNamespace(dir=tmp_path))
+    client = TestClient(server.app)
+    url = '/api/jobs/test-project/edit'
+
+    context = client.post(f'{url}/context', json={'clip': 0}).json()
+    assert context['edit']['kept_pauses'] == [[2.15, 5.85]]
+    assert context['edit']['disabled_cuts'] == []
+    assert [cut['active'] for cut in context['pause_preview']['cuts']] == [True, False, True]
+    assert resolve_edit_ranges(store.load(tmp_path)['0'], words, [])[0] == [
+        tuple(row) for row in context['pause_preview']['ranges']
+    ]
+
+    draft = {**context['edit'], 'start': 2.5}
+    response = client.post(f'{url}/pause-preview', json=draft)
+    assert response.status_code == 200
+    preview = response.json()
+    assert [(c['start'], c['active'], c['kept_pause_indexes']) for c in preview['cuts']] == [
+        (2.65, False, [0]), (7.15, True, []),
+    ]
+    assert preview['ranges'] == [[2.5, 7.15], [11.85, 13]]
+
+    # The selected pause can leave the trim without disabling a different cut.
+    moved = client.post(f'{url}/pause-preview', json={**draft, 'start': 7.5}).json()
+    assert [cut['active'] for cut in moved['cuts']] == [True]
+    assert client.post(f'{url}/pause-preview', json={**draft, 'end': 21}).status_code == 422
+    assert client.post(f'{url}/pause-preview', json={**draft, 'kept_pauses': [[6, 2]]}).status_code == 422
+    assert store.path_for(tmp_path).read_bytes() == saved
+
+    assert client.put('/api/jobs/test-project/edits', json={'0': draft}).status_code == 200
+    ranges, cuts = resolve_edit_ranges(store.load(tmp_path)['0'], words, [])
+    assert [list(row) for row in ranges] == preview['ranges']
+    assert cuts == preview['cuts']
+    reopened = client.post(f'{url}/context', json={'clip': 0}).json()
+    assert reopened['edit']['start'] == 2.5
+    assert reopened['trajectory']['source_start'] == 0
+    assert reopened['trajectory']['source_end'] == 13
+
+
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api', 'cli'])
+def test_visual_suggestions_follow_published_playback_for_a_variant(tmp_path, monkeypatch, capsys, entrypoint):
+    words = [
+        {'word': 'Opening', 'start': 101, 'end': 102},
+        {'word': 'Removed', 'start': 107, 'end': 108},
+        {'word': 'Payoff', 'start': 112, 'end': 113},
+    ]
+    published = tmp_path / 'published.json'
+    published.write_text('{"edit_decisions":{"retained_ranges_ms":[[100000,105000],[110000,115000]]}}', encoding='utf-8')
+    stages = {
+        'score': {'clips': [{'start': 0, 'end': 5}, {'start': 100, 'end': 115}]},
+        'diarize': {'segments': [{'words': words}]},
+        'render': {'outputs': [{'clip': 4, 'source_clip_index': 1, 'edit_timeline': str(published)}]},
+    }
+    for name, data in stages.items():
+        (tmp_path / f'{name}.json').write_text(json.dumps({'data': data}), encoding='utf-8')
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: SimpleNamespace(dir=tmp_path, settings_json='{}'))
+
+    def plan(transcript, _mode):
+        assert [(word['word'], word['start']) for word in transcript] == [('Opening', 1), ('Payoff', 7)]
+        return [
+            {'query': 'Payoff', 'phrase': 'Payoff', 'start': 7, 'end': 12},
+            {'query': 'Outside', 'phrase': 'Outside', 'start': 10, 'end': 11},
+        ]
+
+    def fetch(query, _directory, prefer):
+        assert query == 'Payoff' and prefer == 'pexels'
+        image = tmp_path / 'overlays' / 'visual.jpg'
+        image.parent.mkdir()
+        image.write_bytes(b'image sentinel')
+        return str(image), prefer
+
+    monkeypatch.setattr(visuals, 'plan_overlays', plan)
+    monkeypatch.setattr(visuals, 'fetch_image', fetch)
+    if entrypoint == 'cli':
+        args = SimpleNamespace(job_id='job', clip=4, edit_cmd='suggest-visuals', prefer='pexels')
+        assert cli.cmd_edit(args) == 0
+        result = json.loads(capsys.readouterr().out)
+    else:
+        app = server.app
+        if entrypoint == 'pipeline_api':
+            from ideogen_pipeline.api import app
+        result = TestClient(app).post('/api/jobs/job/edit/suggest-visuals', json={'clip': 4}).json()
+    assert result['ok'] is True
+    assert [(item['start'], item['end']) for item in result['edit']['overlays']] == [(7, 10)]
+    saved = store.load(tmp_path)['4'].overlays[0]
+    assert saved.start == 7
+    assert saved.image_path == 'overlays/visual.jpg'
+
+
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api'])
+def test_overlay_image_follows_the_current_job_and_saved_clip(tmp_path, monkeypatch, entrypoint):
+    project = tmp_path / 'relocated project'
+    image = project / 'overlays' / 'batch-a' / 'Imagine #1.png'
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'relocated overlay')
+    (project / 'overlays' / image.name).write_bytes(b'wrong same-name file')
+
+    home = tmp_path / 'configured storage'
+    staged = home / 'uploads' / 'imported.png'
+    staged.parent.mkdir(parents=True)
+    staged.write_bytes(b'explicit upload')
+    external = tmp_path / 'outside.png'
+    external.write_bytes(b'outside storage')
+    (project / 'overlays' / 'metadata.json').write_text('{}', encoding='utf-8')
+
+    identifier = 'Speech / Română #1'
+    store.save(project, {'3': ClipEdit(0, 5, overlays=[
+        Overlay(identifier, 'cue', image_path=r'C:\Old\jobs\old-id\overlays\batch-a\Imagine #1.png'),
+        Overlay('imported', 'local upload', source='upload', image_path=str(staged)),
+        Overlay('external', 'private file', source='upload', image_path=str(external)),
+        Overlay('wrong-type', 'metadata', image_path='overlays/metadata.json'),
+    ])})
+    saved = store.path_for(project).read_bytes()
+    monkeypatch.setattr(server.queue, 'get_job', lambda job_id: SimpleNamespace(dir=project) if job_id == 'job' else None)
+    if entrypoint == 'pipeline_api':
+        from ideogen_pipeline import api
+        monkeypatch.setattr(api.config, 'home_dir', lambda: home)
+        app = api.app
+    else:
+        monkeypatch.setattr(server, '_home', lambda: home)
+        app = server.app
+    client = TestClient(app)
+    url = '/api/jobs/job/clips/3/overlay-image'
+    image_response = client.get(url, params={'overlay_id': identifier})
+    assert image_response.status_code == 200
+    assert image_response.headers['content-type'] == 'image/png'
+    assert image_response.content == b'relocated overlay'
+    assert client.get(url, params={'overlay_id': 'imported'}).content == b'explicit upload'
+    for overlay_id in ('external', 'wrong-type', '../unknown', 'missing'):
+        assert client.get(url, params={'overlay_id': overlay_id}).status_code == 404
+    assert client.get(url.replace('/clips/3/', '/clips/4/'), params={'overlay_id': identifier}).status_code == 404
+    assert client.get(url.replace('/jobs/job/', '/jobs/other/'), params={'overlay_id': identifier}).status_code == 404
+    # Undo can restore a local image to the draft before that overlay is saved again.
+    draft = {'overlay_id': 'restored', 'draft_ref': 'overlays/batch-a/Imagine #1.png'}
+    assert client.get(url, params=draft).content == b'relocated overlay'
+    assert client.get(url, params={**draft, 'draft_ref': '../outside.png'}).status_code == 404
+    assert client.get(url, params={**draft, 'draft_ref': str(external), 'imported': True}).status_code == 404
+    image.unlink()
+    assert client.get(url, params={'overlay_id': identifier}).status_code == 404
+    assert store.path_for(project).read_bytes() == saved

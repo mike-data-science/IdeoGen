@@ -109,6 +109,68 @@ def test_build_status_partial_and_append_only_review(workspace, monkeypatch):
     assert client.get(f"/api/dataset/batches/{batch_id}/status").json()["phase"] == "interrupted"
 
 
+def test_status_publish_retries_a_windows_reader_conflict(tmp_path, monkeypatch):
+    from backend import dataset_api
+    from ideogen_pipeline import atomic_files
+
+    path = tmp_path / "status.json"
+    dataset_api._write_status(path, {"phase": "running"})
+    real_replace = atomic_files.os.replace
+    attempts = []
+
+    def replace_after_reader_closes(source, destination):
+        attempts.append(destination)
+        if len(attempts) == 1:
+            assert json.loads(destination.read_bytes()) == {"phase": "running"}
+            error = PermissionError("fixture destination open for reading")
+            error.winerror = 5
+            raise error
+        real_replace(source, destination)
+
+    monkeypatch.setattr(atomic_files.os, "replace", replace_after_reader_closes)
+    dataset_api._write_status(path, {"phase": "finished"})
+    assert attempts == [path, path]
+    assert json.loads(path.read_bytes()) == {"phase": "finished"}
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_finished_build_is_not_mistaken_for_interrupted(workspace, monkeypatch):
+    from backend import dataset_api
+
+    client, reg = workspace
+    batch_id = _create(client)
+    path = reg.root / "batches" / batch_id / "analysis_status_v1.json"
+    dataset_api._write_status(path, {"phase": "running"})
+    acquire = dataset_api.acquire_file_lock
+
+    def acquire_after_completion(stream, **kwargs):
+        dataset_api._write_status(path, {"phase": "finished", "label": "Încheiat 🎬"})
+        acquire(stream, **kwargs)
+
+    monkeypatch.setattr(dataset_api, "acquire_file_lock", acquire_after_completion)
+    assert dataset_api.build_status(batch_id) == {"phase": "finished", "label": "Încheiat 🎬"}
+
+
+def test_failed_worker_start_releases_collection_lock(workspace, monkeypatch):
+    from backend import dataset_api
+
+    client, reg = workspace
+    batch_id = _create(client)
+    client.post(f"/api/dataset/collections/{batch_id}/source-upload",
+                files={"file": ("source.mp4", b"source", "video/mp4")})
+    _add(client, batch_id, 1)
+
+    def fail_start(_thread):
+        raise RuntimeError("fixture thread startup failure")
+
+    monkeypatch.setattr(dataset_api.threading.Thread, "start", fail_start)
+    with pytest.raises(RuntimeError, match="fixture thread startup failure"):
+        dataset_api.start_build(batch_id, dataset_api.BuildInput())
+    lock_path = reg.root / "batches" / batch_id / "analysis_status_v1.lock"
+    with lock_path.open("a+") as lock:
+        dataset_api.acquire_file_lock(lock, blocking=False)
+
+
 def test_url_only_and_missing_local_media(workspace):
     client, reg = workspace
     batch_id = _create(client)

@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 
 from .. import config
+from ..artifact_paths import project_artifact
 from ..scoring import llm as llm_mod
 from .timeline import Overlay
 
@@ -167,23 +168,31 @@ def fetch_image(query: str, job_dir: Path, prefer: str = "pexels") -> tuple[str 
     return None, "none"
 
 
-def suggest(job_dir: Path, words: list[dict], llm_mode: str, prefer: str = "pexels") -> list[Overlay]:
+def suggest(job_dir: Path, words: list[dict], llm_mode: str, prefer: str = "pexels",
+            *, duration: float | None = None) -> list[Overlay]:
     """Plan + fetch, returning ready Overlay items (static by default —
     animation strictly opt-in per the design decision)."""
+    if not words:
+        return []
     plans = plan_overlays(words, llm_mode)
     out: list[Overlay] = []
+    root = job_dir.resolve()
     for i, plan in enumerate(plans):
+        end = min(plan["end"], round(duration, 3)) if duration is not None else plan["end"]
+        if end <= plan["start"]:
+            continue
         path, source = fetch_image(plan["query"], job_dir, prefer)
-        if not path:
+        asset = project_artifact(root, path, preferred_directory='overlays')
+        if asset is None:
             continue
         out.append(
             Overlay(
                 id=f"ov{i}_{hashlib.sha256(plan['query'].encode()).hexdigest()[:6]}",
                 query=plan["query"],
                 source=source,
-                image_path=path,
+                image_path=asset.relative_to(root).as_posix(),
                 start=plan["start"],
-                end=plan["end"],
+                end=end,
                 animation="none",
                 phrase=plan["phrase"],
             )

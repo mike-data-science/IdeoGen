@@ -15,13 +15,23 @@ NATURAL_PAUSE_MAX after a sentence-ending word (normal cadence).
 
 from __future__ import annotations
 
+from bisect import bisect_left
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+import math
 
 MIN_CUT_GAP = 0.5          # silences shorter than this always stay
 BREATH_PAD = 0.15          # seconds kept on each side of a cut silence
 EVENT_PROTECT_SEC = 2.0    # pauses near laughter/gasps are comedic timing
 NATURAL_PAUSE_MAX = 1.1    # post-sentence pauses up to this feel natural
-MIN_KEEP_RANGE = 0.4       # never emit keep slivers shorter than this
+MAX_SOURCE_SECONDS = 366 * 86400
+
+
+def _finite_number(value, label, maximum=MAX_SOURCE_SECONDS):
+    # Compare before conversion: enormous JSON integers can overflow float().
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= maximum or not math.isfinite(value):
+        raise ValueError(f'{label} must be a finite number between 0 and {maximum}')
+    return float(value)
 
 
 @dataclass
@@ -57,8 +67,12 @@ class ClipEdit:
     caption_preset: str | None = None
     camera_mode: str | None = None
     remove_dead_space: bool = False
-    disabled_cuts: list[int] = field(default_factory=list)  # indices into auto cuts
+    disabled_cuts: list[int] = field(default_factory=list)  # legacy indices into auto cuts
     overlays: list[Overlay] = field(default_factory=list)
+    caption_corrections: list[dict] = field(default_factory=list)
+    cut_policy: str = 'inherit'
+    retained_ranges: list[list[float]] | None = None
+    kept_pauses: list[list[float]] | None = None  # exceptions in absolute source seconds
 
     def to_json(self) -> dict:
         d = self.__dict__.copy()
@@ -67,16 +81,132 @@ class ClipEdit:
 
     @classmethod
     def from_json(cls, data: dict) -> "ClipEdit":
-        overlays = [Overlay(**o) for o in data.get("overlays", [])]
+        from .caption_corrections import validate_corrections
+        if not isinstance(data, dict):
+            raise ValueError('Clip edit must be an object')
+        start = _finite_number(data.get('start'), 'Clip start')
+        end = _finite_number(data.get('end'), 'Clip end')
+        if start >= end:
+            raise ValueError('Clip source bounds are invalid')
+        remove_dead_space = data.get('remove_dead_space', False)
+        if not isinstance(remove_dead_space, bool):
+            raise ValueError('Remove dead space must be a boolean')
+        disabled_cuts = data.get('disabled_cuts', [])
+        if not isinstance(disabled_cuts, list) or len(disabled_cuts) > 10000 or any(type(i) is not int or not 0 <= i < 10000 for i in disabled_cuts):
+            raise ValueError('Disabled cuts must be a list of nonnegative cut indices')
+        kept_pauses = data.get('kept_pauses')
+        if kept_pauses is not None:
+            if not isinstance(kept_pauses, list) or len(kept_pauses) > 10000:
+                raise ValueError('Kept pauses must be a bounded list of source intervals')
+            for interval in kept_pauses:
+                if not isinstance(interval, list) or len(interval) != 2:
+                    raise ValueError('Kept pauses must contain source start and end')
+                a, b = (_finite_number(v, 'Kept pause timestamp') for v in interval)
+                if b <= a:
+                    raise ValueError('Kept pause bounds must be increasing')
+        raw_overlays = data.get('overlays', [])
+        if not isinstance(raw_overlays, list) or len(raw_overlays) > 1000:
+            raise ValueError('Overlays must be a bounded list')
+        overlays = []
+        seen = set()
+        for raw in raw_overlays:
+            if not isinstance(raw, dict):
+                raise ValueError('Each overlay must be an object')
+            try:
+                overlay = Overlay(**raw)
+            except TypeError as exc:
+                raise ValueError('Invalid overlay fields') from exc
+            if not isinstance(overlay.id, str) or not overlay.id or len(overlay.id) > 200 or overlay.id in seen:
+                raise ValueError('Overlay identities must be nonempty and unique')
+            seen.add(overlay.id)
+            if any(not isinstance(getattr(overlay, name), str) for name in ('query', 'source', 'image_path', 'phrase')):
+                raise ValueError('Overlay text and asset fields must be strings')
+            a = _finite_number(overlay.start, 'Overlay start')
+            b = _finite_number(overlay.end, 'Overlay end')
+            if b <= a:
+                raise ValueError('Overlay bounds must be increasing')
+            _finite_number(overlay.x, 'Overlay x', 1)
+            _finite_number(overlay.y, 'Overlay y', 1)
+            if _finite_number(overlay.scale, 'Overlay scale', 1) == 0:
+                raise ValueError('Overlay scale must be positive')
+            if overlay.animation not in ('none', 'pop', 'ping'):
+                raise ValueError('Unknown overlay animation')
+            overlays.append(overlay)
+        policy=data.get('cut_policy','manual')  # Existing manual edit files retain their behavior.
+        if policy not in ('inherit','manual'):
+            raise ValueError('Unknown cut policy')
+        for name in ('caption_preset', 'camera_mode'):
+            value = data.get(name)
+            if value is not None and (not isinstance(value, str) or not value or len(value) > 200):
+                raise ValueError(f'{name} must be a nonempty string or null')
+        if data.get('camera_mode') not in (None, 'cut', 'pan', 'locked'):
+            raise ValueError('Unknown camera mode')
+        ranges=data.get('retained_ranges')
+        if ranges is not None:
+            validate_retained_ranges(ranges,float(data['start']),float(data['end']))
         return cls(
-            start=float(data["start"]),
-            end=float(data["end"]),
+            start=start,
+            end=end,
             caption_preset=data.get("caption_preset"),
             camera_mode=data.get("camera_mode"),
-            remove_dead_space=bool(data.get("remove_dead_space", False)),
-            disabled_cuts=list(data.get("disabled_cuts", [])),
+            remove_dead_space=remove_dead_space,
+            disabled_cuts=list(disabled_cuts),
             overlays=overlays,
+            caption_corrections=validate_corrections(data.get('caption_corrections', [])),
+            cut_policy=policy,retained_ranges=ranges,kept_pauses=kept_pauses,
         )
+
+
+def validate_retained_ranges(ranges,start,end):
+    if not isinstance(ranges,list) or not ranges or len(ranges)>1000:
+        raise ValueError('Saved cuts must contain valid source intervals')
+    previous=start
+    for row in ranges:
+        if not isinstance(row,(list,tuple)) or len(row)!=2 or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not 0 <= v <= MAX_SOURCE_SECONDS*1000 or not math.isfinite(v) for v in row):
+            raise ValueError('Saved cut timestamps are invalid')
+        a,b=row
+        if a < start-.001 or b > end+.001 or b<=a or a < previous-.001:
+            raise ValueError('Saved cuts exceed the selected source or overlap')
+        previous=b
+    return [(float(a),float(b)) for a,b in ranges]
+
+
+def migrate_pause_choices(edit: ClipEdit, cuts: list[dict]) -> None:
+    """Convert old choices using the proposals for their original bounds."""
+    if edit.kept_pauses is None:
+        disabled = set(edit.disabled_cuts)
+        edit.kept_pauses = [[cut['start'], cut['end']] for i, cut in enumerate(cuts)
+                            if i in disabled and not cut['kept']]
+        edit.disabled_cuts = []
+
+
+def resolve_edit_ranges(edit, words, events, saved_ranges_ms=None, *, cuts=None):
+    """Caption/style edits inherit saved cuts; explicit source edits own new cuts."""
+    if edit.cut_policy=='inherit':
+        ranges=edit.retained_ranges
+        if ranges is None and saved_ranges_ms is not None:
+            validated=validate_retained_ranges(saved_ranges_ms,edit.start*1000,edit.end*1000)
+            ranges=[[a/1000,b/1000] for a,b in validated]
+        if ranges is not None:
+            return validate_retained_ranges(ranges,edit.start,edit.end),[]
+    if edit.remove_dead_space:
+        if cuts is None:
+            cuts = detect_dead_space(words, events, edit.start, edit.end)
+        disabled = set(edit.disabled_cuts) if edit.kept_pauses is None else set()
+        proposals = []
+        for i, cut in enumerate(cuts):
+            # A pause at either clip edge may grow or shrink during a trim.
+            # Match the overlapping source interval, even if its index changes.
+            matches = [] if cut['kept'] else [
+                j for j, (a, b) in enumerate(edit.kept_pauses or [])
+                if min(b, cut['end']) - max(a, cut['start']) > .001
+            ]
+            if matches:
+                disabled.add(i)
+            proposals.append({**cut, 'active': not cut['kept'] and i not in disabled,
+                              'kept_pause_indexes': matches})
+        return keep_ranges(edit.start, edit.end, cuts, disabled), proposals
+    return [(edit.start,edit.end)],[]
 
 
 def detect_dead_space(
@@ -89,6 +219,16 @@ def detect_dead_space(
     wasn't protected — the UI shows every decision, click-to-toggle."""
     inside = [w for w in words if clip_start <= w["start"] < clip_end]
     cuts: list[dict] = []
+    # Saved manual toggles use indices into these proposals. Keep their order
+    # and veto unsafe cuts against all speech, including overlapping speakers
+    # and words that start before the clip and continue inside it.
+    starts = []
+    latest_ends = []
+    for start, end in sorted((word["start"], word["end"]) for word in words
+                             if word["start"] < clip_end and word["end"] > clip_start
+                             and word["end"] > word["start"]):
+        starts.append(start)
+        latest_ends.append(max(latest_ends[-1], end) if latest_ends else end)
     protect_spans = [
         (e["start"] - EVENT_PROTECT_SEC, e["end"] + EVENT_PROTECT_SEC)
         for e in events
@@ -124,9 +264,13 @@ def detect_dead_space(
         cut_b = gap_end - BREATH_PAD
         if cut_b - cut_a < 0.2:
             continue
-        cuts.append(
-            {"start": round(cut_a, 3), "end": round(cut_b, 3), "kept": False, "reason": f"silence {gap:.1f}s"}
-        )
+        cut_a, cut_b = round(cut_a, 3), round(cut_b, 3)
+        prior = bisect_left(starts, cut_b) - 1
+        overlaps_word = prior >= 0 and latest_ends[prior] > cut_a
+        cuts.append({
+            "start": cut_a, "end": cut_b, "kept": overlaps_word,
+            "reason": "overlaps recorded speech" if overlaps_word else f"silence {gap:.1f}s",
+        })
     return cuts
 
 
@@ -134,10 +278,9 @@ def keep_ranges(
     clip_start: float,
     clip_end: float,
     cuts: list[dict],
-    disabled: list[int] | None = None,
+    disabled: Iterable[int] | None = None,
 ) -> list[tuple[float, float]]:
-    """Source-time ranges that survive: the clip minus active (kept=False,
-    not user-disabled) cuts. Always returns ≥1 range."""
+    """Subtract active cuts. Short surviving regions can contain whole words."""
     disabled = set(disabled or [])
     active = [
         c for i, c in enumerate(cuts)
@@ -149,14 +292,52 @@ def keep_ranges(
     for cut in active:
         a = max(clip_start, cut["start"])
         b = min(clip_end, cut["end"])
-        if a - cursor >= MIN_KEEP_RANGE:
-            ranges.append((round(cursor, 3), round(a, 3)))
+        if a > cursor:
+            ranges.append((cursor, a))
         cursor = max(cursor, b)
-    if clip_end - cursor >= MIN_KEEP_RANGE:
-        ranges.append((round(cursor, 3), round(clip_end, 3)))
+    if clip_end > cursor:
+        ranges.append((cursor, clip_end))
     if not ranges:
         ranges = [(clip_start, clip_end)]
     return ranges
+
+
+def cut_metadata_by_gap(rows: object) -> dict[tuple[int, int], dict]:
+    """Index saved cut evidence using its executed source boundaries in ms."""
+    metadata = {}
+    if not isinstance(rows, list):
+        return metadata
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for start_key, end_key, scale in (
+            ('refined_left_boundary_ms', 'refined_right_boundary_ms', 1),
+            ('start_ms', 'end_ms', 1),
+            ('start', 'end', 1000),
+        ):
+            start, end = row.get(start_key), row.get(end_key)
+            if (type(start) in (int, float) and type(end) in (int, float)
+                    and 0 <= start < end <= MAX_SOURCE_SECONDS * (1000 // scale)):
+                metadata[(round(start * scale), round(end * scale))] = row
+                break
+    return metadata
+
+
+def removed_ranges(clip_start: float, clip_end: float, ranges: list[tuple[float, float]],
+                   previous: object = None) -> list[dict]:
+    """Record the gaps in the rendered mapping, including any edge trims."""
+    cursor = round(clip_start * 1000)
+    removed = []
+    metadata = cut_metadata_by_gap(previous)
+    bounds = [(round(a * 1000), round(b * 1000)) for a, b in ranges]
+    end = round(clip_end * 1000)
+    for start_ms, end_ms in [*bounds, (end, end)]:
+        if start_ms > cursor:
+            removed.append({**metadata.get((cursor, start_ms), {}),
+                            "start": cursor / 1000, "end": start_ms / 1000,
+                            "start_ms": cursor, "end_ms": start_ms})
+        cursor = max(cursor, end_ms)
+    return removed
 
 
 class TimeRemap:

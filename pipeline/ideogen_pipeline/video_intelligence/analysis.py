@@ -3,19 +3,13 @@
 from __future__ import annotations
 
 from ..jobs import queue
+from ..stages import RESEARCH_STAGE_NAMES as STAGE_NAMES, build_research_stages
 
 PROFILE = "video_intelligence_analysis_v1"
-STAGE_NAMES = ("ingest", "asr", "diarize", "events", "source_analysis")
 
 
 def stages() -> list[queue.Stage]:
-    from ..ingest.stage import IngestStage
-    from ..asr.stage import AsrStage
-    from ..diarize.stage import DiarizeStage
-    from ..events.stage import EventsStage
-    from ..source_analysis.stage import SourceAnalysisStage
-
-    return [IngestStage(), AsrStage(), DiarizeStage(), EventsStage(), SourceAnalysisStage()]
+    return build_research_stages()
 
 
 def evidence(job: queue.Job) -> dict[str, bool]:

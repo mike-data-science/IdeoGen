@@ -7,6 +7,7 @@ import math
 import os
 import time
 from pathlib import Path
+from .artifact_paths import project_artifact
 
 from .jobs.queue import Stage, StageError
 from .candidates.selection import candidate_signature
@@ -363,9 +364,11 @@ class MicroSpeechCleanupStage(Stage):
     name='micro_speech_cleanup';schema_version=1
     def artifacts_ok(self,ctx,data):return data.get('input_candidate_signature')==candidate_signature((ctx.prior.get('retention_edit_planner') or {}).get('candidates') or []) and data.get('cleanup_enabled')==(((getattr(ctx,'generation_config',{}) or {}).get('user_overrides') or {}).get('remove_silences') is not False)
     def run(self,ctx):
-        prior=ctx.prior;items=copy.deepcopy(prior['retention_edit_planner']['candidates']);events=prior.get('events') or {};path=Path(events.get('curves_path',''))
-        if not path.is_file():path=ctx.job_dir/path.name
-        curves=json.loads(path.read_text()) if path.is_file() else {}
+        prior = ctx.prior
+        items = copy.deepcopy(prior['retention_edit_planner']['candidates'])
+        events = prior.get('events') or {}
+        path = project_artifact(ctx.job_dir, events.get('curves_path'))
+        curves = json.loads(path.read_bytes()) if path is not None else {}
         units=((prior.get('source_analysis') or prior.get('clipping_evidence') or {}).get('story_semantics') or {}).get('semantic_units') or []
         overrides = ((getattr(ctx, 'generation_config', {}) or {}).get('user_overrides') or {})
         enabled = overrides.get('remove_silences') is not False

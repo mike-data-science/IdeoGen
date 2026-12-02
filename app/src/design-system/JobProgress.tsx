@@ -47,9 +47,10 @@ export function JobProgress({ lifecycle, stages, onBack, onDelete, onRetry }: {
       <h2>Project progress</h2>
       <ol>{jobPhases.map(phase => {
         const items = stages.filter(stage => phaseForStage(stage.id) === phase)
+        if (!items.length) return null
         const state = items.some(stage => stage.state === 'failed') ? 'Failed'
           : items.some(stage => stage.state === 'active') ? 'In progress'
-          : items.length > 0 && items.every(stage => ['completed', 'skipped'].includes(stage.state)) ? 'Complete'
+          : items.every(stage => ['completed', 'skipped'].includes(stage.state)) ? 'Complete'
           : 'Waiting'
         return <li key={phase.name} data-phase-state={state}>
           <div><strong>{phase.name}</strong><span>{state}</span></div>

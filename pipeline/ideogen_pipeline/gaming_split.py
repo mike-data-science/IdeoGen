@@ -155,7 +155,7 @@ def facecam_geometry(source_size, facecam, options, out_w, out_h):
     return top, [0, 0, width, height], mask
 
 
-def attach(timeline, options):
+def attach(timeline, options, *, project_dir=None):
     options=validate(options);video=timeline['tracks']['video'][0];source=video['source']
     w,h=int(source['width']),int(source['height'])
     plan={'version':VERSION,'options':options,'source_size':[w,h],'source_audio_only':True,
@@ -165,7 +165,11 @@ def attach(timeline, options):
         top, plan['game_crop_px'], plan['gameplay_mask_px'] = facecam_geometry((w, h), plan['primary_crop_px'], options, 1080, 1920)
         plan['effective_top_share'] = top / 1920
     else:
-        path=Path(options['gameplay_asset']).expanduser().resolve()
+        if project_dir is not None:
+            from .artifact_paths import require_creative_asset
+            path = require_creative_asset(project_dir, options['gameplay_asset'], 'Gameplay video')
+        else:
+            path = Path(options['gameplay_asset']).expanduser().resolve()
         if not path.is_file():raise ValueError('Gameplay video does not exist')
         if path==Path(source['asset']).expanduser().resolve():raise ValueError('Use facecam_game for two crops of the same source; background mode requires a separate gameplay video')
         from .ingest.normalize import probe
