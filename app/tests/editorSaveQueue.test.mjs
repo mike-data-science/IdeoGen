@@ -6,7 +6,7 @@ async function module(name) {
   const code=ts.transpileModule(fs.readFileSync(new URL(`../src/components/${name}.ts`,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText
   return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))
 }
-const {createEditorSaveQueue}=await module('editorSaveQueue')
+const {createEditorSaveQueue,trackClipEditWrite,waitForClipEditWrites}=await module('editorSaveQueue')
 const {replaceCaptionCorrection,correctedCaption,captionAnchor}=await module('captionCorrections')
 
 test('slow saves are serialized and intermediate pending states coalesce',async()=>{
@@ -38,6 +38,30 @@ test('older completion does not announce saved while the latest request is still
   assert.deepEqual(saved,[])
   releases[1]();await queue.flush()
   assert.deepEqual(saved,['latest'])
+})
+
+test('reopening a clip waits for its queued edits and visual suggestions only',async()=>{
+  const releases=[],saved=[]
+  const queue=createEditorSaveQueue(value=>new Promise(resolve=>{releases.push(resolve)}),value=>saved.push(value),assert.fail,'project:0')
+  queue.enqueue('first')
+  queue.enqueue('latest')
+  let rejectSuggestion
+  const suggestion=trackClipEditWrite('project:0',new Promise((_,reject)=>{rejectSuggestion=reject}))
+  const rejected=assert.rejects(suggestion,/provider unavailable/)
+  let loaded=false
+  const reopen=waitForClipEditWrites('project:0').then(()=>{loaded=true})
+  await waitForClipEditWrites('project:1')
+  assert.equal(loaded,false)
+  releases[0]()
+  await new Promise(resolve=>setImmediate(resolve))
+  releases[1]()
+  await queue.flush()
+  assert.deepEqual(saved,['latest'])
+  assert.equal(loaded,false)
+  rejectSuggestion(new Error('provider unavailable'))
+  await rejected
+  await reopen
+  assert.equal(loaded,true)
 })
 
 test('a superseded failure is cleared only after the newer save succeeds',async()=>{

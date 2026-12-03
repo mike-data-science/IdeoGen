@@ -6,6 +6,7 @@ for a clip that has never been edited come from the score checkpoint."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -52,6 +53,15 @@ def _invalid_constant(value):
 
 class EditStateError(ValueError):
     """Existing edits cannot be read safely; keep the original file intact."""
+
+
+class EditConflict(ValueError):
+    """The clip has been saved since the caller loaded it."""
+
+
+def edit_revision(raw_edit):
+    payload = json.dumps(raw_edit, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return '"' + hashlib.sha256(payload.encode('ascii')).hexdigest() + '"'
 
 
 def _read_raw(job_dir):
@@ -115,15 +125,19 @@ def _atomic_write(job_dir,value):
             temporary.unlink()
 
 
-def merge_patch(job_dir,updates):
+def merge_patch(job_dir, updates, *, expected_revision=None):
     """Serialize read/merge/replace, preserving other clips and unknown fields."""
     if not isinstance(updates,dict) or len(updates)>1000:
         raise ValueError('Edits must be an object containing clip updates')
+    if expected_revision is not None and len(updates) != 1:
+        raise ValueError('A clip edit revision requires exactly one clip update')
     with _write_lock(job_dir):
         current=_read_raw(job_dir)
         for key,patch in updates.items():
             if not _clip_key(key) or not isinstance(patch,dict):
                 raise ValueError('Each edit requires a nonnegative clip index and an object')
+            if expected_revision is not None and expected_revision != edit_revision(current.get(key)):
+                raise EditConflict('This clip changed in another editor. Reload the saved edit before saving again.')
             merged={**current.get(key,{}),**patch}
             if key in current and 'cut_policy' not in patch and any(field in patch and patch[field]!=current.get(key,{}).get(field) for field in _CUT_FIELDS):
                 merged.update(cut_policy='manual',retained_ranges=None)
@@ -143,7 +157,10 @@ def path_for(job_dir: Path) -> Path:
 
 
 def load(job_dir: Path) -> dict[str, ClipEdit]:
-    raw = _read_raw(job_dir)
+    return _decode_edits(_read_raw(job_dir))
+
+
+def _decode_edits(raw):
     try:
         return {k: ClipEdit.from_json(v) for k, v in raw.items()}
     except (KeyError,TypeError,ValueError,OverflowError) as exc:
@@ -187,7 +204,16 @@ def _migrate_overlays(edit: ClipEdit) -> ClipEdit:
 
 def edit_for_clip(job_dir: Path, clip_idx: int, score_clip: dict) -> ClipEdit:
     """The stored edit, or defaults derived from the run."""
-    edits = load(job_dir)
-    if str(clip_idx) in edits:
-        return _migrate_overlays(edits[str(clip_idx)])
-    return ClipEdit(start=float(score_clip["start"]), end=float(score_clip["end"]))
+    edit, _ = edit_snapshot(job_dir, clip_idx, score_clip)
+    return edit
+
+
+def edit_snapshot(job_dir: Path, clip_idx: int, score_clip: dict) -> tuple[ClipEdit, str]:
+    raw = _read_raw(job_dir)
+    key = str(clip_idx)
+    edit = _decode_edits(raw).get(key)
+    if edit is None:
+        edit = ClipEdit(start=float(score_clip["start"]), end=float(score_clip["end"]))
+    else:
+        edit = _migrate_overlays(edit)
+    return edit, edit_revision(raw.get(key))

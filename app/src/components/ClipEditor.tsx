@@ -2,10 +2,10 @@ import { redesignedUI, safeUserMessage } from '../design-system/redesign'
 import CaptionPresetPreview from './CaptionPresetPreview'
 import { CAPTION_PRESETS, DEFAULT_CAPTION_PRESET, cleanCaptionColor, captionPresetForConfig } from '../creativePresets'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { api, listen } from '../api'
+import { api, ClipEditConflict, listen } from '../api'
 import { isDemoMode } from '../demo/transport'
 import './EditorWorkspace.css'
-import { createEditorSaveQueue } from './editorSaveQueue'
+import { createEditorSaveQueue, trackClipEditWrite, waitForClipEditWrites } from './editorSaveQueue'
 import CaptionCorrectionPanel from './CaptionCorrectionPanel'
 import { type CaptionCorrection, correctedCaption } from './captionCorrections'
 import { projectSourceTime, sourceAtOutputTime } from '../design-system/editEvidence'
@@ -46,10 +46,15 @@ interface FramingTrajectory {
   fps: number; frames: number[][]; source_start: number; source_end: number
   clock?: 'source' | 'output'
 }
-interface PreviewCaptionCue { start: number; end: number; words: string[]; active: number | null }
+interface CaptionPosition { x: number; y: number }
+interface PreviewCaptionCue {
+  start: number; end: number; words: string[]; active: number | null
+  position?: CaptionPosition
+}
 interface CaptionPreview {
   style: {
-    font?: string; size?: number; font_weight?: number; position?: { y: number }
+    font?: string; size?: number; font_weight?: number; position?: CaptionPosition
+    alignment?: 'left' | 'center' | 'right'; preset_id?: string
     base_color?: string; active_color?: string; stroke_width?: number; stroke_color?: string
     shadow?: number; shadow_color?: string; uppercase?: boolean
   } | null
@@ -65,6 +70,7 @@ interface EditContext {
   published_framing?: FramingTrajectory | null
   run_camera_mode?: string
   edit: EditState
+  edit_revision?: string
   words: Word[]
   rms: number[]
   rms_grid: number
@@ -130,18 +136,27 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   const [error, setError] = useState<string | null>(null)
   const [selectedOverlay, setSelectedOverlay] = useState<string | null>(null)
   const [settingsTab, setSettingsTab] = useState<'captions' | 'framing'>('captions')
-  const [saveStatus,setSaveStatus]=useState<'saved'|'saving'|'error'>('saved')
+  const [saveStatus,setSaveStatus]=useState<'saved'|'saving'|'error'|'conflict'>('saved')
   const [saveError,setSaveError]=useState('')
   const saveMounted=useRef(true)
   const editorIdentity=`${jobId}:${clipIndex}`
   const activeIdentity=useRef(editorIdentity)
   activeIdentity.current=editorIdentity
   const loadRequest=useRef(0)
+  const editRevision = useRef<string | undefined>(undefined)
   const saveQueue=useMemo(()=>createEditorSaveQueue<EditState>(
-    value=>api.saveClipEdits(jobId,{[String(clipIndex)]:value}),
+    async value => {
+      const result = await api.saveClipEdits(jobId, { [String(clipIndex)]: value }, editRevision.current)
+      editRevision.current = result.edit_revision ?? editRevision.current
+    },
     value=>{if(saveMounted.current && activeIdentity.current===editorIdentity){setSavedEdit(value);setSaveStatus('saved');setSaveError('')}},
-    err=>{if(saveMounted.current && activeIdentity.current===editorIdentity){setSaveStatus('error');setSaveError(safeUserMessage(err instanceof Error?err.message:null,'Could not save changes. Retry before leaving.'))}},
-  ),[jobId,clipIndex])
+    error => {
+      if (!saveMounted.current || activeIdentity.current !== editorIdentity) return
+      setSaveStatus(error instanceof ClipEditConflict ? 'conflict' : 'error')
+      setSaveError(safeUserMessage(error instanceof Error ? error.message : null, 'Could not save changes. Retry before leaving.'))
+    },
+    editorIdentity,
+  ),[jobId,clipIndex,editorIdentity])
   useEffect(()=>{saveMounted.current=true;return()=>{saveMounted.current=false}},[])
   const railRef = useRef<HTMLDivElement>(null)
   const overlayRailRef = useRef<HTMLDivElement>(null)
@@ -246,15 +261,27 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
 
   const reload = useCallback(() => {
     const version=++loadRequest.current
-    api.editTool(jobId, 'context', { clip: clipIndex })
-      .then((c: any) => {
-        if(version!==loadRequest.current)return
-        setCtx(c as EditContext)
-        setEdit((c as EditContext).edit)
-        setSavedEdit((c as EditContext).edit)
-      })
-      .catch((e: unknown) => {if(version===loadRequest.current)setError(String(e))})
-  }, [jobId, clipIndex])
+    void (async () => {
+      try {
+        await waitForClipEditWrites(editorIdentity)
+        if (version !== loadRequest.current) return
+        const context = await api.editTool<EditContext>(jobId, 'context', { clip: clipIndex })
+        if (version !== loadRequest.current) return
+        editRevision.current = context.edit_revision
+        setCtx(context)
+        setEdit(context.edit)
+        setSavedEdit(context.edit)
+        setPast([])
+        setFuture([])
+        setReviewChanges(false)
+        setSaveStatus('saved')
+        setSaveError('')
+        setError(null)
+      } catch (error) {
+        if (version === loadRequest.current) setError(String(error))
+      }
+    })()
+  }, [jobId, clipIndex, editorIdentity])
 
   useEffect(()=>{reload();return()=>{++loadRequest.current}}, [reload])
   useEffect(()=>{
@@ -528,7 +555,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
         setPast(previous => [...previous.slice(-39), before])
         setFuture([])
       }
-      if (!redesignedUI && before && current && before !== current) {
+      if (!redesignedUI && saveStatus !== 'conflict' && before && current && before !== current) {
         setSaveStatus('saving')
         saveQueue.enqueue(current)
       }
@@ -544,7 +571,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       window.removeEventListener('mousemove', onMonitorMove)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [win, fromClientX, outputTimeFromClientX, outputDuration, seekTo, saveQueue])
+  }, [win, fromClientX, outputTimeFromClientX, outputDuration, seekTo, saveQueue, saveStatus])
 
   async function persist(next: EditState) {
     if(rendering || suggesting)return
@@ -555,12 +582,13 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       return
     }
     setEdit(next)
+    if (saveStatus === 'conflict') return
     setSaveStatus('saving')
     saveQueue.enqueue(next)
   }
 
   async function doRender() {
-    if (!edit || !pausePreview || rendering || suggesting || isDemoMode()) return
+    if (!edit || !pausePreview || rendering || suggesting || saveStatus === 'conflict' || isDemoMode()) return
     setRendering(true)
     setRenderMsg('Starting…')
     setError(null)
@@ -569,27 +597,37 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       await saveQueue.flush()
       setSavedEdit(edit)
       setReviewChanges(false)
-      await api.runEditRender(jobId, clipIndex)
+      await api.runEditRender(jobId, clipIndex, editRevision.current)
     } catch (error) {
       setRendering(false)
-      setError(safeUserMessage(error instanceof Error ? error.message : null, 'Could not render this clip.'))
+      if (error instanceof ClipEditConflict) {
+        setSaveStatus('conflict')
+        setSaveError(error.message)
+      } else {
+        setError(safeUserMessage(error instanceof Error ? error.message : null, 'Could not render this clip.'))
+      }
     }
   }
 
   async function doSuggest(prefer: string) {
-    if (!edit || rendering || suggesting) return
+    if (!edit || rendering || suggesting || saveStatus === 'conflict') return
     setSuggesting(true)
     setError(null)
     try {
-      saveQueue.enqueue(edit)
-      await saveQueue.flush()
-      const res = await api.editTool(jobId, 'suggest-visuals', {
-        clip: clipIndex, prefer
-      }) as { ok: boolean; edit?: EditState; error?: string }
-      if (res.ok && res.edit) { setEdit(res.edit); setSavedEdit(res.edit) }
-      else setError(res.error ?? 'no visuals found')
+      const res = await trackClipEditWrite(editorIdentity, (async () => {
+        saveQueue.enqueue(edit)
+        await saveQueue.flush()
+        return api.editTool<{ ok: boolean; edit?: EditState; edit_revision?: string; error?: string }>(
+          jobId, 'suggest-visuals', { clip: clipIndex, prefer },
+        )
+      })())
+      if (res.ok && res.edit) {
+        editRevision.current = res.edit_revision ?? editRevision.current
+        setEdit(res.edit)
+        setSavedEdit(res.edit)
+      } else setError(res.error ?? 'no visuals found')
     } catch (e) {
-      setError(String(e))
+      if (!(e instanceof ClipEditConflict)) setError(String(e))
     } finally {
       setSuggesting(false)
     }
@@ -604,6 +642,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   }
 
   const baseline = savedEdit ?? ctx.edit
+  const captionPresetId = edit.caption_preset ?? currentCaptions?.preview?.style?.preset_id ?? ctx.run_caption_preset
   const savedOverlays = new Map(baseline.overlays.map(overlay => [overlay.id, overlay]))
   const overlayImageUrl = (overlay: OverlayItem) => {
     const saved = savedOverlays.get(overlay.id)
@@ -631,27 +670,30 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           Clip {String(clipIndex + 1).padStart(2, '0')} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
           {(edit.end - edit.start).toFixed(1)}s source
         </span>
-        <button className="btn-primary editor-render" onClick={redesignedUI ? () => setReviewChanges(value => !value) : doRender} disabled={rendering || suggesting || !pausePreview || isDemoMode()} title={isDemoMode() ? 'Sample media: editing controls are available, rendering is disabled.' : undefined}>
+        <button className="btn-primary editor-render" onClick={redesignedUI ? () => setReviewChanges(value => !value) : doRender} disabled={rendering || suggesting || saveStatus === 'conflict' || !pausePreview || isDemoMode()} title={isDemoMode() ? 'Sample media: editing controls are available, rendering is disabled.' : undefined}>
           {isDemoMode() ? 'Demo · rendering off' : rendering ? 'Rendering…' : redesignedUI ? 'Re-render clip' : 'RE-RENDER CLIP'}
         </button>
       </header>
-      {!redesignedUI && <div className="editor-save-status" role="status">
+      {!redesignedUI && saveStatus !== 'conflict' && <div className="editor-save-status" role="status">
         <span>{saveStatus==='error'?'Changes could not be saved':changed?'Saving changes…':'Changes saved'}</span>
         {saveStatus==='error' && <button onClick={()=>{setSaveStatus('saving');saveQueue.enqueue(edit)}}>Retry save</button>}
       </div>}
-      {saveError && <p className="editor-err" role="alert">{saveError}</p>}
+      {saveError && <div className="editor-err" role="alert">
+        <span>{saveError}</span>{' '}
+        {saveStatus === 'conflict' && <button type="button" onClick={reload}>Discard draft and reload</button>}
+      </div>}
       {redesignedUI && <div className="cz-editor-tools">
-        <button type="button" className="pc-button" disabled={!past.length || rendering} onClick={() => {
+        <button type="button" className="pc-button" disabled={!past.length || rendering || suggesting} onClick={() => {
           setFuture(previous => [edit, ...previous]); setEdit(past[past.length - 1]); setPast(past.slice(0, -1))
         }}>Undo</button>
-        <button type="button" className="pc-button" disabled={!future.length || rendering} onClick={() => {
+        <button type="button" className="pc-button" disabled={!future.length || rendering || suggesting} onClick={() => {
           setPast(previous => [...previous, edit]); setEdit(future[0]); setFuture(future.slice(1))
         }}>Redo</button>
         <span className="cz-muted">{changed ? 'Unsaved changes' : 'No unsaved changes'}</span>
       </div>}
       {redesignedUI && reviewChanges && <section className="cz-info cz-editor-confirm"><h2>Review changes</h2>
         <p>{changeLabels.length ? changeLabels.join(' · ') : 'Render again with the current settings.'}</p>
-        <button className="cz-primary" type="button" onClick={() => void doRender()} disabled={rendering || suggesting || !pausePreview}>Confirm re-render</button>
+        <button className="cz-primary" type="button" onClick={() => void doRender()} disabled={rendering || suggesting || saveStatus === 'conflict' || !pausePreview}>Confirm re-render</button>
       </section>}
       {rendering && <p className="mono editor-msg">{renderMsg}</p>}
       {error && <p className="mono editor-err" role="alert">{redesignedUI ? safeUserMessage(error, 'Could not complete the edit.') : error}</p>}
@@ -719,8 +761,13 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           {/* Synchronized live caption overlay */}
           {(() => {
             if (!pausePreview || !activeCaption || !currentCaptions?.preview?.cues.includes(activeCaption)) return null
-            const preset = (captionPresetForConfig(edit.caption_preset ?? ctx.run_caption_preset) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style
+            const preset = (captionPresetForConfig(captionPresetId) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style
             const saved = currentCaptions.preview.style
+            const position = activeCaption.position ?? saved?.position ?? preset.position
+            const alignment = activeCaption.position ? 'center' : saved?.alignment ?? 'center'
+            const anchor = { left: 0, center: 50, right: 100 }[alignment]
+            const availableWidth = alignment === 'center' ? 2 * Math.min(position.x, 1 - position.x)
+              : alignment === 'left' ? 1 - position.x : position.x
             const outline = saved?.stroke_width ?? preset.outline.width
             const shadow = saved?.shadow ?? preset.shadow.depth
 
@@ -729,15 +776,17 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
                 className="monitor-live-caption"
                 style={{
                   position: 'absolute',
-                  bottom: `${(1 - (saved?.position?.y ?? preset.position.y)) * 100}%`,
-                  left: '6%',
-                  right: '6%',
+                  bottom: `${(1 - position.y) * 100}%`,
+                  left: `${position.x * 100}%`,
+                  transform: `translateX(-${anchor}%)`,
+                  width: 'max-content',
+                  maxWidth: `${Math.min(.88, availableWidth) * 100}%`,
                   zIndex: 4,
-                  textAlign: 'center',
+                  textAlign: alignment,
                   pointerEvents: 'none',
                   display: 'flex',
                   flexWrap: 'wrap',
-                  justifyContent: 'center',
+                  justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[alignment],
                   gap: '6px 8px',
                   fontFamily: saved?.font ?? preset.font_family,
                   fontSize: (saved?.size ?? preset.font_size) / 5.625,
@@ -793,8 +842,8 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
         {settingsTab === 'captions' && PRESETS.map((p) => (
           <button
             key={p}
-            className={`opt ${(edit.caption_preset ?? ctx.run_caption_preset) === p ? 'opt-on' : ''}`}
-            aria-pressed={(edit.caption_preset ?? ctx.run_caption_preset) === p}
+            className={`opt ${captionPresetId === p ? 'opt-on' : ''}`}
+            aria-pressed={captionPresetId === p}
             onClick={() => persist({ ...edit, caption_preset: p })}
           >
             <CaptionPresetPreview style={(captionPresetForConfig(p) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style} /><span>{captionPresetForConfig(p)?.name || p.replaceAll('_', ' ')}</span>
@@ -948,10 +997,10 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           {outputDuration > 0 && <div className="ov-playhead" ref={overlayPlayheadRef} aria-hidden="true" />}
         </div>
         <div className="ov-actions">
-          <button className="btn-secondary" onClick={() => doSuggest('pexels')} disabled={!pausePreview || suggesting}>
+          <button className="btn-secondary" onClick={() => doSuggest('pexels')} disabled={!pausePreview || suggesting || saveStatus === 'conflict'}>
             {suggesting ? 'planning…' : '✚ suggest visuals (stock)'}
           </button>
-          <button className="btn-secondary" onClick={() => doSuggest('gemini')} disabled={!pausePreview || suggesting}>
+          <button className="btn-secondary" onClick={() => doSuggest('gemini')} disabled={!pausePreview || suggesting || saveStatus === 'conflict'}>
             ✚ suggest (AI-generated)
           </button>
         </div>

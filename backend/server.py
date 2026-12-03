@@ -16,9 +16,10 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException, Request, Form
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException, Request, Form, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -1262,27 +1263,41 @@ async def edit_tool(job_id: str, edit_cmd: str, body: dict | None = None):
         return {"ok": True, **preview}
 
     if edit_cmd == "suggest-visuals":
+        from ideogen_pipeline.edits import store
         from ideogen_pipeline.edits.render_clip import suggest_visuals_for_clip
 
         settings = config.Settings.from_json(json.loads(job.settings_json))
         prefer = body.get("prefer", "pexels")
         try:
             current = await asyncio.to_thread(suggest_visuals_for_clip, job_dir, clip, settings.llm_mode, prefer)
+            current, revision = store.edit_snapshot(job_dir, clip, current.to_json())
         except Exception as err:
             return {"ok": False, "error": str(err)}
-        return {"ok": True, "edit": current.to_json()}
+        return {"ok": True, "edit": current.to_json(), "edit_revision": revision}
 
     raise HTTPException(400, f"unknown edit command: {edit_cmd}")
 
 
 @app.post("/api/jobs/{job_id}/clips/{clip_index}/render")
-async def render_clip(job_id: str, clip_index: int):
+async def render_clip(job_id: str, clip_index: int, if_match: Annotated[str | None, Header()] = None):
     """Start a clip re-render in a background thread with WS progress."""
     job = queue.get_job(job_id)
     if job is None:
         raise HTTPException(404, f"no job {job_id}")
     if clip_index < 0:
         raise HTTPException(400, 'Clip index must be nonnegative')
+    from ideogen_pipeline.edits import render_clip as rc, store
+    job_dir = Path(job.dir)
+    render_options = {}
+    if if_match is not None:
+        try:
+            render_options["edit_snapshot"] = await asyncio.to_thread(rc.snapshot_edit_for_render, job_dir, clip_index, if_match)
+        except store.EditConflict as exc:
+            raise HTTPException(412, str(exc)) from exc
+        except (store.EditStateError, FileNotFoundError) as exc:
+            raise HTTPException(409, 'Saved clip state is unavailable for export.') from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     render_claim = _clip_render_jobs.claim_lease(job_id)
     if render_claim.reason == 'project_busy':
         raise HTTPException(409, 'A clip from this project is already rendering. Wait for it to finish.')
@@ -1301,9 +1316,7 @@ async def render_clip(job_id: str, clip_index: int):
             })
 
         try:
-            from ideogen_pipeline.edits import render_clip as rc
-            job_dir = Path(job.dir)
-            entry = rc.render_clip_edit(job_dir, clip_index, lambda f, m: emit(f, m))
+            entry = rc.render_clip_edit(job_dir, clip_index, emit, **render_options)
             _broadcast_sync({"event": "result", "job_id": job_id, "clip_index": clip_index, "ok": True, "output": entry})
         except Exception as err:
             _broadcast_sync({"event": "result", "job_id": job_id, "clip_index": clip_index, "ok": False, "error": str(err)})
@@ -1317,20 +1330,22 @@ async def render_clip(job_id: str, clip_index: int):
         raise
     return {"ok": True, "job_id": job_id, "clip_index": clip_index}
 @app.put("/api/jobs/{job_id}/edits")
-async def save_clip_edits(job_id: str, body: dict):
+async def save_clip_edits(job_id: str, body: dict, if_match: Annotated[str | None, Header()] = None):
     job = queue.get_job(job_id)
     if not job or not job.dir.exists():
         raise HTTPException(404, "Job not found")
     from ideogen_pipeline.edits import store
     try:
-        store.merge_patch(job.dir,body)
+        saved = await asyncio.to_thread(store.merge_patch, job.dir, body, expected_revision=if_match)
+    except store.EditConflict as exc:
+        raise HTTPException(412, str(exc)) from exc
     except store.EditStateError as exc:
         raise HTTPException(409,str(exc)) from exc
     except (TypeError,ValueError) as exc:
         raise HTTPException(400,str(exc)) from exc
     except TimeoutError as exc:
         raise HTTPException(409,str(exc)) from exc
-    return {"ok": True}
+    return {"ok": True, "edit_revision": store.edit_revision(saved[next(iter(body))])} if len(body) == 1 else {"ok": True}
 
 
 # -- Export --

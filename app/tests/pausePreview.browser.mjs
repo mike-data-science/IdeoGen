@@ -169,6 +169,7 @@ test('trim previews ignore late plans and keep overlay timing and project image 
       start: 0, end: 4, x: .5, y: .04, scale: .38, animation: 'none', phrase: '',
     }]
     fixture.context.pause_preview = { ranges: [[0, 2], [5, 30]], cuts: [] }
+    fixture.context.edit_revision = '"loaded-edit"'
     fixture.context.published_framing = {
       fps: 1, frames: [50, 100, 150, 200].map(x => [x, 0, 608, 1080]),
       source_start: 0, source_end: 30, clock: 'output',
@@ -178,8 +179,21 @@ test('trim previews ignore late plans and keep overlay timing and project image 
       if (url.pathname.endsWith('/overlay-image')) {
         return route.fulfill({ status: 204 })
       }
+      if (url.pathname.endsWith('/edits') && route.request().method() === 'PUT') {
+        return route.fulfill({ json: { ok: true, edit_revision: '"saved-edit"' } })
+      }
+      if (url.pathname.endsWith('/clips/0/render')) {
+        return route.fulfill({ status: 412, json: { detail: 'This clip changed in another editor.' } })
+      }
       if (url.pathname.endsWith('/edit/caption-preview')) {
-        return route.fulfill({ json: { style: null, cues: [{ start: 2, end: 3, words: ['Surviving phrase'], active: null }] } })
+        const phrase = { words: ['Surviving phrase'], active: null }
+        return route.fulfill({ json: {
+          style: { position: { x: .6, y: .8 }, alignment: 'right' },
+          cues: [
+            { ...phrase, start: 2, end: 2.5 },
+            { ...phrase, start: 2.5, end: 3, position: { x: .4, y: .5 } },
+          ],
+        } })
       }
       const payload = url.pathname.endsWith('/edit/context') ? fixture.context
         : url.pathname.endsWith('/results') ? fixture.results
@@ -207,8 +221,21 @@ test('trim previews ignore late plans and keep overlay timing and project image 
     })
     const caption = page.locator('.monitor-live-caption')
     await caption.getByText('Surviving phrase', { exact: true }).waitFor()
+    assert.equal(await caption.evaluate(element => element.style.left), '60%')
+    assert.equal(await caption.evaluate(element => element.style.textAlign), 'right')
+    await page.locator('.monitor-src').evaluate(video => { video.currentTime = 5.5 })
+    await page.waitForFunction(() => document.querySelector('.monitor-live-caption')?.style.bottom === '50%')
+    assert.equal(await caption.evaluate(element => element.style.left), '40%')
+    assert.equal(await caption.evaluate(element => element.style.textAlign), 'center')
     await page.locator('.monitor-src').evaluate(video => { video.currentTime = 3 })
     await caption.waitFor({ state: 'detached' })
+
+    const renderRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/clips/0/render'))
+    const render = page.getByRole('button', { name: 'RE-RENDER CLIP', exact: true })
+    await render.click()
+    assert.equal((await renderRequest).headers()['if-match'], '"saved-edit"')
+    await page.getByText('This clip changed in another editor.', { exact: true }).waitFor()
+    assert.equal(await render.isDisabled(), true)
   } finally {
     await browser.close()
   }

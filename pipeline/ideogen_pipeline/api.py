@@ -3,9 +3,9 @@ import json
 import queue
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, File, UploadFile
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, File, UploadFile, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -98,11 +98,12 @@ async def websocket_endpoint(websocket: WebSocket):
         manager.disconnect(websocket)
 
 # Helper to run pipeline and broadcast progress
-def run_and_broadcast(job: job_queue.Job, command: str = "run", clip: int | None = None):
+def run_and_broadcast(job: job_queue.Job, command: str = "run", clip: int | None = None, *, render_options=None):
     loop = asyncio.get_running_loop()
+    clip_scope = {"job_id": job.id, "clip_index": clip} if command == "render-clip" else {}
     def emit(stage: str, fraction: float, message: str) -> None:
         asyncio.run_coroutine_threadsafe(
-            manager.broadcast({"event": "progress", "stage": stage, "fraction": fraction, "message": message}),
+            manager.broadcast({"event": "progress", "stage": stage, "fraction": fraction, "message": message, **clip_scope}),
             loop
         )
 
@@ -126,14 +127,14 @@ def run_and_broadcast(job: job_queue.Job, command: str = "run", clip: int | None
                     loop
                 )
             elif command == "render-clip":
-                entry = rc.render_clip_edit(Path(job.dir), clip, lambda f, m: emit("render", f, m))
+                entry = rc.render_clip_edit(Path(job.dir), clip, lambda f, m: emit("render", f, m), **(render_options or {}))
                 asyncio.run_coroutine_threadsafe(
-                    manager.broadcast({"event": "result", "ok": True, "output": entry}),
+                    manager.broadcast({"event": "result", "ok": True, "output": entry, **clip_scope}),
                     loop
                 )
         except Exception as err:
             asyncio.run_coroutine_threadsafe(
-                manager.broadcast({"event": "result", "ok": False, "error": str(err)}),
+                manager.broadcast({"event": "result", "ok": False, "error": str(err), **clip_scope}),
                 loop
             )
 
@@ -366,34 +367,49 @@ async def edit_tool(job_id: str, edit_cmd: str, req: dict = None):
         settings = config.Settings.from_json(json.loads(job.settings_json))
         try:
             current = await asyncio.to_thread(rc.suggest_visuals_for_clip, job_dir, clip_idx, settings.llm_mode, prefer)
+            current, revision = store.edit_snapshot(job_dir, clip_idx, current.to_json())
         except Exception as err:
             return {"ok": False, "error": str(err)}
-        return {"ok": True, "edit": current.to_json()}
+        return {"ok": True, "edit": current.to_json(), "edit_revision": revision}
 
     raise HTTPException(status_code=400, detail="Unknown edit command")
 
 @app.post("/api/jobs/{job_id}/clips/{clip_index}/render")
-async def run_edit_render(job_id: str, clip_index: int):
+async def run_edit_render(job_id: str, clip_index: int, if_match: Annotated[str | None, Header()] = None):
     job = job_queue.get_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
-    run_and_broadcast(job, command="render-clip", clip=clip_index)
-    return {"ok": True}
+    if clip_index < 0:
+        raise HTTPException(400, 'Clip index must be nonnegative')
+    render_options = {}
+    if if_match is not None:
+        try:
+            render_options["edit_snapshot"] = await asyncio.to_thread(rc.snapshot_edit_for_render, Path(job.dir), clip_index, if_match)
+        except store.EditConflict as exc:
+            raise HTTPException(412, str(exc)) from exc
+        except (store.EditStateError, FileNotFoundError) as exc:
+            raise HTTPException(409, 'Saved clip state is unavailable for export.') from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    run_and_broadcast(job, command="render-clip", clip=clip_index, render_options=render_options)
+    return {"ok": True, "job_id": job_id, "clip_index": clip_index}
 
 @app.put("/api/jobs/{job_id}/edits")
-async def save_clip_edits(job_id: str, edits: dict):
+async def save_clip_edits(job_id: str, edits: dict, if_match: Annotated[str | None, Header()] = None):
     job = job_queue.get_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     try:
-        store.merge_patch(Path(job.dir),edits)
+        saved = await asyncio.to_thread(store.merge_patch, Path(job.dir), edits, expected_revision=if_match)
+    except store.EditConflict as exc:
+        raise HTTPException(status_code=412, detail=str(exc)) from exc
     except store.EditStateError as exc:
         raise HTTPException(status_code=409,detail=str(exc)) from exc
     except (TypeError,ValueError) as exc:
         raise HTTPException(status_code=400,detail=str(exc)) from exc
     except TimeoutError as exc:
         raise HTTPException(status_code=409,detail=str(exc)) from exc
-    return {"ok": True}
+    return {"ok": True, "edit_revision": store.edit_revision(saved[next(iter(edits))])} if len(edits) == 1 else {"ok": True}
 
 @app.get("/api/instagram/status")
 async def ig_status():

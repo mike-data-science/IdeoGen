@@ -19,7 +19,8 @@ export function setDemoMode(value: boolean) {
 }
 
 const removed = new Set<string>()
-const edits = new Map<string, unknown>()
+const edits = new Map<string, { value: unknown; revision: number }>()
+const demoRevision = (key: string) => `"demo-${edits.get(key)?.revision ?? 0}"`
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json', 'X-Ideogen-Demo': '1' } })
 const blocked = (message = 'Demo mode: no videos are analyzed or rendered. Open a sample project to explore its pre-filled clips.') => new Response(message, { status: 409, headers: { 'X-Ideogen-Demo': '1' } })
 
@@ -45,12 +46,25 @@ export function installDemoTransport() {
       if (method === 'GET' && action === 'results') return json(demoResults(id))
       if (method === 'GET' && action === 'lifecycle') return json(demoLifecycle(id))
       if (method === 'GET' && action === 'generation-config') return json({ job_id: id, config: { config_version: 1, captions: { enabled: true, preset_id: 'dylan' }, layout: { clipping_style: 'talking_head' } }, resolved_config: {} })
-      if (method === 'POST' && action === 'edit/context') return json(demoEditContext(id, index, edits.get(`${id}:${index}`)))
+      if (method === 'POST' && action === 'edit/context') {
+        const key = `${id}:${index}`
+        return json({ ...demoEditContext(id, index, edits.get(key)?.value), edit_revision: demoRevision(key) })
+      }
       if (method === 'POST' && action === 'edit/pause-preview') return json(demoPausePreview(body as Parameters<typeof demoPausePreview>[0]))
       if (method === 'POST' && action === 'edit/framing-preview') return json(demoFramingPreview(body as Parameters<typeof demoFramingPreview>[0]))
       if (method === 'POST' && action === 'edit/caption-preview') return json(demoCaptionPreview(index, body as Parameters<typeof demoCaptionPreview>[1]))
       if (method === 'GET' && /^clips\/\d+\/edit-data$/.test(action)) return json(demoEditContext(id,Number(action.split('/')[1])).edit_timeline)
-      if (method === 'PUT' && action === 'edits') { Object.entries(body).forEach(([clip, edit]) => edits.set(`${id}:${clip}`, edit)); return json({ ok: true, demo: true }) }
+      if (method === 'PUT' && action === 'edits') {
+        const updates = Object.entries(body)
+        const key = updates.length === 1 ? `${id}:${updates[0][0]}` : null
+        const expected = new Headers(init?.headers ?? request?.headers).get('If-Match')
+        if (expected && (!key || expected !== demoRevision(key))) return new Response(null, { status: 412 })
+        for (const [clip, value] of updates) {
+          const clipKey = `${id}:${clip}`
+          edits.set(clipKey, { value, revision: (edits.get(clipKey)?.revision ?? 0) + 1 })
+        }
+        return json({ ok: true, demo: true, edit_revision: key ? demoRevision(key) : undefined })
+      }
       if (method === 'POST' && /^clips\/\d+\/feedback$/.test(action)) return json({ ok: true, feedback: { ...body, demo: true } })
       if (method === 'DELETE' && !action) { removed.add(id); return json({ ok: true, demo: true }) }
       return blocked()

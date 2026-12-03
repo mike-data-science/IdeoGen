@@ -59,6 +59,34 @@ test('caption correction saves, reports failures, retries, and survives editor r
     await page.locator('.caption-correction-panel summary').click()
     await page.getByRole('searchbox',{name:'Find a caption word'}).fill('CorrectedName')
     assert(await page.locator('.caption-correction-panel').getByRole('button',{name:'CorrectedName',exact:true}).isVisible())
+    await page.evaluate(()=>{
+      const fetchBefore=window.fetch.bind(window)
+      window.contextRequestsDuringSave=0
+      window.holdNextEditSave=true
+      window.fetch=async(input,init)=>{
+        if(String(input).endsWith('/edit/context')) window.contextRequestsDuringSave++
+        if(String(input).endsWith('/edits') && init?.method==='PUT' && window.holdNextEditSave){
+          window.holdNextEditSave=false
+          await new Promise(resolve=>{window.completeEditSave=resolve})
+        }
+        return fetchBefore(input,init)
+      }
+    })
+    await panel.getByRole('button',{name:'CorrectedName',exact:true}).click()
+    await panel.getByRole('textbox',{name:'Replacement text'}).fill('LatestName')
+    await panel.getByRole('button',{name:'Apply caption correction',exact:true}).click()
+    await page.waitForFunction(()=>typeof window.completeEditSave==='function')
+    page.once('dialog',dialog=>dialog.accept())
+    await page.getByRole('button',{name:'Back to clip'}).click()
+    await page.waitForFunction(()=>window.contextRequestsDuringSave>0)
+    const reviewContextRequests=await page.evaluate(()=>window.contextRequestsDuringSave)
+    await page.getByRole('button',{name:'Edit clip',exact:true}).click()
+    await page.getByText('loading timeline…',{exact:true}).waitFor()
+    assert.equal(await page.evaluate(()=>window.contextRequestsDuringSave),reviewContextRequests)
+    await page.evaluate(()=>window.completeEditSave())
+    await panel.locator('summary').click()
+    await panel.getByRole('searchbox',{name:'Find a caption word'}).fill('LatestName')
+    await panel.getByRole('button',{name:'LatestName',exact:true}).waitFor()
     assert(await page.getByRole('button',{name:'Demo · rendering off'}).isDisabled())
     await page.getByRole('button',{name:'Framing',exact:true}).click()
     await page.getByText(/Saved generated cuts are preserved/).waitFor()
@@ -67,6 +95,26 @@ test('caption correction saves, reports failures, retries, and survives editor r
     const manual=await page.evaluate(async()=>fetch('/api/jobs/demo-conversation/edit/context',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"clip":0}'}).then(response=>response.json()))
     assert.equal(manual.edit.cut_policy,'manual')
     assert.equal(manual.edit.retained_ranges,null)
+    const otherSave=await page.evaluate(async edit=>{
+      const response=await fetch('/api/jobs/demo-conversation/edits',{
+        method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({'0':edit}),
+      })
+      return response.status
+    },{...manual.edit,caption_corrections:[{...manual.edit.caption_corrections[0],replacement:'OtherEditorName'}]})
+    assert.equal(otherSave,200)
+    await page.getByRole('button',{name:'Captions',exact:true}).click()
+    await panel.locator('summary').click()
+    await panel.getByRole('searchbox',{name:'Find a caption word'}).fill('LatestName')
+    await panel.getByRole('button',{name:'LatestName',exact:true}).click()
+    await panel.getByRole('textbox',{name:'Replacement text'}).fill('StaleDraftName')
+    await panel.getByRole('button',{name:'Apply caption correction',exact:true}).click()
+    await page.getByText('This clip changed in another editor.',{exact:true}).waitFor()
+    await panel.getByRole('searchbox',{name:'Find a caption word'}).fill('StaleDraftName')
+    await panel.getByRole('button',{name:'StaleDraftName',exact:true}).waitFor()
+    await page.getByRole('button',{name:'Discard draft and reload',exact:true}).click()
+    await page.getByText('Changes saved',{exact:true}).waitFor()
+    await panel.getByRole('searchbox',{name:'Find a caption word'}).fill('OtherEditorName')
+    await panel.getByRole('button',{name:'OtherEditorName',exact:true}).waitFor()
     for(const width of [390,768]) {
       await page.setViewportSize({width,height:900})
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`overflow at ${width}px`)

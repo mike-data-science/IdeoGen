@@ -129,7 +129,7 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     score = _load_stage(job_dir, "score")
     moment_index=source_index_for_output(job_dir,clip_idx)
     clip = score["clips"][moment_index]
-    edit = store.edit_for_clip(job_dir, clip_idx, clip)
+    edit, edit_revision = store.edit_snapshot(job_dir, clip_idx, clip)
 
     duration = float(ingest["probe"]["duration_sec"])
     win_a = max(0.0, edit.start - pad)
@@ -239,6 +239,7 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         "run_camera_mode": run_camera_mode,
         "source_duration": duration,
         "edit": edit.to_json(),
+        "edit_revision": edit_revision,
         "words": words,
         "rms": rms,
         "rms_grid": grid,
@@ -378,6 +379,14 @@ def _edited_caption_words(diarize: dict, edit: ClipEdit, remap: TimeRemap, curve
     return output, audit
 
 
+def _edit_run_config(job_dir: Path, previous: dict) -> dict:
+    snapshot = previous.get("generation_config_snapshot")
+    if snapshot:
+        return snapshot
+    saved = generation_config.get_project_config(job_dir.name)
+    return saved.get("saved_resolved_config") or saved["resolved_config"]
+
+
 def preview_caption_cues(job_dir: Path, draft: dict) -> dict:
     edit = ClipEdit.from_json(draft)
     clip_idx = draft.get("clip", 0)
@@ -388,14 +397,18 @@ def preview_caption_cues(job_dir: Path, draft: dict) -> dict:
     previous = _previous_edit_timeline(job_dir, clip_idx, edit)
     tracks = previous.get("tracks") or {}
     run_config = previous.get("generation_config_snapshot") or {}
-    if ("captions" in tracks and not tracks["captions"]) or (run_config.get("captions") or {}).get("enabled") is False:
+    if "captions" in tracks and not tracks["captions"]:
+        return {"style": None, "cues": []}
+    saved_style = (tracks.get("captions") or [{}])[0].get("style")
+    if not saved_style and not run_config:
+        run_config = _edit_run_config(job_dir, previous)
+    if (run_config.get("captions") or {}).get("enabled") is False:
         return {"style": None, "cues": []}
     diarize = _load_stage(job_dir, "diarize")
     events = _load_stage(job_dir, "events")
     saved_ranges = (previous.get("edit_decisions") or {}).get("retained_ranges_ms")
     ranges, _ = resolve_edit_ranges(edit, _source_words(diarize), events["timeline"], saved_ranges)
     remap = TimeRemap(ranges)
-    saved_style = (tracks.get("captions") or [{}])[0].get("style")
     style = copy.deepcopy(saved_style or edit_timeline.resolve_caption_style(run_config))
     if not same_source_ranges(previous, ranges):
         style.pop("layout_positions", None)
@@ -415,7 +428,11 @@ def preview_caption_cues(job_dir: Path, draft: dict) -> dict:
     for chunk in ass_mod.caption_chunks(words, style, mode):
         text = [word.text for word in chunk.words]
         for _, start, end, active in ass_mod.caption_intervals(chunk, mode, style):
-            cues.append({"start": start, "end": end, "words": text, "active": active})
+            for first, last, position in ass_mod.caption_position_intervals(start, end, style):
+                cue = {"start": first, "end": last, "words": text, "active": active}
+                if position is not None:
+                    cue["position"] = position
+                cues.append(cue)
     return {"style": style, "cues": cues}
 
 
@@ -439,7 +456,18 @@ def _manual_overlay_track(job_dir: Path, edit: ClipEdit, duration_ms: int) -> li
     return track
 
 
-def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
+def snapshot_edit_for_render(job_dir: Path, clip_idx: int, expected_revision: str) -> ClipEdit:
+    clips = _load_stage(job_dir, "score")["clips"]
+    moment_index = source_index_for_output(job_dir, clip_idx)
+    if not 0 <= moment_index < len(clips):
+        raise ValueError("Clip selection does not exist")
+    edit, revision = store.edit_snapshot(job_dir, clip_idx, clips[moment_index])
+    if revision != expected_revision:
+        raise store.EditConflict("This clip changed in another editor. Reload before exporting.")
+    return edit
+
+
+def render_clip_edit(job_dir: Path, clip_idx: int, emit, *, edit_snapshot: ClipEdit | None = None) -> dict:
     """The per-clip render path. Returns the updated output entry."""
     ingest = _load_stage(job_dir, "ingest")
     diarize = _load_stage(job_dir, "diarize")
@@ -448,7 +476,7 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     settings = config.Settings.from_json(json.loads((job_dir / "settings.json").read_text()))
     moment_index=source_index_for_output(job_dir,clip_idx)
     clip = score["clips"][moment_index]
-    edit = store.edit_for_clip(job_dir, clip_idx, clip)
+    edit = edit_snapshot if edit_snapshot is not None else store.edit_for_clip(job_dir, clip_idx, clip)
 
     # --- keep ranges + remap ------------------------------------------------
     previous = _previous_edit_timeline(job_dir, clip_idx, edit)
@@ -507,10 +535,7 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     # document as generation. The original run configuration remains immutable.
     emit(-1, "Rendering clip…")
     timeline_path = render_paths['timeline_path']
-    run_config = previous.get("generation_config_snapshot")
-    if not run_config:
-        saved = generation_config.get_project_config(job_dir.name)
-        run_config = saved.get("saved_resolved_config") or saved["resolved_config"]
+    run_config = _edit_run_config(job_dir, previous)
     edited_config = copy.deepcopy(run_config)
     if edit.camera_mode:
         edited_config.setdefault("user_overrides", {}).setdefault("manual_choices", {})["camera"] = True

@@ -7,25 +7,22 @@ import { sampleProject, sampleVideo } from './demo/data'
 
 const API = '/api'
 
-async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
+export class ClipEditConflict extends Error {}
+
+async function writeJSON<T>(method: 'POST' | 'PUT', path: string, body?: unknown, editRevision?: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method,
+    headers: { 'Content-Type': 'application/json', ...(editRevision ? { 'If-Match': editRevision } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  if (res.status === 412 && editRevision) throw new ClipEditConflict('This clip changed in another editor.')
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
 
-async function put<T = unknown>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new Error(await res.text())
-  return res.json()
-}
+const post = <T = unknown>(path: string, body?: unknown) => writeJSON<T>('POST', path, body)
+const put = <T = unknown>(path: string, body: unknown, editRevision?: string) =>
+  writeJSON<T>('PUT', path, body, editRevision)
 
 async function get<T = unknown>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`)
@@ -255,12 +252,12 @@ export const api = {
   // Edit commands
   editTool: <T = unknown>(jobId: string, editCmd: string, body?: Record<string, unknown>) =>
     post<T>(`/jobs/${jobId}/edit/${editCmd}`, body),
-  runEditRender: (jobId: string, clipIndex: number) =>
-    post(`/jobs/${jobId}/clips/${clipIndex}/render`),
+  runEditRender: (jobId: string, clipIndex: number, revision?: string) =>
+    writeJSON('POST', `/jobs/${jobId}/clips/${clipIndex}/render`, undefined, revision),
   submitClipFeedback: (jobId: string, clipIndex: number, label: 'approved' | 'rejected' | 'neutral', reason?: string) =>
     post<{ ok: boolean; feedback: Record<string, unknown> }>(`/jobs/${jobId}/clips/${clipIndex}/feedback`, { label, reason }),
-  saveClipEdits: (jobId: string, edits: Record<string, unknown>) =>
-    put(`/jobs/${jobId}/edits`, edits),
+  saveClipEdits: (jobId: string, edits: Record<string, unknown>, revision?: string) =>
+    put<{ ok: boolean; edit_revision?: string }>(`/jobs/${jobId}/edits`, edits, revision),
 
   // Instagram
   igStatus: () => get<{ connected: boolean; username?: string }>('/instagram/status'),

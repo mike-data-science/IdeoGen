@@ -1,8 +1,11 @@
 """Backend integration with the renderer replaced by a metadata fixture."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import json
+from threading import Event
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,6 +58,67 @@ def test_thread_start_failure_releases_its_own_render_slot(tmp_path,monkeypatch)
     assert jobs.claim_lease('next-project').accepted
 
 
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api'])
+def test_render_uses_the_confirmed_revision_after_a_later_save(tmp_path, monkeypatch, entrypoint):
+    job = SimpleNamespace(id='job', dir=tmp_path)
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: job)
+    monkeypatch.setattr(server, '_clip_render_jobs', ClipRenderJobs(max_active=1))
+    (tmp_path / 'score.json').write_text(json.dumps({'data': {'clips': [{'start': 0, 'end': 10}]}}))
+    store.merge_patch(tmp_path, {'0': {'start': 0, 'end': 10, 'caption_preset': 'dylan'}})
+    _, old_revision = store.edit_snapshot(tmp_path, 0, {})
+    store.merge_patch(tmp_path, {'0': {'caption_preset': 'documentary'}})
+    _, approved_revision = store.edit_snapshot(tmp_path, 0, {})
+
+    release, completed = Event(), Event()
+    received, messages = [], []
+
+    def render(job_dir, index, emit, *, edit_snapshot):
+        assert release.wait(15), 'Fixture render timed out'
+        received.append(edit_snapshot.caption_preset)
+        emit(.5, 'metadata fixture')
+        return {'clip': index}
+
+    def broadcast(message):
+        messages.append(message)
+        if message['event'] == 'result':
+            completed.set()
+
+    monkeypatch.setattr(renderer, 'render_clip_edit', render)
+    app = server.app
+    if entrypoint == 'pipeline_api':
+        from ideogen_pipeline import api
+        app = api.app
+
+        async def send(message):
+            broadcast(message)
+
+        monkeypatch.setattr(api.manager, 'broadcast', send)
+    else:
+        monkeypatch.setattr(server, '_broadcast_sync', broadcast)
+
+    async def verify():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            path = '/api/jobs/job/clips/0/render'
+            stale = await client.post(path, headers={'If-Match': old_revision})
+            assert stale.status_code == 412
+            assert messages == []
+            accepted = await client.post(path, headers={'If-Match': approved_revision})
+            assert accepted.status_code == 200
+            store.merge_patch(tmp_path, {'0': {'caption_preset': 'dylan'}})
+            release.set()
+            assert await asyncio.to_thread(completed.wait, 15)
+
+    try:
+        asyncio.run(verify())
+    finally:
+        release.set()
+    assert received == ['documentary']
+    assert store.load(tmp_path)['0'].caption_preset == 'dylan'
+    assert [message['event'] for message in messages] == ['progress', 'result']
+    assert all(message['job_id'] == 'job' and message['clip_index'] == 0 for message in messages)
+    assert messages[-1]['ok'] is True
+
+
 def test_pause_preview_after_trim_keeps_the_selected_source_pause(tmp_path, monkeypatch):
     words = [
         {'word': 'first', 'start': 1, 'end': 2},
@@ -81,6 +145,7 @@ def test_pause_preview_after_trim_keeps_the_selected_source_pause(tmp_path, monk
     url = '/api/jobs/test-project/edit'
 
     context = client.post(f'{url}/context', json={'clip': 0}).json()
+    assert context['edit_revision'] == store.edit_snapshot(tmp_path, 0, stages['score']['clips'][0])[1]
     assert context['edit']['kept_pauses'] == [[2.15, 5.85]]
     assert context['edit']['disabled_cuts'] == []
     assert [cut['active'] for cut in context['pause_preview']['cuts']] == [True, False, True]
@@ -171,7 +236,9 @@ def test_caption_preview_uses_retained_words_and_corrected_output_time(tmp_path,
     published = tmp_path / 'published.json'
     timeline = {
         'edit_decisions': {'retained_ranges_ms': [[0, 2000], [5000, 8000]]},
-        'tracks': {'captions': [{'style': {'display_mode': 'one-word'}}]},
+        'tracks': {'captions': [{'style': {'display_mode': 'one-word', 'layout_positions': [
+            {'start_s': 2.35, 'end_s': 2.45, 'position': {'x': .4, 'y': .53}},
+        ]}}]},
     }
     published.write_text(json.dumps(timeline), encoding='utf-8')
     curves = tmp_path / 'curves.json'
@@ -201,12 +268,62 @@ def test_caption_preview_uses_retained_words_and_corrected_output_time(tmp_path,
     response = client.post(path, json=draft)
     assert response.status_code == 200
     cues = response.json()['cues']
-    assert [cue['words'] for cue in cues] == [['first'], ['corrected']]
+    assert [cue['words'] for cue in cues] == [['first'], ['corrected'], ['corrected'], ['corrected']]
     assert cues[1]['start'] == pytest.approx(2.2)
+    assert cues[1]['end'] == cues[2]['start'] == 2.35
+    assert cues[2]['end'] == cues[3]['start'] == 2.45
+    assert cues[2]['position'] == {'x': .4, 'y': .53}
+    assert all('position' not in cue for cue in (cues[0], cues[1], cues[3]))
     timeline['tracks']['captions'] = []
     published.write_text(json.dumps(timeline), encoding='utf-8')
     assert client.post(path, json=draft).json() == {'ok': True, 'style': None, 'cues': []}
+    timeline['tracks'] = {}
+    published.write_text(json.dumps(timeline), encoding='utf-8')
+    config = {'captions': {'preset_id': 'dylan', 'enabled': True}}
+    monkeypatch.setattr(renderer.generation_config, 'get_project_config', lambda _: {
+        'saved_resolved_config': config, 'resolved_config': {'captions': {'enabled': False}},
+    })
+    assert client.post(path, json=draft).json()['style']['preset_id'] == 'dylan'
+    assert client.post(path, json={**draft, 'caption_preset': 'documentary'}).json()['style']['preset_id'] == 'documentary'
+    config['captions']['enabled'] = False
+    assert client.post(path, json=draft).json()['cues'] == []
     assert not store.path_for(tmp_path).exists()
+
+
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api'])
+def test_stale_clip_editor_cannot_overwrite_a_newer_save(tmp_path, monkeypatch, entrypoint):
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: SimpleNamespace(dir=tmp_path))
+    app = server.app
+    if entrypoint == 'pipeline_api':
+        from ideogen_pipeline.api import app
+    client = TestClient(app)
+    path = '/api/jobs/job/edits'
+    draft = {'start': 0, 'end': 10, 'caption_preset': 'dylan'}
+    _, initial = store.edit_snapshot(tmp_path, 0, draft)
+    first = client.put(path, json={'0': draft}, headers={'If-Match': initial})
+    assert first.status_code == 200
+    revision = first.json()['edit_revision']
+    assert revision != initial
+    assert client.put(path, json={'1': {'start': 1, 'end': 3}}).status_code == 200
+    refreshed = client.put(path, json={'0': {'caption_preset': 'documentary'}}, headers={'If-Match': revision})
+    assert refreshed.status_code == 200
+    before = store.path_for(tmp_path).read_bytes()
+    stale = client.put(path, json={'0': {**draft, 'camera_mode': 'locked'}}, headers={'If-Match': revision})
+    assert stale.status_code == 412
+    assert store.path_for(tmp_path).read_bytes() == before
+    latest, etag = store.edit_snapshot(tmp_path, 0, draft)
+    assert etag == refreshed.json()['edit_revision']
+    assert latest.caption_preset == 'documentary'
+    assert latest.camera_mode is None
+
+    def save_camera(mode):
+        return client.put(path, json={'0': {'camera_mode': mode}}, headers={'If-Match': etag})
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(executor.map(save_camera, ('locked', 'pan')))
+    assert sorted(response.status_code for response in responses) == [200, 412]
+    winner = next(response for response in responses if response.status_code == 200)
+    assert store.edit_snapshot(tmp_path, 0, draft)[1] == winner.json()['edit_revision']
 
 
 @pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api', 'cli'])

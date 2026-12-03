@@ -227,7 +227,10 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
         (job.dir / f"{name}.json").write_text(json.dumps({"data": data}))
     edit = ClipEdit(start=0, end=2, caption_preset="documentary", overlays=[Overlay(id="ov", query="", image_path=str(logo),
                                                        start=.2, end=1.8, x=.1, y=.2, scale=.3)])
-    monkeypatch.setattr(manual_render.store, "edit_for_clip", lambda *_: edit)
+    manual_render.store.save(job.dir, {"0": edit})
+    _, revision = manual_render.store.edit_snapshot(job.dir, 0, stages["score"]["clips"][0])
+    edit_snapshot = manual_render.snapshot_edit_for_render(job.dir, 0, revision)
+    manual_render.store.merge_patch(job.dir, {"0": {"caption_preset": "dylan", "overlays": []}})
     monkeypatch.setattr(manual_render, "_trajectory_for", lambda *_: pytest.fail("Published camera should be reused"))
     monkeypatch.setattr(manual_render.ffmpeg_bin, "supports_captions", lambda: True)
     monkeypatch.setattr(manual_render.ass_mod, "emoji_probe", lambda: False)
@@ -238,7 +241,7 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
 
     monkeypatch.setattr(renderer, "render_timeline", render)
     monkeypatch.setattr(renderer, "verify_output", lambda *_: {"ok": True, "duration": 2})
-    result = manual_render.render_clip_edit(job.dir, 0, lambda *_: None)
+    result = manual_render.render_clip_edit(job.dir, 0, lambda *_: None, edit_snapshot=edit_snapshot)
     assert result["edit_timeline"]
     assert calls[0]["tracks"]["overlay"][0]["id"] == "ov"
     assert calls[0]["layout_plan"]["events"][0]["layout_id"] == "split_top_broll"

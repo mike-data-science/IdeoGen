@@ -261,6 +261,16 @@ def caption_intervals(chunk, mode, style):
         yield index, start, end if end > start else start + .04, active
 
 
+def caption_position_intervals(start, end, style):
+    windows = (style or {}).get("layout_positions") or []
+    boundaries = sorted({start, end, *[time for window in windows
+                                       for time in (window["start_s"], window["end_s"]) if start < time < end]})
+    for first, last in zip(boundaries, boundaries[1:]):
+        position = next((window["position"] for window in windows
+                         if window["start_s"] <= first < window["end_s"]), None)
+        yield first, last, position
+
+
 def _emphasis_rank(w):
     token=w.text.casefold().strip(".,!?;:")
     return (4 if _NUMERIC.search(w.text) else 3 if token in {"not","never","no","but","instead","without"}
@@ -467,13 +477,9 @@ def build_ass(
                 words_text = text.split(" ")
                 words_text.insert(len(words_text) // 2, r"\N")
                 text = " ".join(words_text)
-            windows = (style or {}).get("layout_positions") or []
-            boundaries = sorted({start,end,*[t for w in windows for t in (w['start_s'],w['end_s']) if start<t<end]})
-            for a,b in zip(boundaries,boundaries[1:]):
-                window = next((w for w in windows if w['start_s']<=a<w['end_s']),None)
+            for a, b, pos in caption_position_intervals(start, end, style):
                 tag = position_tag
-                if window:
-                    pos=window['position']
+                if pos is not None:
                     tag=f"{{\\an2\\pos({round(pos['x']*PLAY_RES_X)},{round(pos['y']*PLAY_RES_Y)})}}"
                 lines.append(f"Dialogue: 0,{_fmt_time(a)},{_fmt_time(b)},Cap,,0,0,0,{tag+text}\n")
 
