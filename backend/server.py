@@ -1249,12 +1249,14 @@ async def edit_tool(job_id: str, edit_cmd: str, body: dict | None = None):
         context = rc.context_for_clip(job_dir, clip)
         return {"ok": True, **context, "media_url": _source_media_url(job_dir, context.get("media_path"))}
 
-    if edit_cmd == "pause-preview":
-        from ideogen_pipeline.edits.render_clip import preview_pause_cuts
+    if edit_cmd in {"pause-preview", "framing-preview", "caption-preview"}:
+        from ideogen_pipeline.edits import render_clip as rc
+        preview_fn = {"pause-preview": rc.preview_pause_cuts, "framing-preview": rc.preview_framing,
+                      "caption-preview": rc.preview_caption_cues}[edit_cmd]
         try:
-            preview = await asyncio.to_thread(preview_pause_cuts, job_dir, body)
+            preview = await asyncio.to_thread(preview_fn, job_dir, body)
         except FileNotFoundError as exc:
-            raise HTTPException(409, "Source analysis is unavailable for the pause preview.") from exc
+            raise HTTPException(409, "Source analysis is unavailable for this preview.") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         return {"ok": True, **preview}

@@ -22,7 +22,7 @@ from ..render import ffmpeg_bin, renderer
 from . import store
 from .timeline import (
     ClipEdit, TimeRemap, detect_dead_space, migrate_pause_choices, removed_ranges,
-    resolve_edit_ranges,
+    resolve_edit_ranges, same_source_ranges,
 )
 from .caption_corrections import apply_corrections
 from .render_publication import new_render_paths, publish_render_entry
@@ -152,9 +152,11 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     migrate_pause_choices(edit, cuts)
 
     trajectory = None
+    run_camera_mode = "cut"
     camera_path = job_dir / "camera.json"
     if camera_path.exists():
         cam = json.loads(camera_path.read_text())["data"]
+        run_camera_mode = (cam.get("camera_settings") or {}).get("speaker_change") or run_camera_mode
         traj_file = cam.get("trajectories", {}).get(str(moment_index))
         if traj_file:
             trajectory_path = project_artifact(job_dir,traj_file)
@@ -223,12 +225,18 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         review_start = min(row[0] for row in saved_ranges)/1000
         review_end = max(row[1] for row in saved_ranges)/1000
     review_words = [dict(word) for word in all_words if word['end'] > review_start and word['start'] < review_end]
+    pause_preview = _pause_preview(edit, all_words, events['timeline'], cuts=cuts)
+    published_camera = _published_camera(tl_doc, pause_preview['ranges'], edit.camera_mode)
     return {
         "clip_index": clip_idx,
         "window": {"start": win_a, "end": win_b},
         "media_path": ingest["media_path"],
         "probe": {"width": ingest["probe"]["width"], "height": ingest["probe"]["height"]},
         "trajectory": trajectory,
+        "published_framing": ({"fps": published_camera.get("fps", 25), "frames": published_camera["frames"],
+                               "source_start": edit.start, "source_end": edit.end, "clock": "output"}
+                              if published_camera is not None else None),
+        "run_camera_mode": run_camera_mode,
         "source_duration": duration,
         "edit": edit.to_json(),
         "words": words,
@@ -236,7 +244,7 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         "rms_grid": grid,
         "events": clip_events,
         "auto_cuts": cuts,
-        "pause_preview": _pause_preview(edit, all_words, events['timeline'], cuts=cuts),
+        "pause_preview": pause_preview,
         "ai_edit_plan": ai_edit_plan,
         "edit_timeline": edit_timeline_data,
         "caption_style": caption_style,
@@ -256,16 +264,49 @@ def _camera_needs_redirect(job_dir: Path, clip_idx: int, edit: ClipEdit, score_c
     return False
 
 
+def _cached_framing(job_dir: Path, edit: ClipEdit, settings: config.Settings, style: str, probe: dict,
+                    *, camera_settings: dict | None = None, fps: float = 25) -> dict:
+    from ..clipping_styles import cached_camera
+
+    analysis = _load_stage(job_dir, "source_analysis") if (job_dir / "source_analysis.json").is_file() else {}
+    camera_settings = camera_settings or {}
+    return cached_camera(
+        analysis, [(edit.start, edit.end)], probe['width'], probe['height'],
+        style=style, speaker_change=edit.camera_mode or camera_settings.get("speaker_change") or settings.camera.speaker_change,
+        pan_duration_s=camera_settings.get("pan_duration_s", settings.camera.pan_duration_s), fps=fps,
+    )
+
+
+def preview_framing(job_dir: Path, draft: dict) -> dict:
+    """Preview a camera choice using checkpoints only, even for a legacy job."""
+    edit = ClipEdit.from_json(draft)
+    probe = _load_stage(job_dir, "ingest")["probe"]
+    if edit.end > float(probe["duration_sec"]):
+        raise ValueError("Clip selection exceeds the source duration")
+    settings_path = job_dir / "settings.json"
+    settings = config.Settings.from_json(json.loads(settings_path.read_bytes())) if settings_path.is_file() else config.Settings()
+    camera = _load_stage(job_dir, "camera") if (job_dir / "camera.json").is_file() else {}
+    fps = min(25, 6000 / (edit.end - edit.start))
+    camera = _cached_framing(job_dir, edit, settings, camera.get("clipping_style") or "talking_head", probe,
+                             camera_settings=camera.get("camera_settings"), fps=fps)
+    return {"trajectory": {
+        "fps": camera["fps"], "frames": camera["frames"],
+        "source_start": edit.start, "source_end": edit.end, "clock": "source",
+    }}
+
+
 def _trajectory_for(job_dir: Path, clip_idx: int, edit: ClipEdit, score_clip: dict, settings: config.Settings, emit) -> dict:
     camera_path = job_dir / "camera.json"
-    if camera_path.is_file() and _load_stage(job_dir, "camera").get("clipping_style"):
-        from ..clipping_styles import cached_camera
+    camera = _load_stage(job_dir, "camera") if camera_path.is_file() else {}
+    if style := camera.get("clipping_style"):
         ingest = _load_stage(job_dir, "ingest")
-        analysis = _load_stage(job_dir, "source_analysis") if (job_dir / "source_analysis.json").is_file() else {}
-        return cached_camera(analysis, [(edit.start,edit.end)], ingest['probe']['width'], ingest['probe']['height'])
+        return _cached_framing(job_dir, edit, settings, style, ingest["probe"],
+                               camera_settings=camera.get("camera_settings"))
     if not _camera_needs_redirect(job_dir, clip_idx, edit, score_clip):
-        traj_path = _load_stage(job_dir, "camera")["trajectories"][str(source_index_for_output(job_dir,clip_idx))]
-        return json.loads(_artifact_path(job_dir, traj_path).read_bytes())
+        traj_path = camera["trajectories"][str(source_index_for_output(job_dir,clip_idx))]
+        saved = json.loads(_artifact_path(job_dir, traj_path).read_bytes())
+        if (edit.camera_mode or settings.camera.speaker_change) != "locked" or (saved.get("meta") or {}).get("speaker_change") == "locked":
+            return saved
 
     emit(-1, "Re-directing camera for new bounds…")
     import numpy as np
@@ -299,7 +340,83 @@ def _trajectory_for(job_dir: Path, clip_idx: int, edit: ClipEdit, score_clip: di
         np.asarray(curves["dynamics"], dtype=float), float(curves["grid_sec"]),
         edit.start, edit.end, src_w, src_h, cam_settings,
     )
-    return {"fps": traj.fps, "frames": traj.frames, "cuts": traj.cuts, "punches": traj.punches}
+    return {"fps": traj.fps, "frames": traj.frames, "cuts": traj.cuts, "punches": traj.punches, "meta": traj.meta}
+
+
+def _published_camera(previous: dict, ranges: list[tuple[float, float]], mode: str | None) -> dict | None:
+    if not same_source_ranges(previous, ranges) or previous.get("camera_edit_mode") != mode:
+        return None
+    # Older manual exports recorded neither the selected camera mode nor its default.
+    if "camera_edit_mode" not in previous and "caption_corrections" in previous:
+        return None
+    videos = (previous.get("tracks") or {}).get("video") or []
+    camera = videos[0].get("camera") if videos and isinstance(videos[0], dict) else None
+    if isinstance(camera, dict) and isinstance(camera.get("frames"), list) and camera["frames"]:
+        if mode is not None and (camera.get("meta") or {}).get("speaker_change") != mode:
+            return None
+        return copy.deepcopy(camera)
+    return None
+
+
+def _edited_caption_words(diarize: dict, edit: ClipEdit, remap: TimeRemap, curves: dict, clip: dict):
+    source_words = [
+        {**word, "speaker": word.get("speaker", segment.get("speaker"))}
+        for segment in diarize["segments"]
+        for word in segment.get("words", [])
+        if edit.start <= word["start"] < edit.end
+    ]
+    corrected, audit = apply_corrections(source_words, edit.caption_corrections)
+    # Measure emphasis on the original source clock before removing pauses.
+    source = [ass_mod.Word(text=w["word"], start=w["start"] - edit.start,
+                           end=w["end"] - edit.start, speaker=w.get("speaker")) for w in source_words]
+    ass_mod.mark_emphasis(source, curves["rms"], float(curves["grid_sec"]), clip_start=edit.start,
+                         hook_terms=str((clip.get("clip_plan") or {}).get("hook_text") or "").split())
+    for word, weighted in zip(corrected, source):
+        word["emphasized"] = weighted.emphasized
+    output = [ass_mod.Word(text=w["word"], start=w["start"], end=w["end"], speaker=w.get("speaker"),
+                           emphasized=w["emphasized"]) for w in remap.remap_words(corrected)]
+    return output, audit
+
+
+def preview_caption_cues(job_dir: Path, draft: dict) -> dict:
+    edit = ClipEdit.from_json(draft)
+    clip_idx = draft.get("clip", 0)
+    if type(clip_idx) is not int or clip_idx < 0:
+        raise ValueError("Clip index must be nonnegative")
+    if edit.end > float(_load_stage(job_dir, "ingest")["probe"]["duration_sec"]):
+        raise ValueError("Clip selection exceeds the source duration")
+    previous = _previous_edit_timeline(job_dir, clip_idx, edit)
+    tracks = previous.get("tracks") or {}
+    run_config = previous.get("generation_config_snapshot") or {}
+    if ("captions" in tracks and not tracks["captions"]) or (run_config.get("captions") or {}).get("enabled") is False:
+        return {"style": None, "cues": []}
+    diarize = _load_stage(job_dir, "diarize")
+    events = _load_stage(job_dir, "events")
+    saved_ranges = (previous.get("edit_decisions") or {}).get("retained_ranges_ms")
+    ranges, _ = resolve_edit_ranges(edit, _source_words(diarize), events["timeline"], saved_ranges)
+    remap = TimeRemap(ranges)
+    saved_style = (tracks.get("captions") or [{}])[0].get("style")
+    style = copy.deepcopy(saved_style or edit_timeline.resolve_caption_style(run_config))
+    if not same_source_ranges(previous, ranges):
+        style.pop("layout_positions", None)
+    if edit.caption_preset:
+        preview = {"duration_ms": round(remap.output_duration * 1000), "tracks": {"captions": [{"style": style}]}}
+        edit_timeline.apply_caption_preset_override(preview, edit.caption_preset)
+        style = preview["tracks"]["captions"][0]["style"]
+    style["duration_s"] = remap.output_duration
+    score = _load_stage(job_dir, "score")["clips"]
+    moment = source_index_for_output(job_dir, clip_idx)
+    if not 0 <= moment < len(score):
+        raise ValueError("Clip selection does not exist")
+    curves = json.loads(_artifact_path(job_dir, events["curves_path"]).read_bytes())
+    words, _ = _edited_caption_words(diarize, edit, remap, curves, score[moment])
+    mode = style.get("display_mode", "one-word")
+    cues = []
+    for chunk in ass_mod.caption_chunks(words, style, mode):
+        text = [word.text for word in chunk.words]
+        for _, start, end, active in ass_mod.caption_intervals(chunk, mode, style):
+            cues.append({"start": start, "end": end, "words": text, "active": active})
+    return {"style": style, "cues": cues}
 
 
 def _manual_overlay_track(job_dir: Path, edit: ClipEdit, duration_ms: int) -> list[dict]:
@@ -347,40 +464,23 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     manual_overlays = _manual_overlay_track(job_dir, edit, round(sum(b - a for a, b in ranges) * 1000))
 
     # --- camera -------------------------------------------------------------
-    trajectory = _trajectory_for(job_dir, clip_idx, edit, clip, settings, emit)
-    fps = float(trajectory.get("fps", 25))
-    # Trajectory frames start at edit.start whether reused (bounds unchanged
-    # → edit.start == run start) or freshly re-directed for new bounds.
-    frames = remap.remap_trajectory(trajectory["frames"], fps, edit.start)
+    published_camera = _published_camera(previous, ranges, edit.camera_mode)
+    if published_camera is not None:
+        trajectory = copy.deepcopy(published_camera)
+    else:
+        trajectory = _trajectory_for(job_dir, clip_idx, edit, clip, settings, emit)
+        fps = float(trajectory.get("fps", 25))
+        trajectory = {
+            **trajectory,
+            "frames": remap.remap_trajectory(trajectory["frames"], fps, edit.start),
+            "cuts": remap.remap_cuts(trajectory.get("cuts") or [], fps, edit.start),
+        }
 
     src_w, src_h = int(ingest["probe"]["width"]), int(ingest["probe"]["height"])
 
     # --- captions (remapped) ------------------------------------------------
-    words_src = [
-        {"word": w["word"], "start": w["start"], "end": w["end"], "speaker":w.get("speaker",seg.get("speaker"))}
-        for seg in diarize["segments"]
-        for w in seg.get("words", [])
-        if edit.start <= w["start"] < edit.end
-    ]
-    corrected_words,correction_audit=apply_corrections(words_src,edit.caption_corrections)
-    words_out = remap.remap_words(corrected_words)
     curves = json.loads(_artifact_path(job_dir, events["curves_path"]).read_bytes())
-    cap_words = [ass_mod.Word(text=w["word"], start=w["start"], end=w["end"], speaker=w.get("speaker")) for w in words_out]
-    # Emphasis is a SOURCE-time property (per-word RMS in the original
-    # audio): mark it on source-timed copies, then carry each surviving
-    # word's flag across in order.
-    src_cap = [
-        ass_mod.Word(text=w["word"], start=w["start"] - edit.start, end=w["end"] - edit.start, speaker=w.get("speaker"))
-        for w in words_src
-    ]
-    ass_mod.mark_emphasis(src_cap, curves["rms"], float(curves["grid_sec"]), clip_start=edit.start, hook_terms=str((clip.get("clip_plan") or {}).get("hook_text") or "").split())
-    out_idx = 0
-    for w_src, w_flagged in zip(words_src, src_cap):
-        survives = remap.to_output((w_src["start"] + w_src["end"]) / 2) is not None
-        if survives and out_idx < len(cap_words):
-            cap_words[out_idx].emphasized = w_flagged.emphasized
-            cap_words[out_idx].speaker = w_src.get("speaker")
-            out_idx += 1
+    cap_words, correction_audit = _edited_caption_words(diarize, edit, remap, curves, clip)
 
     clip_events_out = []
     for e in events["timeline"]:
@@ -412,17 +512,18 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         saved = generation_config.get_project_config(job_dir.name)
         run_config = saved.get("saved_resolved_config") or saved["resolved_config"]
     edited_config = copy.deepcopy(run_config)
-    if edit.caption_preset:
-        edited_config.setdefault("captions", {})["preset_id"] = edit.caption_preset
-    preset = (edited_config.get("captions") or {}).get("preset_id") or preset
+    if edit.camera_mode:
+        edited_config.setdefault("user_overrides", {}).setdefault("manual_choices", {})["camera"] = True
+    preset = edit.caption_preset or (edited_config.get("captions") or {}).get("preset_id") or preset
+    analysis = _load_stage(job_dir, "source_analysis") if (job_dir / "source_analysis.json").is_file() else {}
     timeline_document = edit_timeline.resolve_timeline(
         config=edited_config, media_path=ingest["media_path"], clip_start=edit.start, clip_end=edit.end,
         retained_ranges=ranges, words=cap_words, events=clip_events_out,
-        trajectory={**trajectory, "frames": frames}, source_job_id=job_dir.name,
+        trajectory=trajectory, source_job_id=job_dir.name,
         generation_run_id=previous.get("generation_run_id"),
         candidate_id=clip.get("candidate_id"), clip_plan=clip.get("clip_plan") or {"hook_text": clip.get("headline"), "provenance": {"source": "legacy_deep_pass"}},
         executed_removals=executed_removals,
-        face_observations=(_load_stage(job_dir, "source_analysis").get("raw_visual_observations") if (job_dir / "source_analysis.json").is_file() else None),
+        face_observations=analysis.get("raw_visual_observations"),
         source_width=src_w, source_height=src_h,
         lufs_target=settings.lufs_target, true_peak_db=settings.true_peak_db,
         project_dir=job_dir,
@@ -431,28 +532,53 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     clipping_style = (edited_config.get("layout") or {}).get("clipping_style")
     layout = None
     if clipping_style:
-        from ..clipping_styles import apply_layout_plan, build_layout_plan, compose_camera_trajectory
-        analysis = _load_stage(job_dir, "source_analysis") if (job_dir / "source_analysis.json").is_file() else {}
-        broll = edited_config.get("broll") or {}
-        layout = build_layout_plan(requested=clipping_style, media=ingest["media_path"], ranges=ranges,
-            segments=diarize["segments"], analysis=analysis, words=cap_words, events=clip_events_out,
-            assets=local_broll_artifacts(job_dir, broll.get("local_assets") or []),
-            clip_plan=clip.get("clip_plan"), behavior=(edited_config.get('layout') or {}).get('layout_behavior','automatic'), allow_broll=broll.get('mode')!='off')
-        timeline_document['tracks']['video'][0]['camera'] = compose_camera_trajectory(
-            timeline_document['tracks']['video'][0].get('camera'),
-            beats_output_s=layout.get('meaningful_beats_s') or (),
-            src_w=src_w, src_h=src_h, fallback_ranges=ranges, fallback_analysis=analysis, style=layout['style_id'],
-        )
+        from ..clipping_styles import apply_layout_plan, build_layout_plan, compose_camera_trajectory, restore_published_layout
+        layout = restore_published_layout(previous, ranges, job_dir=job_dir, media=ingest["media_path"])
+        if layout is None:
+            broll = edited_config.get("broll") or {}
+            layout = build_layout_plan(requested=clipping_style, media=ingest["media_path"], ranges=ranges,
+                segments=diarize["segments"], analysis=analysis, words=cap_words, events=clip_events_out,
+                assets=local_broll_artifacts(job_dir, broll.get("local_assets") or []),
+                clip_plan=clip.get("clip_plan"), behavior=(edited_config.get('layout') or {}).get('layout_behavior','automatic'), allow_broll=broll.get('mode')!='off')
+        if published_camera is None:
+            timeline_document['tracks']['video'][0]['camera'] = compose_camera_trajectory(
+                timeline_document['tracks']['video'][0].get('camera'),
+                beats_output_s=layout.get('meaningful_beats_s') or (),
+                src_w=src_w, src_h=src_h, fallback_ranges=ranges, fallback_analysis=analysis, style=layout['style_id'],
+            )
         apply_layout_plan(timeline_document,layout,fast=(edited_config.get("layout") or {}).get("render_profile")=="fast")
     timeline_document["generation_config_snapshot"] = run_config
     timeline_document["created_at"] = previous.get("created_at") or datetime.now(timezone.utc).isoformat()
-    if edit.caption_preset and timeline_document["tracks"]["captions"]:
-        timeline_document["tracks"]["captions"][0]["provenance"] = {"source": "user"}
     if manual_overlays:
         timeline_document["tracks"]["overlay"].extend(manual_overlays)
     previous_audio = previous.get("editorial_decisions") or {}
     tracks = previous.get("tracks") or {}
     overrides = edited_config.get("user_overrides") or {}
+    gaming = (edited_config.get('layout') or {}).get('gaming_split')
+    if gaming is not None:
+        from ..gaming_split import attach
+        attach(timeline_document, gaming, project_dir=job_dir)
+    if published_camera is not None:
+        timeline_document["tracks"]["video"][0]["camera"] = published_camera
+    timeline_document["camera_edit_mode"] = edit.camera_mode
+    if edit.caption_preset:
+        edit_timeline.apply_caption_preset_override(timeline_document, edit.caption_preset)
+    if "callouts_scheduled" in previous_audio or overrides.get("enable_visual_callouts") is True:
+        from ..visual_callouts import build_visual_callouts
+
+        evidence = analysis
+        if not evidence and (job_dir / "clipping_evidence.json").is_file():
+            evidence = _load_stage(job_dir, "clipping_evidence")
+        build_visual_callouts(
+            timeline=timeline_document, story_semantics=evidence.get("story_semantics"),
+            source_words=all_words, retained_ranges=ranges, out_dir=timeline_path.parent,
+            enabled=overrides.get("enable_visual_callouts", True) is not False,
+            asset_stem=render_paths["out_path"].stem,
+        )
+        if previous_audio.get("callouts_scheduled") and not evidence.get("story_semantics"):
+            timeline_document["editorial_decisions"]["callouts_rejected"].append(
+                {"reason": "source_evidence_unavailable"},
+            )
     has_sound_plan = (
         "sfx_scheduled" in previous_audio or "sfx_suppressed" in previous_audio
         or bool(tracks.get("music") or tracks.get("sfx") or overrides.get("music_asset"))
@@ -464,10 +590,6 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
             timeline_document, cap_words, clip_events_out, project_dir=job_dir,
             beats_output_s=(layout or {}).get("meaningful_beats_s") or (),
         )
-    gaming = (edited_config.get('layout') or {}).get('gaming_split')
-    if gaming is not None:
-        from ..gaming_split import attach
-        attach(timeline_document, gaming, project_dir=job_dir)
     caption_items = timeline_document["tracks"]["captions"]
     headline_items = timeline_document["tracks"]["headline"]
     ass_path.write_text(ass_mod.build_ass(

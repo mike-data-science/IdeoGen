@@ -1,4 +1,4 @@
-import { demoCampaign, demoCampaigns, demoEditContext, demoJobs, demoLibrary, demoLifecycle, demoOverview, demoPausePreview, demoResults, demoWords, sampleId, samplePoster, sampleProject, sampleProjects, sampleVideo } from './data'
+import { demoCampaign, demoCampaigns, demoCaptionPreview, demoEditContext, demoFramingPreview, demoJobs, demoLibrary, demoLifecycle, demoOverview, demoPausePreview, demoResults, demoWords, sampleId, samplePoster, sampleProject, sampleProjects, sampleVideo } from './data'
 import type { LoopPlatform } from '../types'
 
 const modeKey = 'ideogen.design-demo.v1'
@@ -47,6 +47,8 @@ export function installDemoTransport() {
       if (method === 'GET' && action === 'generation-config') return json({ job_id: id, config: { config_version: 1, captions: { enabled: true, preset_id: 'dylan' }, layout: { clipping_style: 'talking_head' } }, resolved_config: {} })
       if (method === 'POST' && action === 'edit/context') return json(demoEditContext(id, index, edits.get(`${id}:${index}`)))
       if (method === 'POST' && action === 'edit/pause-preview') return json(demoPausePreview(body as Parameters<typeof demoPausePreview>[0]))
+      if (method === 'POST' && action === 'edit/framing-preview') return json(demoFramingPreview(body as Parameters<typeof demoFramingPreview>[0]))
+      if (method === 'POST' && action === 'edit/caption-preview') return json(demoCaptionPreview(index, body as Parameters<typeof demoCaptionPreview>[1]))
       if (method === 'GET' && /^clips\/\d+\/edit-data$/.test(action)) return json(demoEditContext(id,Number(action.split('/')[1])).edit_timeline)
       if (method === 'PUT' && action === 'edits') { Object.entries(body).forEach(([clip, edit]) => edits.set(`${id}:${clip}`, edit)); return json({ ok: true, demo: true }) }
       if (method === 'POST' && /^clips\/\d+\/feedback$/.test(action)) return json({ ok: true, feedback: { ...body, demo: true } })

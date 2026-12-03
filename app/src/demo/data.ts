@@ -1,5 +1,7 @@
 import type { Clip, JobResults, JobSummary, LoopOverview, LoopPlatform, ProjectLifecycle } from '../types'
 import { DEFAULT_CAPTION_PRESET } from '../creativePresets'
+import { correctedCaption, type CaptionCorrection } from '../components/captionCorrections'
+import { projectSourceTime } from '../design-system/editEvidence'
 
 const now = Math.floor(Date.now() / 1000)
 export const sampleProjects = [
@@ -67,6 +69,23 @@ export function demoPausePreview(edit: SampleBounds) {
   const ranges = edit.cut_policy === 'inherit' && edit.retained_ranges?.length
     ? edit.retained_ranges : [[edit.start, edit.end]]
   return { ranges, cuts: [] }
+}
+
+export function demoFramingPreview(edit: SampleBounds) {
+  return { trajectory: { fps: 25, frames: [[328, 0, 304, 540]],
+    source_start: edit.start, source_end: edit.end, clock: 'source' } }
+}
+
+export function demoCaptionPreview(index: number, edit: SampleBounds & { caption_corrections?: CaptionCorrection[] }) {
+  const ranges = demoPausePreview(edit).ranges.map(([start, end]) => [start, end] as const)
+  const cues = demoWords(index).flatMap(word => {
+    const range = ranges.find(([start, end]) => word.start < end && word.end > start)
+    if (!range) return []
+    const start = projectSourceTime(Math.max(word.start, range[0]), ranges).time
+    const end = start + (Math.min(word.end, range[1]) - Math.max(word.start, range[0]))
+    return [{ start, end, words: [correctedCaption(word, edit.caption_corrections ?? [])], active: null }]
+  })
+  return { style: null, cues }
 }
 
 export function demoEditContext(id: string, index: number, savedEdit?: unknown) {

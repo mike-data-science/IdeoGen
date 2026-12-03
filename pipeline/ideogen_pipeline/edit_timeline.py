@@ -106,6 +106,24 @@ def resolve_caption_style(config: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def apply_caption_preset_override(timeline: dict, preset_id: str) -> None:
+    """Apply editor typography while retaining resolved caption placement."""
+    timeline["caption_preset_override"] = preset_id
+    layout = timeline.get("layout_plan")
+    if layout is not None:
+        layout["caption_preset_id"] = preset_id
+    for item in timeline["tracks"]["captions"]:
+        previous = item["style"]
+        style = resolve_caption_style({"captions": {"preset_id": preset_id}})
+        for field in ("position", "position_explicit", "alignment", "auto_position",
+                      "layout_positions", "placement_provenance"):
+            if field in previous:
+                style[field] = previous[field]
+        style["duration_s"] = timeline["duration_ms"] / 1000
+        item["style"] = style
+        item["provenance"] = {"source": "user"}
+
+
 def viewport_geometry(config: dict[str, Any]) -> dict[str, Any]:
     layout = config.get("layout") or {}
     overrides = config.get("user_overrides") or {}

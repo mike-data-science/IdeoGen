@@ -113,6 +113,101 @@ def test_pause_preview_after_trim_keeps_the_selected_source_pause(tmp_path, monk
     assert reopened['trajectory']['source_start'] == 0
     assert reopened['trajectory']['source_end'] == 13
 
+    published = tmp_path / 'published.json'
+    published.write_text(json.dumps({
+        'edit_decisions': {'retained_ranges_ms': [[2500, 7150], [11850, 13000]]},
+        'tracks': {'video': [{'camera': {'fps': 25, 'frames': [[20, 0, 608, 1080]]}}]},
+    }), encoding='utf-8')
+    (tmp_path / 'render.json').write_text(json.dumps({
+        'data': {'outputs': [{'clip': 0, 'edit_timeline': str(published)}]},
+    }), encoding='utf-8')
+    result = client.post(f'{url}/context', json={'clip': 0}).json()
+    assert result['published_framing']['clock'] == 'output'
+    assert result['published_framing']['frames'] == [[20, 0, 608, 1080]]
+
+
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api'])
+def test_framing_preview_reads_saved_analysis_without_video(tmp_path, monkeypatch, entrypoint):
+    def observation(time, x):
+        return {'timestamp': time, 'faces': [{'confidence': .99,
+                 'bbox': {'x': x, 'y': .2, 'width': .1, 'height': .3}}]}
+
+    stages = {
+        'ingest': {'media_path': str(tmp_path / 'absent.mp4'),
+                   'probe': {'duration_sec': 20, 'width': 1920, 'height': 1080}},
+        'camera': {'clipping_style': 'podcast_dynamic', 'camera_settings': {'speaker_change': 'pan'}},
+        'source_analysis': {'raw_visual_observations': [observation(4, .12), observation(5, .12),
+                                                         observation(6, .75), observation(7, .75)]},
+    }
+    for name, data in stages.items():
+        (tmp_path / f'{name}.json').write_text(json.dumps({'data': data}), encoding='utf-8')
+    export_frames = renderer._trajectory_for(
+        tmp_path, 0, ClipEdit(4, 8), {'start': 4, 'end': 8}, server.config.Settings(), lambda *_: None,
+    )['frames']
+    def forbidden(*args, **kwargs):
+        pytest.fail('Preview opened the render camera path')
+    monkeypatch.setattr(renderer, '_trajectory_for', forbidden)
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: SimpleNamespace(dir=tmp_path))
+    app = server.app
+    if entrypoint == 'pipeline_api':
+        from ideogen_pipeline.api import app
+    client = TestClient(app)
+    path = '/api/jobs/job/edit/framing-preview'
+    draft = {'start': 4, 'end': 8}
+    default = client.post(path, json=draft)
+    assert default.status_code == 200
+    pan = default.json()['trajectory']
+    locked = client.post(path, json={**draft, 'camera_mode': 'locked'}).json()['trajectory']
+    assert pan['clock'] == 'source' and (pan['source_start'], pan['source_end']) == (4, 8)
+    assert pan['frames'] == export_frames
+    assert len({tuple(frame) for frame in pan['frames']}) > 1
+    assert len({tuple(frame) for frame in locked['frames']}) == 1
+    assert client.post(path, json={**draft, 'end': 21}).status_code == 422
+    assert not store.path_for(tmp_path).exists()
+
+
+@pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api'])
+def test_caption_preview_uses_retained_words_and_corrected_output_time(tmp_path, monkeypatch, entrypoint):
+    published = tmp_path / 'published.json'
+    timeline = {
+        'edit_decisions': {'retained_ranges_ms': [[0, 2000], [5000, 8000]]},
+        'tracks': {'captions': [{'style': {'display_mode': 'one-word'}}]},
+    }
+    published.write_text(json.dumps(timeline), encoding='utf-8')
+    curves = tmp_path / 'curves.json'
+    curves.write_text('{"grid_sec": 1, "rms": []}', encoding='utf-8')
+    stages = {
+        'ingest': {'probe': {'duration_sec': 8}},
+        'diarize': {'segments': [{'words': [
+            {'word': 'first', 'start': 1.7, 'end': 2},
+            {'word': 'removed', 'start': 3, 'end': 3.5},
+            {'word': 'last', 'start': 5.2, 'end': 5.5},
+        ]}]},
+        'events': {'timeline': [], 'curves_path': str(curves)},
+        'score': {'clips': [{'start': 0, 'end': 8}]},
+        'render': {'outputs': [{'clip': 0, 'edit_timeline': str(published)}]},
+    }
+    for name, data in stages.items():
+        (tmp_path / f'{name}.json').write_text(json.dumps({'data': data}), encoding='utf-8')
+    monkeypatch.setattr(server.queue, 'get_job', lambda _: SimpleNamespace(dir=tmp_path))
+    app = server.app
+    if entrypoint == 'pipeline_api':
+        from ideogen_pipeline.api import app
+    client = TestClient(app)
+    draft = {'start': 0, 'end': 8, 'cut_policy': 'inherit', 'caption_corrections': [
+        {'original': 'last', 'replacement': 'corrected', 'start': 5.2, 'end': 5.5},
+    ]}
+    path = '/api/jobs/job/edit/caption-preview'
+    response = client.post(path, json=draft)
+    assert response.status_code == 200
+    cues = response.json()['cues']
+    assert [cue['words'] for cue in cues] == [['first'], ['corrected']]
+    assert cues[1]['start'] == pytest.approx(2.2)
+    timeline['tracks']['captions'] = []
+    published.write_text(json.dumps(timeline), encoding='utf-8')
+    assert client.post(path, json=draft).json() == {'ok': True, 'style': None, 'cues': []}
+    assert not store.path_for(tmp_path).exists()
+
 
 @pytest.mark.parametrize('entrypoint', ['backend', 'pipeline_api', 'cli'])
 def test_visual_suggestions_follow_published_playback_for_a_variant(tmp_path, monkeypatch, capsys, entrypoint):

@@ -179,8 +179,40 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
     music = assets / "bed.wav"
     music.write_bytes(b"audio metadata fixture")
     saved_ref = r"C:\old\jobs\previous-id\creative_assets\bed.wav"
-    generation_config.save_project_config(job.id, {"user_overrides": {"music_asset": saved_ref}})
-    monkeypatch.setattr("ideogen_pipeline.sound_design.ensure_sfx_assets", lambda **_: {})
+    config_record = generation_config.save_project_config(job.id, {
+        "layout": {"clipping_style": "split_broll", "template_id": "dylan_dna"},
+        "user_overrides": {"music_asset": saved_ref},
+    })
+    clips = job.dir / "clips"
+    clips.mkdir()
+    previous_timeline = clips / "clip_00.edit_timeline_v1.json"
+    previous_timeline.write_text(json.dumps({
+        "generation_config_snapshot": config_record["resolved_config"],
+        "edit_decisions": {"retained_ranges_ms": [[0, 2000]]},
+        "tracks": {"video": [{"camera": {
+            "fps": 25, "frames": [[12, 8, 320, 576]], "cuts": [],
+            "meta": {"test_join_treatment": True},
+        }}]},
+        "editorial_decisions": {"callouts_scheduled": [{"id": "stat-callout-1"}]},
+        "layout_plan": {
+            "style_id": "split_broll", "caption_preset_id": "creator", "fallback_reasons": [], "events": [{
+                "layout_id": "split_top_broll", "start_s": 0, "end_s": 2,
+                "secondary_media": {"asset": "overlay.png", "kind": "image", "provenance": {"source": "fixture"}},
+            }],
+        },
+    }), encoding="utf-8")
+    def plan_callouts(*, timeline, retained_ranges, asset_stem, **_):
+        assert retained_ranges == [(0, 2)] and "_edit_" in asset_stem
+        timeline["tracks"]["overlay"].append({
+            "id": "stat-callout-1", "start_ms": 900, "end_ms": 1800,
+            "provenance": {"source": "verified_transcript_callout_v1"},
+        })
+        timeline.setdefault("editorial_decisions", {}).update(callouts_rejected=[])
+
+    monkeypatch.setattr("ideogen_pipeline.visual_callouts.build_visual_callouts", plan_callouts)
+    monkeypatch.setattr("ideogen_pipeline.sound_design.ensure_sfx_assets", lambda **_: {
+        "callout_pop": {"duration_ms": 200, "default_gain_db": -16, "asset": str(music), "sha256": "fixture"},
+    })
     monkeypatch.setattr("ideogen_pipeline.render.loudness.normalize_final_mix", lambda *_: {"status": "fixture"})
     curves = job.dir / "curves.json"
     curves.write_text(json.dumps({"rms": [0.2] * 30, "grid_sec": .1}))
@@ -189,14 +221,14 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
         "diarize": {"segments": [{"words": [{"word": "hello", "start": .2, "end": .7}]}]},
         "events": {"timeline": [], "curves_path": str(curves)},
         "score": {"clips": [{"start": 0, "end": 2, "score": .8, "best_platform": "reels"}]},
-        "render": {"outputs": [{"clip": 0}]},
+        "render": {"outputs": [{"clip": 0, "edit_timeline": str(previous_timeline)}]},
     }
     for name, data in stages.items():
         (job.dir / f"{name}.json").write_text(json.dumps({"data": data}))
-    edit = ClipEdit(start=0, end=2, overlays=[Overlay(id="ov", query="", image_path=str(logo),
+    edit = ClipEdit(start=0, end=2, caption_preset="documentary", overlays=[Overlay(id="ov", query="", image_path=str(logo),
                                                        start=.2, end=1.8, x=.1, y=.2, scale=.3)])
     monkeypatch.setattr(manual_render.store, "edit_for_clip", lambda *_: edit)
-    monkeypatch.setattr(manual_render, "_trajectory_for", lambda *_: {"fps": 25, "frames": [[0, 0, 360, 640]] * 50})
+    monkeypatch.setattr(manual_render, "_trajectory_for", lambda *_: pytest.fail("Published camera should be reused"))
     monkeypatch.setattr(manual_render.ffmpeg_bin, "supports_captions", lambda: True)
     monkeypatch.setattr(manual_render.ass_mod, "emoji_probe", lambda: False)
     calls = []
@@ -209,11 +241,29 @@ def test_manual_edit_uses_same_timeline_and_renderer(tmp_path, monkeypatch):
     result = manual_render.render_clip_edit(job.dir, 0, lambda *_: None)
     assert result["edit_timeline"]
     assert calls[0]["tracks"]["overlay"][0]["id"] == "ov"
+    assert calls[0]["layout_plan"]["events"][0]["layout_id"] == "split_top_broll"
+    assert calls[0]["layout_plan"]["events"][0]["secondary_media"]["asset"] == str(logo.resolve())
+    camera = calls[0]["tracks"]["video"][0]["camera"]
+    assert camera["frames"] == [[12, 8, 320, 576]]
+    assert camera["meta"]["test_join_treatment"] is True
+    assert calls[0]["camera_edit_mode"] is None
+    expected = edit_timeline.resolve_caption_style({"captions": {"preset_id": "documentary"}})
+    caption_style = calls[0]["tracks"]["captions"][0]["style"]
+    for field in ("preset_id", "font", "uppercase", "display_mode"):
+        assert caption_style[field] == expected[field]
+    assert calls[0]["layout_plan"]["caption_preset_id"] == "documentary"
+    assert calls[0]["generation_config_snapshot"]["captions"]["preset_id"] != "documentary"
     assert calls[0]["tracks"]["music"][0]["asset"] == str(music.resolve())
+    assert calls[0]["tracks"]["sfx"][0]["trigger"] == "callout:stat-callout-1"
     assert calls[0]["generation_config_snapshot"]["user_overrides"]["music_asset"] == saved_ref
     assert calls[0]["final_audio_loudness"] == {"status": "fixture"}
     assert result["final_audio_loudness"] == {"status": "fixture"}
     assert json.loads(Path(result["edit_timeline"]).read_text()) == calls[0]
+
+    from ideogen_pipeline.clipping_styles import conservative_fallback
+    conservative_fallback(calls[0], "fixture fallback")
+    assert calls[0]["tracks"]["captions"][0]["style"]["font"] == expected["font"]
+    assert calls[0]["layout_plan"]["caption_preset_id"] == "documentary"
 
 
 def test_audio_track_gain_and_fades_reach_filter_graph(tmp_path, monkeypatch):

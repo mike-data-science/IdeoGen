@@ -155,9 +155,11 @@ class RenderStage(Stage):
                         trajectory.get("cuts") or [], float(trajectory.get("fps", 25)), start,
                     ),
                 }
-            trajectory, visual_join_conflicts = apply_treatments(
-                trajectory, (visual_join or {}).get("joins") or [], src_w, src_h,
-            )
+            visual_join_conflicts = []
+            if (trajectory.get("meta") or {}).get("speaker_change") != "locked":
+                trajectory, visual_join_conflicts = apply_treatments(
+                    trajectory, (visual_join or {}).get("joins") or [], src_w, src_h,
+                )
             ctx.emit(i / max(1, len(variants)), f"Rendering clip {i + 1}/{len(variants)}…")
 
             # Words within the clip, clip-relative times.

@@ -157,6 +157,11 @@ class ClipEdit:
         )
 
 
+def same_source_ranges(timeline: dict, ranges: list[tuple[float, float]]) -> bool:
+    saved = (timeline.get('edit_decisions') or {}).get('retained_ranges_ms')
+    return saved == [[round(a * 1000), round(b * 1000)] for a, b in ranges]
+
+
 def validate_retained_ranges(ranges,start,end):
     if not isinstance(ranges,list) or not ranges or len(ranges)>1000:
         raise ValueError('Saved cuts must contain valid source intervals')

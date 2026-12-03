@@ -47,14 +47,30 @@ def choose_style(requested, segments, assets, transcript, story):
     return 'talking_head'
 
 
-def cached_camera(analysis, ranges, width, height, *, style='talking_head', fps=25, beats=()):
+def dominant_crop(frames, width):
+    """Choose a crop from the most sustained horizontal framing."""
+    buckets = {}
+    for frame in frames:
+        x, _, w, h = frame
+        bucket = round((x + w / 2) / max(1, width * .1))
+        count, representative = buckets.get(bucket, (0, frame))
+        if w * h > representative[2] * representative[3]:
+            representative = frame
+        buckets[bucket] = count + 1, representative
+    return max(buckets.values(), key=lambda item: item[0])[1]
+
+
+def cached_camera(analysis, ranges, width, height, *, style='talking_head', fps=25, beats=(),
+                  speaker_change=None, pan_duration_s=.6):
     """Sparse face evidence is used within 1.25s; unknown frames use a center crop."""
     duration=sum(b-a for a,b in ranges)
     portrait_w=min(width,height*9/16);portrait_h=min(height,width*16/9)
     center=[(width-portrait_w)/2,(height-portrait_h)/2,portrait_w,portrait_h]
     observations=[o for o in analysis.get('raw_visual_observations',[]) if any(a-1.25<=o.get('timestamp',-1)<=b+1.25 for a,b in ranges)]
     observations.sort(key=lambda o:o['timestamp'])
-    frames=[];last=center;face_frames=0;cuts=[];shot_cuts=[float(c.get('timestamp_ms',c.get('start_ms',0)))/1000 for c in (analysis.get('source_editing') or {}).get('cuts',[]) if c.get('confidence',0)>=.7]
+    frames=[];last=center;face_frames=0;cuts=[];supported=[]
+    shot_cuts=[float(c.get('timestamp_ms',c.get('start_ms',0)))/1000 for c in (analysis.get('source_editing') or {}).get('cuts',[]) if c.get('confidence',0)>=.7]
+    pan_step = 1 - math.exp(-3 / max(1, fps * pan_duration_s)) if speaker_change == 'pan' else .12
     for i in range(math.ceil(duration*fps)):
         t=source_time(i/fps,ranges)
         obs=min(observations,key=lambda o:abs(o['timestamp']-t),default=None)
@@ -67,21 +83,27 @@ def cached_camera(analysis, ranges, width, height, *, style='talking_head', fps=
                 target[0]=max(0,min(width-portrait_w,cx-portrait_w/2));face_frames+=1
                 # A 5% beat punch is allowed only if the recorded face still fits.
                 pulse=max((max(0,1-abs(i/fps-b)/1.2) for b in beats if b>=2),default=0)
-                if style in {'talking_head','podcast_dynamic'} and pulse:
+                if speaker_change != 'locked' and style in {'talking_head','podcast_dynamic'} and pulse:
                     factor=1+.05*pulse
                     nw,nh=portrait_w/factor,portrait_h/factor
                     ny=max(0,min(height-nh,(height-nh)/2))
                     nx=max(0,min(width-nw,cx-nw/2))
                     if nx<=box['x']*width-8 and nx+nw>=(box['x']+box['width'])*width+8 and ny<=box['y']*height-8 and ny+nh>=(box['y']+box['height'])*height+8:target=[nx,ny,nw,nh]
         at_cut=any(abs(t-c)<1/fps for c in shot_cuts) or (i and abs(source_time((i-1)/fps,ranges)+1/fps-t)>.1)
-        if i and at_cut:cuts.append(i)
-        # Never sweep across distant people; cut on a large change, ease small drift.
-        jump=abs(target[0]-last[0])>width*.18
-        current=target if not i or at_cut or jump else [last[k]+(target[k]-last[k])*.12 for k in range(4)]
-        if len(faces)==1 and face_frames and (current[0]>faces[0]['x']*width or current[0]+current[2]<(faces[0]['x']+faces[0]['width'])*width):current=target
+        threshold = .05 if speaker_change == 'cut' else .18
+        jump = speaker_change != 'pan' and abs(target[0] - last[0]) > width * threshold
+        if i and (at_cut or (speaker_change == 'cut' and jump)):
+            cuts.append(i)
+        current=target if not i or at_cut or jump else [last[k]+(target[k]-last[k])*pan_step for k in range(4)]
+        if speaker_change != 'pan' and len(faces)==1 and face_frames and (current[0]>faces[0]['x']*width or current[0]+current[2]<(faces[0]['x']+faces[0]['width'])*width):current=target
         frame=[int(v)//2*2 for v in current];frame[2]=max(2,min(width-frame[0],frame[2]));frame[3]=max(2,min(height-frame[1],frame[3]))
         frames.append(frame);last=current
-    return {'fps':fps,'frames':frames,'cuts':cuts,'meta':{'method':'cached_faces_v1','face_supported_frames':face_frames,'unknown_strategy':'center_crop','no_models':True}}
+        if speaker_change == 'locked' and len(faces) == 1 and target != center:
+            supported.append(frame)
+    if speaker_change == 'locked' and frames:
+        fixed = dominant_crop(supported or frames, width)
+        frames = [fixed.copy() for _ in frames]
+    return {'fps':fps,'frames':frames,'cuts':cuts,'meta':{'method':'cached_faces_v1','face_supported_frames':face_frames,'unknown_strategy':'center_crop','no_models':True,'speaker_change':speaker_change}}
 
 
 MAX_TOTAL_ZOOM = 1.12
@@ -140,6 +162,9 @@ def compose_camera_trajectory(
         return cached_camera(fallback_analysis or {}, ranges, src_w, src_h, style=style, beats=beats_output_s)
 
     traj = copy.deepcopy(base_trajectory)
+    if (traj.get("meta") or {}).get("speaker_change") == "locked":
+        beats_output_s = ()
+        joins = []
     fps = float(traj.get("fps") or 25.0)
     if joins:
         from .visual_join_treatment import apply_treatments
@@ -288,6 +313,44 @@ def build_layout_plan(*, requested, media, ranges, segments, analysis, words, ev
     for event in result:
         event.update(start_ms=round(event['start_s']*1000),end_ms=round(event['end_s']*1000),layout={'full_subject':'speaker_full','full_broll':'broll_full'}.get(event['layout_id'],'split' if event['layout_id'].startswith('split_') else event['layout_id']),secondary_asset_id=(event.get('secondary_media') or {}).get('asset_id') or (event.get('secondary_media') or {}).get('asset'))
     return {'schema_version':1,'requested_style':requested,'style_id':chosen,'caption_preset_id':STYLES[chosen]['caption_preset'],'events':result,'meaningful_beats_s':beats[:2],'fallback_reasons':fallback,'provenance':{'method':'cached_evidence_layout_v1','model_calls':0}}
+
+
+def restore_published_layout(previous, ranges, *, job_dir, media):
+    """Reuse output-time decisions only when their source mapping still matches."""
+    from .edits.timeline import same_source_ranges
+
+    saved = previous.get('layout_plan')
+    if not isinstance(saved, dict) or not saved.get('events'):
+        return None
+    if not same_source_ranges(previous, ranges):
+        return None
+
+    from . import config
+    from .artifact_paths import creative_asset, project_artifact
+
+    plan = copy.deepcopy(saved)
+    for event in plan['events']:
+        event['primary_media'] = {**(event.get('primary_media') or {}), 'asset': media}
+        if event['layout_id'] not in {'split_top_broll', 'split_bottom_broll', 'full_broll'}:
+            continue
+        secondary = event.get('secondary_media') or {}
+        reference = secondary.get('asset')
+        asset = creative_asset(job_dir, reference)
+        if asset is None and isinstance(reference, str) and '/pexels_v1/' in reference.replace('\\', '/'):
+            asset = project_artifact(config.cache_dir(), reference, preferred_directory='pexels_v1')
+        if asset is not None:
+            secondary['asset'] = str(asset)
+            event['secondary_media'] = secondary
+            if event.get('secondary_asset_id') == reference:
+                event['secondary_asset_id'] = str(asset)
+            continue
+        reason = 'Published B-roll file is missing; showing the speaker during this span'
+        event.update(layout_id='full_subject', layout='speaker_full', secondary_media=None,
+                     secondary_asset_id=None, reason=reason)
+        reasons = plan.setdefault('fallback_reasons', [])
+        if reason not in reasons:
+            reasons.append(reason)
+    return plan
 
 
 def validate_layout_plan(plan,duration):
@@ -442,4 +505,8 @@ def conservative_fallback(timeline, reason):
     plan['events'] = [{'start_s':0,'end_s':timeline['duration_ms']/1000,'layout_id':'full_subject',
                       'primary_media':{'asset':source['asset']},'secondary_media':None,
                       'reason':'Optional dynamic layout unavailable; conservative subject crop','confidence':None}]
-    return apply_layout_plan(timeline,plan)
+    resolved = apply_layout_plan(timeline, plan)
+    if preset_id := timeline.get('caption_preset_override'):
+        from .edit_timeline import apply_caption_preset_override
+        apply_caption_preset_override(resolved, preset_id)
+    return resolved

@@ -5,6 +5,7 @@ are transferred; unknown properties use ordinary IDEOGEN defaults.
 """
 from collections import Counter, defaultdict
 from copy import deepcopy
+import json
 from statistics import median
 
 from .calibration import digest, predictions, latest_reviews
@@ -211,7 +212,8 @@ def learned_template(profile):
         'warnings': ['Unknown font maps to a supported IDEOGEN font.', 'No reference wording, media, music or motion timestamps are copied.',
                      'Unreviewed measurements are preview-only.', 'Unsupported motion/audio preferences remain advisory.']}
     template['template_id'] = 'learned_' + digest(template)[:24]
-    return template
+    # Keep the compiled template identical to its persisted JSON representation.
+    return json.loads(json.dumps(template))
 
 
 def face_crop(width, height, ratio, faces, target_scale=None, target_position=None):
@@ -301,15 +303,20 @@ def apply_style_timeline(timeline, template, *, preview=False, faces=(), observa
             video['viewport'].pop('crop', None)
             existing_cam = video.get('camera') or {}
             existing_frames = existing_cam.get('frames') or []
-            has_authoritative_tracking = (
+            camera_meta = existing_cam.get('meta') or {}
+            preserve_camera_mode = bool(existing_frames and (
+                camera_meta.get('speaker_change') == 'locked' or
+                manual.get('camera') and camera_meta.get('speaker_change') in {'cut', 'pan'}
+            ))
+            has_authoritative_tracking = preserve_camera_mode or (
                 len(existing_frames) > 1
-                and (existing_cam.get('meta') or {}).get('method') not in {'explicit_source_crop', 'learned_face_geometry', 'cached_faces_v1'}
+                and camera_meta.get('method') not in {'explicit_source_crop', 'learned_face_geometry', 'cached_faces_v1'}
             )
             if has_authoritative_tracking:
                 from ..clipping_styles import compose_camera_trajectory, MAX_TOTAL_ZOOM
                 rate = _preference(template['motion_preferences']['observed']['punch_ins_per_10s'])
                 peaks = []
-                if isinstance(rate, (int, float)) and not manual.get('camera') and not manual.get('motion'):
+                if isinstance(rate, (int, float)) and not preserve_camera_mode and not manual.get('camera') and not manual.get('motion'):
                     limit = min(6, round(min(2., rate)*timeline['duration_ms']/10000))
                     for t in (timeline.get('layout_plan') or {}).get('meaningful_beats_s') or []:
                         if 1 <= t <= timeline['duration_ms']/1000-1 and all(abs(t-p) >= 4 for p in peaks): peaks.append(t)

@@ -87,6 +87,7 @@ def _extract_stat_claim(
         "label_text": label_text[:34],
         "source_start_ms": start_ms,
         "source_end_ms": max(start_ms + 300, end_ms),
+        "spoken_end_ms": end_ms,
         "min_word_score": round(min_score, 4),
         "effective_score_floor": 0.50 if (is_multilingual_unit and has_verbatim_digits) else MIN_WORD_SCORE,
         "semantic_unit_id": str(unit.get("semantic_unit_id") or ""),
@@ -178,25 +179,33 @@ def _extract_entity_concept(unit: dict[str, Any], source_words: list[dict[str, A
     text = str(unit.get("transcript") or "").strip()
     if not text:
         return None
+    u_start_ms = int(unit.get("start_ms") or 0)
+    u_end_ms = int(unit.get("end_ms") or 0)
+    tokens = []
+    cursor = 0
+    for word in source_words:
+        if round(float(word.get("end", 0)) * 1000) <= u_start_ms or round(float(word.get("start", 0)) * 1000) >= u_end_ms:
+            continue
+        token = str(word.get("word") or word.get("text") or "").strip()
+        if token:
+            tokens.append((token, cursor, cursor + len(token), word))
+            cursor += len(token) + 1
+    spoken = " ".join(token for token, _, _, _ in tokens)
     for pattern, filename, label in ENTITY_PATTERNS:
-        match = pattern.search(text)
-        if match:
+        mention = pattern.search(spoken) if pattern.search(text) else None
+        if mention:
             asset_path = ENTITY_ASSETS_DIR / filename
             if not asset_path.is_file():
                 continue
-            u_start_ms = int(unit.get("start_ms") or 0)
-            u_end_ms = int(unit.get("end_ms") or 0)
-            matched_words = [
-                w for w in source_words
-                if round(float(w.get("end", 0)) * 1000) > u_start_ms
-                and round(float(w.get("start", 0)) * 1000) < u_end_ms
-            ]
-            start_ms = round(float(matched_words[0]["start"]) * 1000) if matched_words else u_start_ms
+            matched_words = [word for _, a, b, word in tokens if a < mention.end() and b > mention.start()]
+            start_ms = round(float(matched_words[0]["start"]) * 1000)
+            end_ms = round(float(matched_words[-1]["end"]) * 1000)
             return {
                 "label": label,
                 "asset_path": str(asset_path),
                 "source_start_ms": start_ms,
                 "source_end_ms": start_ms + 2400,
+                "spoken_end_ms": end_ms,
                 "semantic_unit_id": str(unit.get("semantic_unit_id") or ""),
             }
     return None
@@ -242,6 +251,20 @@ def _choose_safe_callout_y(
     return None, (blocked[0][2] if blocked else "no_safe_vertical_band")
 
 
+def _speech_is_retained(start_ms, end_ms, ranges):
+    cursor = start_ms
+    for start, end in ranges:
+        a, b = round(start * 1000), round(end * 1000)
+        if b <= cursor:
+            continue
+        if a > cursor:
+            return False
+        cursor = b
+        if cursor >= end_ms:
+            return True
+    return False
+
+
 def build_visual_callouts(
     *,
     timeline: dict[str, Any],
@@ -251,6 +274,7 @@ def build_visual_callouts(
     out_dir: Path,
     clip_index: int = 0,
     enabled: bool = True,
+    asset_stem: str | None = None,
 ) -> dict[str, Any]:
     """Populate `timeline['tracks']['overlay']` with source-grounded stat callout cards and record rejections."""
     decisions = timeline.setdefault("editorial_decisions", {})
@@ -271,7 +295,7 @@ def build_visual_callouts(
         claim = _extract_stat_claim(unit, source_words)
         if not claim:
             ent = _extract_entity_concept(unit, source_words)
-            if ent:
+            if ent and _speech_is_retained(ent["source_start_ms"], ent["spoken_end_ms"], retained_ranges):
                 mapped = remap.remap_interval_ms(ent["source_start_ms"], ent["source_end_ms"])
                 if mapped:
                     out_start_ms, out_end_ms = mapped
@@ -308,8 +332,7 @@ def build_visual_callouts(
             })
             continue
 
-        mapped = remap.remap_interval_ms(claim["source_start_ms"], claim["source_end_ms"] + 1600)
-        if not mapped:
+        if not _speech_is_retained(claim["source_start_ms"], claim["spoken_end_ms"], retained_ranges):
             rejected.append({
                 "stat_text": claim["stat_text"],
                 "semantic_unit_id": claim["semantic_unit_id"],
@@ -317,6 +340,9 @@ def build_visual_callouts(
             })
             continue
 
+        mapped = remap.remap_interval_ms(claim["source_start_ms"], claim["source_end_ms"] + 1600)
+        if mapped is None:
+            continue
         out_start_ms, out_end_ms = mapped
         out_end_ms = min(duration_ms - 250, max(out_start_ms + 1400, min(out_end_ms, out_start_ms + 2400)))
         if out_start_ms < 600 or out_end_ms <= out_start_ms + 900:
@@ -344,7 +370,8 @@ def build_visual_callouts(
             continue
 
         digest = hashlib.sha1(f"{claim['stat_text']}:{claim['label_text']}".encode()).hexdigest()[:10]
-        card_path = out_dir / f"clip_{clip_index:02d}_callout_{len(accepted):02d}_{digest}.png"
+        stem = asset_stem or f"clip_{clip_index:02d}"
+        card_path = out_dir / f"{stem}_callout_{len(accepted):02d}_{digest}.png"
         render_callout_card_png(claim["stat_text"], claim["label_text"], card_path)
 
         overlay_item = {

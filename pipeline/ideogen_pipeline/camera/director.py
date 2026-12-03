@@ -288,8 +288,9 @@ def build_trajectory(
     # Fallback for faceless spans: centre crop.
     filled = [(t if t is not None else (0.5, 0.5)) for t in targets] or [(0.5, 0.5)] * n
 
-    cut_mode = getattr(getattr(camera, "camera", camera), "speaker_change", "cut") == "cut"
-    switch_cuts = switch_cut_frames(filled) if cut_mode else []
+    settings = getattr(camera, "camera", camera)
+    speaker_change = getattr(settings, "speaker_change", "cut")
+    switch_cuts = switch_cut_frames(filled) if speaker_change == "cut" else []
     shot_cuts = list(analysis.scene_cuts)
     all_cuts = sorted(set(switch_cuts + shot_cuts))
 
@@ -309,13 +310,12 @@ def build_trajectory(
         lock_zoom=getattr(getattr(camera, "camera", camera), "zoom_lock_per_scene", True),
     )
 
-    settings = getattr(camera, "camera", camera)
     punches = (
         punch_schedule(
             timeline, energy_dynamics, dynamics_grid, clip_start, clip_end,
             sensitivity=getattr(settings, "punch_in_sensitivity", 1.0),
         )
-        if getattr(settings, "punch_in", True)
+        if speaker_change != "locked" and getattr(settings, "punch_in", True)
         else []
     )
     env = punch_envelope(n, fps, punches)
@@ -336,6 +336,11 @@ def build_trajectory(
         y = min(max(0.0, cy - h / 2), src_h - h)
         frames.append([round(x, 2), round(y, 2), round(w, 2), round(h, 2)])
 
+    if speaker_change == "locked" and frames:
+        from ..clipping_styles import dominant_crop
+        fixed = dominant_crop(frames, src_w)
+        frames = [fixed.copy() for _ in frames]
+
     return Trajectory(
         fps=fps,
         frames=frames,
@@ -346,5 +351,6 @@ def build_trajectory(
             "speakers_canonical": {str(k): [round(v[0], 3), round(v[1], 3)] for k, v in canon.items()},
             "switch_cuts": len(switch_cuts),
             "shot_cuts": len(shot_cuts),
+            "speaker_change": speaker_change,
         },
     )

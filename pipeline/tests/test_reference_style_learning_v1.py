@@ -138,6 +138,25 @@ def test_speaker_changes_use_cached_faces_without_model_calls():
     assert len(cam['frames']) == 250
 
 
+@pytest.mark.parametrize("mode", ["locked", "pan"])
+def test_reference_style_respects_camera_mode_from_cached_evidence(mode):
+    tl = timeline()
+    tl['generation_config_snapshot']['user_overrides'] = {'manual_choices': {'camera': True}}
+    video = tl['tracks']['video'][0]
+    frame = [100, 0, 320, 576]
+    frames = [frame, frame if mode == 'locked' else [350, 0, 320, 576]]
+    video['camera'] = {'fps': 25, 'frames': frames, 'meta': {
+        'method': 'cached_faces_v1', 'speaker_change': mode,
+    }}
+    apply_style_timeline(tl, learned_template(profile()), observations=[{
+        'timestamp': 0, 'faces': [{'confidence': .95, 'bbox': {
+            'x': .7, 'y': .2, 'width': .1, 'height': .2,
+        }}],
+    }])
+    assert video['camera']['meta']['speaker_change'] == mode
+    assert len({tuple(frame) for frame in video['camera']['frames']}) == (1 if mode == 'locked' else 2)
+
+
 def test_clusters_need_repeated_support_and_do_not_merge_populations():
     entries = []
     for i, y in enumerate([.7, .7, .7, .9, .9, .9]):

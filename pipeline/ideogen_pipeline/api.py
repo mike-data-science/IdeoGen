@@ -349,11 +349,13 @@ async def edit_tool(job_id: str, edit_cmd: str, req: dict = None):
         clip = int(req.get("clip", 0))
         return {"ok": True, **rc.context_for_clip(job_dir, clip)}
 
-    if edit_cmd == "pause-preview":
+    if edit_cmd in {"pause-preview", "framing-preview", "caption-preview"}:
+        preview_fn = {"pause-preview": rc.preview_pause_cuts, "framing-preview": rc.preview_framing,
+                      "caption-preview": rc.preview_caption_cues}[edit_cmd]
         try:
-            preview = await asyncio.to_thread(rc.preview_pause_cuts, job_dir, req)
+            preview = await asyncio.to_thread(preview_fn, job_dir, req)
         except FileNotFoundError as exc:
-            raise HTTPException(status_code=409, detail="Source analysis is unavailable for the pause preview.") from exc
+            raise HTTPException(status_code=409, detail="Source analysis is unavailable for this preview.") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"ok": True, **preview}

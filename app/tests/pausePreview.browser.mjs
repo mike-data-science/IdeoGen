@@ -16,9 +16,13 @@ test('trim previews ignore late plans and keep overlay timing and project image 
     await page.evaluate(() => {
       const demoFetch = window.fetch.bind(window)
       window.pauseRequests = []
+      window.framingRequests = []
       window.fetch = async (input, init) => {
         if (String(input).endsWith('/edit/pause-preview')) {
           return new Promise(resolve => window.pauseRequests.push({ draft: JSON.parse(init.body), resolve }))
+        }
+        if (window.deferFraming && String(input).endsWith('/edit/framing-preview')) {
+          return new Promise(resolve => window.framingRequests.push({ draft: JSON.parse(init.body), resolve }))
         }
         const response = await demoFetch(input, init)
         if (!String(input).endsWith('/edit/context')) return response
@@ -36,6 +40,11 @@ test('trim previews ignore late plans and keep overlay timing and project image 
           cuts: [{ start: middle, end: middle + 1, active: true, kept: false, reason, kept_pause_indexes: [] }],
           ranges: [[draft.start, middle], [middle + 1, draft.end]],
         }), { status, headers: { 'Content-Type': 'application/json' } }))
+      }
+      window.finishFramingRequest = (index, x) => {
+        const { draft, resolve } = window.framingRequests[index]
+        resolve(Response.json({ trajectory: { fps: 25, frames: [[x, 0, 608, 1080]],
+          source_start: draft.start, source_end: draft.end, clock: 'source' } }))
       }
       location.hash = '#project/demo-conversation/clip/0/edit'
     })
@@ -119,6 +128,32 @@ test('trim previews ignore late plans and keep overlay timing and project image 
     await page.locator('[title="Recovered cut — click to keep"]').waitFor()
     assert.equal(await play.isEnabled(), true)
 
+    await page.evaluate(() => { window.deferFraming = true })
+    await page.getByRole('button', { name: 'Framing', exact: true }).click()
+    await page.getByRole('button', { name: 'Follow speaker', exact: true }).click()
+    await page.waitForFunction(() => window.framingRequests.length === 1)
+    await page.getByRole('button', { name: 'Fixed frame', exact: true }).click()
+    await page.waitForFunction(() => window.framingRequests.length === 2)
+    await page.evaluate(() => {
+      const video = document.querySelector('.monitor-src')
+      Object.defineProperties(video, { videoWidth: { value: 1920 }, videoHeight: { value: 1080 } })
+      video.currentTime = window.framingRequests[1].draft.start + 1
+      window.finishFramingRequest(1, 200)
+    })
+    await page.getByText('Framing preview from saved analysis').waitFor()
+    const expectedCrop = () => {
+      const stage = document.querySelector('.monitor-src-stage')
+      const video = document.querySelector('.monitor-src')
+      const matrix = new DOMMatrix(getComputedStyle(video).transform)
+      return Math.abs(matrix.e + 200 * stage.clientHeight / 1080) < .02
+    }
+    await page.waitForFunction(expectedCrop)
+    await page.evaluate(async () => {
+      window.finishFramingRequest(0, 100)
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    })
+    assert.equal(await page.evaluate(expectedCrop), true)
+
     const fixture = await page.evaluate(async () => {
       const { demoEditContext, demoJobs, demoResults } = await import('/src/demo/data.ts')
       return {
@@ -133,10 +168,18 @@ test('trim previews ignore late plans and keep overlay timing and project image 
       image_path: 'C:\\Old\\.ideogen\\jobs\\old-id\\overlays\\batch-a\\Imagine #1.png',
       start: 0, end: 4, x: .5, y: .04, scale: .38, animation: 'none', phrase: '',
     }]
+    fixture.context.pause_preview = { ranges: [[0, 2], [5, 30]], cuts: [] }
+    fixture.context.published_framing = {
+      fps: 1, frames: [50, 100, 150, 200].map(x => [x, 0, 608, 1080]),
+      source_start: 0, source_end: 30, clock: 'output',
+    }
     await page.route('**/api/**', async route => {
       const url = new URL(route.request().url())
       if (url.pathname.endsWith('/overlay-image')) {
         return route.fulfill({ status: 204 })
+      }
+      if (url.pathname.endsWith('/edit/caption-preview')) {
+        return route.fulfill({ json: { style: null, cues: [{ start: 2, end: 3, words: ['Surviving phrase'], active: null }] } })
       }
       const payload = url.pathname.endsWith('/edit/context') ? fixture.context
         : url.pathname.endsWith('/results') ? fixture.results
@@ -154,6 +197,18 @@ test('trim previews ignore late plans and keep overlay timing and project image 
     await visual.waitFor({ state: 'attached' })
     assert.equal(new URL(await visual.getAttribute('src'), base).href, image.href)
     assert.equal((await assetResponse).url(), image.href)
+    await page.locator('.monitor-src').evaluate(video => {
+      Object.defineProperties(video, { currentTime: { value: 5, writable: true }, videoWidth: { value: 1920 }, videoHeight: { value: 1080 } })
+    })
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('.monitor-src-stage')
+      const video = document.querySelector('.monitor-src')
+      return Math.abs(new DOMMatrix(getComputedStyle(video).transform).e + 150 * stage.clientHeight / 1080) < .02
+    })
+    const caption = page.locator('.monitor-live-caption')
+    await caption.getByText('Surviving phrase', { exact: true }).waitFor()
+    await page.locator('.monitor-src').evaluate(video => { video.currentTime = 3 })
+    await caption.waitFor({ state: 'detached' })
   } finally {
     await browser.close()
   }

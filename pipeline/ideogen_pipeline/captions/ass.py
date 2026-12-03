@@ -238,6 +238,29 @@ def phrase_chunks(words, style):
     return chunks
 
 
+def caption_chunks(words, style, mode):
+    if not style or style.get("style_schema_version") != 2:
+        budget = 1 if mode == "one-word" else max(2, int((style or {}).get("words_per_phrase") or 5))
+        return chunk_words(words, budget)
+    chunks = phrase_chunks(words, style)
+    for chunk in chunks:
+        chosen = sorted(range(len(chunk.words)), key=lambda i: (-_emphasis_rank(chunk.words[i]), i))[:style["emphasis_per_group"]]
+        chunk.words = [replace(word, emphasized=i in chosen and _emphasis_rank(word) > 0)
+                       for i, word in enumerate(chunk.words)]
+    return chunks
+
+
+def caption_intervals(chunk, mode, style):
+    karaoke = mode == "karaoke"
+    for index in range(len(chunk.words) if karaoke else 1):
+        start = chunk.words[index].start if karaoke else chunk.start
+        end = chunk.words[index + 1].start if karaoke and index + 1 < len(chunk.words) else chunk.end
+        active = index if mode in {"karaoke", "one-word"} else None
+        if style and style.get("style_schema_version") == 2:
+            active = index if style["active_word_style"] == "color" and chunk.words[index].emphasized else None
+        yield index, start, end if end > start else start + .04, active
+
+
 def _emphasis_rank(w):
     token=w.text.casefold().strip(".,!?;:")
     return (4 if _NUMERIC.search(w.text) else 3 if token in {"not","never","no","but","instead","without"}
@@ -388,7 +411,6 @@ def build_ass(
         lines[0]='\n'.join(header)+'\n'
 
     mode = (style or {}).get("display_mode", "one-word")
-    budget = 1 if mode == "one-word" else max(2, int((style or {}).get("words_per_phrase") or 5))
     position_tag = ""
     if style and style.get("position_explicit"):
         pos = style["position"]
@@ -423,28 +445,14 @@ def build_ass(
             ).replace(f",0,0,1,{preset.outline},{preset.shadow},2,", f",0,0,3,{preset.outline},{preset.shadow},2,", 1)
 
     v2 = bool(style and style.get("style_schema_version") == 2)
-    chunks = phrase_chunks(words,style) if v2 else chunk_words(words,budget)
+    chunks = caption_chunks(words, style, mode)
     for chunk in chunks:
         if v2:
-            chosen = sorted(range(len(chunk.words)),key=lambda i:(-_emphasis_rank(chunk.words[i]),i))[:style["emphasis_per_group"]]
-            chunk.words = [replace(w,emphasized=(i in chosen and _emphasis_rank(w)>0)) for i,w in enumerate(chunk.words)]
             display = " ".join(w.text.upper() if preset.uppercase else w.text for w in chunk.words)
             wrapped,fitted = wrap_text(display,preset.font,preset.size,caption_width(style),style["max_lines"])
             break_after = len(wrapped.split("\n")[0].split()) if "\n" in wrapped else None
-        iterations = range(len(chunk.words)) if mode == "karaoke" else range(1)
-        for i in iterations:
-            word = chunk.words[i]
-            start = word.start
-            end = chunk.words[i + 1].start if mode == "karaoke" and i + 1 < len(chunk.words) else chunk.end
-            if mode != "karaoke":
-                start = chunk.start
-            if end <= start:
-                end = start + 0.04
-            active_idx = i if mode in {"karaoke", "one-word"} else None
-            if v2 and style["active_word_style"] != "color":
-                active_idx = None
+        for i, start, end, active_idx in caption_intervals(chunk, mode, style):
             if v2 and style["active_word_style"] == "color":
-                active_idx = i if chunk.words[i].emphasized else None
                 display_chunk = Chunk([replace(w,emphasized=False) for w in chunk.words])
             else:
                 display_chunk = chunk

@@ -30,6 +30,10 @@ def check_artifact(ref, path, *, structured=False):
 
 
 def fsync_directory(path):
+    # Windows cannot open directories through the CRT. The file is flushed
+    # before the atomic replacement on both platforms.
+    if os.name == "nt":
+        return
     fd=os.open(path,os.O_RDONLY)
     try:os.fsync(fd)
     finally:os.close(fd)

@@ -14,7 +14,7 @@ from ..models import registry, specs
 
 class CameraStage(Stage):
     name = "camera"
-    schema_version = 2
+    schema_version = 3
 
     def artifacts_ok(self, ctx: StageContext, data: dict) -> bool:
         if data.get('input_candidate_signature')!=candidate_signature(((ctx.prior or {}).get('score') or {}).get('clips') or []):
@@ -44,7 +44,9 @@ class CameraStage(Stage):
             trajectories = {}
             for i, clip in enumerate(score["clips"]):
                 trajectory = cached_camera(prior.get("source_analysis") or {}, [(clip["start"], clip["end"])],
-                                           int(probe["width"]), int(probe["height"]), style=style)
+                                           int(probe["width"]), int(probe["height"]), style=style,
+                                           speaker_change=ctx.settings.camera.speaker_change,
+                                           pan_duration_s=ctx.settings.camera.pan_duration_s)
                 path = ctx.job_dir / f"trajectory_{i:02d}.json"
                 path.write_text(json.dumps(trajectory))
                 trajectories[str(i)] = str(path)

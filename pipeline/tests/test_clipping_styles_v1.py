@@ -94,10 +94,46 @@ def test_sparse_face_expiry_and_bounded_crop():
     assert len(set(tuple(f) for f in unknown['frames']))==1
 
 
+def test_cached_export_camera_honors_editor_modes(tmp_path):
+    from ideogen_pipeline.config import Settings
+    from ideogen_pipeline.edits.render_clip import _trajectory_for
+    from ideogen_pipeline.edits.timeline import ClipEdit
+
+    def observation(timestamp, x):
+        return {'timestamp': timestamp, 'faces': [
+            {'confidence': .99, 'bbox': {'x': x, 'y': .2, 'width': .1, 'height': .3}},
+        ]}
+
+    data = {
+        'ingest': {'probe': {'width': 1920, 'height': 1080}},
+        'camera': {'clipping_style': 'podcast_dynamic'},
+        'source_analysis': {'raw_visual_observations': [
+            observation(0, .12), observation(1, .12), observation(2, .75), observation(3, .75),
+        ]},
+    }
+    for stage, body in data.items():
+        (tmp_path / f'{stage}.json').write_text(json.dumps({'data': body}), encoding='utf-8')
+
+    def input_camera(mode):
+        edit = ClipEdit(0, 4, camera_mode=mode)
+        return _trajectory_for(tmp_path, 0, edit, {'start': 0, 'end': 4}, Settings(), lambda *_: None)
+
+    cut, pan, locked = (input_camera(mode) for mode in ('cut', 'pan', 'locked'))
+    switch = cut['cuts'][0]
+    assert pan['cuts'] == []
+    assert cut['frames'][switch - 1][0] < pan['frames'][switch][0] < cut['frames'][switch][0]
+    assert len({tuple(frame) for frame in locked['frames']}) == 1
+    composed = styles.compose_camera_trajectory(
+        locked, src_w=1920, src_h=1080, style='podcast_dynamic', beats_output_s=[2],
+    )
+    assert len({tuple(frame) for frame in composed['frames']}) == 1
+
+
 def test_cached_camera_stage_skips_vision_models(tmp_path,monkeypatch):
     import ideogen_pipeline.models.registry as registry
     monkeypatch.setattr(registry,'ensure',lambda *_:pytest.fail('Model called'))
-    ctx=SimpleNamespace(job_dir=tmp_path,generation_config={'layout':{'clipping_style':'auto'}},settings=SimpleNamespace(camera=SimpleNamespace()),prior={'ingest':{'probe':{'width':1920,'height':1080}},'score':{'clips':[{'start':100,'end':101}]}})
+    from ideogen_pipeline.config import Settings
+    ctx=SimpleNamespace(job_dir=tmp_path,generation_config={'layout':{'clipping_style':'auto'}},settings=Settings(),prior={'ingest':{'probe':{'width':1920,'height':1080}},'score':{'clips':[{'start':100,'end':101}]}})
     result=CameraStage().run(ctx)
     assert result['device']=='cached evidence'
     assert json.loads(Path(result['trajectories']['0']).read_text())['meta']['no_models']
@@ -149,8 +185,8 @@ def test_caption_position_changes_only_during_split(tmp_path):
     assert cap['position']==original
     document=build_ass(words,[],style=cap)
     lines=[line for line in document.splitlines() if line.startswith('Dialogue:')]
-    assert '\\pos(540,1018)' in next(line for line in lines if 'software' in line)
-    assert '\\pos(540,1018)' not in next(line for line in lines if 'Before' in line)
+    assert '\\pos(540,1018)' in next(line for line in lines if 'software' in line.casefold())
+    assert '\\pos(540,1018)' not in next(line for line in lines if 'before' in line.casefold())
 
 
 def test_split_boundary_never_duplicates_overlapping_caption(tmp_path):
@@ -208,4 +244,4 @@ def test_manual_caption_font_and_appearance_survive_split_style(tmp_path):
     before=copy.deepcopy(t['tracks']['captions'][0]['style'])
     styles.apply_layout_plan(t,plan(tmp_path,'split_broll',[asset(tmp_path)]),fast=True)
     assert t['tracks']['captions'][0]['style']==before
-    assert t['layout_plan']['caption_preset_id']=='creator'
+    assert t['layout_plan']['caption_preset_id']==before['preset_id']

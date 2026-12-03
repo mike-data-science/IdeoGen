@@ -42,13 +42,28 @@ interface EditState {
   cut_policy?: 'inherit'|'manual'
   retained_ranges?: SourceRange[] | null
 }
+interface FramingTrajectory {
+  fps: number; frames: number[][]; source_start: number; source_end: number
+  clock?: 'source' | 'output'
+}
+interface PreviewCaptionCue { start: number; end: number; words: string[]; active: number | null }
+interface CaptionPreview {
+  style: {
+    font?: string; size?: number; font_weight?: number; position?: { y: number }
+    base_color?: string; active_color?: string; stroke_width?: number; stroke_color?: string
+    shadow?: number; shadow_color?: string; uppercase?: boolean
+  } | null
+  cues: PreviewCaptionCue[]
+}
 interface EditContext {
   ok: boolean
   window: { start: number; end: number }
   media_path: string
   media_url?: string | null
   probe: { width: number; height: number }
-  trajectory: { fps: number; frames: number[][]; source_start: number; source_end: number } | null
+  trajectory: FramingTrajectory | null
+  published_framing?: FramingTrajectory | null
+  run_camera_mode?: string
   edit: EditState
   words: Word[]
   rms: number[]
@@ -146,8 +161,6 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   const visibleOverlaysRef = useRef<string[]>([])
   const editRef = useRef<EditState | null>(null)       // rAF reads latest edit
   editRef.current = edit
-  const ctxRef = useRef<EditContext | null>(null)
-  ctxRef.current = ctx
   const [pauseResponse, setPauseResponse] = useState<{ key: string; preview: PausePreview | null } | null>(null)
   const [pauseRetry, setPauseRetry] = useState(0)
   const pauseKey = pausePreviewKey(edit)
@@ -165,6 +178,57 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
   const outputDurationRef = useRef(outputDuration)
   outputDurationRef.current = outputDuration
   const seekPending = useRef<number | null>(null)
+  const [framingResponse, setFramingResponse] = useState<{ key: string; trajectory: FramingTrajectory | null } | null>(null)
+  const [framingRetry, setFramingRetry] = useState(0)
+  const framingDraft = edit ? JSON.stringify({ start: edit.start, end: edit.end, camera_mode: edit.camera_mode }) : ''
+  const framingKey = JSON.stringify([editorIdentity, framingDraft])
+  const currentFraming = framingResponse?.key === framingKey ? framingResponse : null
+  const sameFramingBounds = edit && ctx && edit.start === ctx.edit.start && edit.end === ctx.edit.end
+  const savedFraming = sameFramingBounds && edit.camera_mode === ctx.edit.camera_mode &&
+    pauseKey === pausePreviewKey(ctx.edit) ? ctx.published_framing : null
+  const sourceFraming = sameFramingBounds && !edit.camera_mode &&
+    edit.start === ctx.trajectory?.source_start && edit.end === ctx.trajectory.source_end ? ctx.trajectory : null
+  const needsFraming = !!(ctx && edit && !savedFraming && !sourceFraming)
+  const framingRef = useRef<FramingTrajectory | null>(null)
+  framingRef.current = savedFraming ?? sourceFraming ?? currentFraming?.trajectory ?? null
+  const [captionResponse, setCaptionResponse] = useState<{ key: string; preview: CaptionPreview | null } | null>(null)
+  const [captionRetry, setCaptionRetry] = useState(0)
+  const [activeCaption, setActiveCaption] = useState<PreviewCaptionCue | null>(null)
+  const activeCaptionRef = useRef<PreviewCaptionCue | null>(null)
+  const captionDraft = edit ? JSON.stringify({
+    ...JSON.parse(pauseKey), clip: clipIndex, caption_preset: edit.caption_preset,
+    caption_corrections: edit.caption_corrections ?? [],
+  }) : ''
+  const captionKey = JSON.stringify([editorIdentity, captionDraft])
+  const currentCaptions = captionResponse?.key === captionKey ? captionResponse : null
+  const captionPreviewRef = useRef<CaptionPreview | null>(null)
+  captionPreviewRef.current = currentCaptions?.preview ?? null
+
+  useEffect(() => {
+    if (!captionDraft || draggingBounds) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      api.editTool<CaptionPreview>(jobId, 'caption-preview', JSON.parse(captionDraft))
+        .then(preview => { if (!cancelled) setCaptionResponse({ key: captionKey, preview: Array.isArray(preview?.cues) ? preview : null }) })
+        .catch(() => { if (!cancelled) setCaptionResponse({ key: captionKey, preview: null }) })
+    }, 180)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [jobId, captionDraft, captionKey, captionRetry, draggingBounds])
+
+  useEffect(() => {
+    if (!needsFraming || draggingBounds) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      api.editTool<{ trajectory: FramingTrajectory }>(jobId, 'framing-preview', JSON.parse(framingDraft))
+        .then(response => {
+          if (!cancelled) setFramingResponse({ key: framingKey, trajectory: response.trajectory })
+        })
+        .catch(() => {
+          if (!cancelled) setFramingResponse({ key: framingKey, trajectory: null })
+        })
+    }, 180)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [jobId, needsFraming, framingKey, framingDraft, framingRetry, draggingBounds])
 
   useEffect(() => {
     if (!needsPreview || draggingBounds) return
@@ -298,18 +362,29 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
         // Vertical monitor: follow the camera trajectory — position the
         // source video inside the 9:16 stage so the crop rect fills it.
         const stage = stageRef.current
-        const c = ctxRef.current
-        if (stage && c && v.videoWidth) {
+        const ranges = pausePreviewRef.current?.ranges
+        const output = ranges ? projectSourceTime(t, ranges) : null
+        const cue = output?.retained
+          ? captionPreviewRef.current?.cues.find(item => item.start <= output.time && output.time < item.end) ?? null
+          : null
+        if (cue !== activeCaptionRef.current) {
+          activeCaptionRef.current = cue
+          setActiveCaption(cue)
+        }
+        if (stage && v.videoWidth && v.videoHeight) {
           const Ch = stage.clientHeight
-          const traj = c.trajectory
+          const traj = framingRef.current
+          const frameTime = traj?.clock === 'output'
+            ? output?.retained ? output.time : null
+            : traj && t >= traj.source_start && t < traj.source_end ? t - traj.source_start : null
           let crop: number[]
-          if (traj && traj.frames.length && t >= traj.source_start && t < traj.source_end) {
-            const idx = Math.min(traj.frames.length - 1, Math.floor((t - traj.source_start) * traj.fps))
+          if (traj && traj.frames.length && frameTime !== null) {
+            const idx = Math.min(traj.frames.length - 1, Math.max(0, Math.floor(frameTime * traj.fps)))
             crop = traj.frames[idx]
           } else {
-            const h = v.videoHeight
-            const w = (h * 9) / 16
-            crop = [(v.videoWidth - w) / 2, 0, w, h]
+            const w = Math.min(v.videoWidth, v.videoHeight * 9 / 16)
+            const h = Math.min(v.videoHeight, v.videoWidth * 16 / 9)
+            crop = [(v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h]
           }
           const [cx, cy, , chh] = crop
           const s = Ch / chh
@@ -318,8 +393,6 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           v.style.transform = `translate(${-cx * s}px, ${-cy * s}px)`
         }
         setTimeLabel(`${fmt(t)} / out ${fmt(e.end)}`)
-        const ranges = pausePreviewRef.current?.ranges
-        const output = ranges ? projectSourceTime(t, ranges) : null
         const overlayPlayhead = overlayPlayheadRef.current
         if (overlayPlayhead && outputDurationRef.current > 0) {
           overlayPlayhead.style.left = `${100 * (output?.time ?? 0) / outputDurationRef.current}%`
@@ -585,6 +658,14 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       {!pausePreview && (currentResponse
         ? <div className="editor-save-status" role="alert">Could not update pause cuts. <button onClick={() => { setPauseResponse(null); setPauseRetry(value => value + 1) }}>Retry pause preview</button></div>
         : <p className="editor-save-status" role="status">Updating pause cuts…</p>)}
+      {currentCaptions && !currentCaptions.preview && <div className="editor-save-status" role="alert">
+        Caption preview unavailable. <button onClick={() => { setCaptionResponse(null); setCaptionRetry(value => value + 1) }}>Retry caption preview</button>
+      </div>}
+      {needsFraming && (currentFraming?.trajectory
+        ? <p className="editor-save-status">Framing preview from saved analysis</p>
+        : currentFraming
+          ? <div className="editor-save-status" role="alert">Framing preview unavailable. <button onClick={() => { setFramingResponse(null); setFramingRetry(value => value + 1) }}>Retry framing preview</button></div>
+          : <p className="editor-save-status" role="status">Updating framing…</p>)}
 
       <div className="editor-workbench" inert={rendering || suggesting}>
       {/* vertical output monitor: the 9:16 frame, camera-trajectory-following */}
@@ -637,27 +718,18 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
           })}
           {/* Synchronized live caption overlay */}
           {(() => {
-            if (!ctx?.words?.length) return null
-            const v = videoRef.current
-            const t = v ? v.currentTime : -1
+            if (!pausePreview || !activeCaption || !currentCaptions?.preview?.cues.includes(activeCaption)) return null
             const preset = (captionPresetForConfig(edit.caption_preset ?? ctx.run_caption_preset) ?? captionPresetForConfig(DEFAULT_CAPTION_PRESET)!).style
-            const saved = edit.caption_preset ? undefined : ctx.caption_style
-            const mode = saved?.display_mode ?? (preset.caption_preset_id === DEFAULT_CAPTION_PRESET ? 'one-word' : 'group')
-            const groupSize = mode === 'one-word' ? 1 : (saved?.words_per_phrase ?? preset.words_per_group)
+            const saved = currentCaptions.preview.style
             const outline = saved?.stroke_width ?? preset.outline.width
             const shadow = saved?.shadow ?? preset.shadow.depth
 
-            const wordIdx = ctx.words.findIndex((w) => t >= w.start && t < w.end)
-            if (wordIdx === -1) return null
-
-            const chunkStartIdx = Math.max(0, Math.floor(wordIdx / groupSize) * groupSize)
-            const chunkWords = ctx.words.slice(chunkStartIdx, chunkStartIdx + groupSize)
-
             return (
               <div
+                className="monitor-live-caption"
                 style={{
                   position: 'absolute',
-                  bottom: `${(1 - (saved?.position.y ?? preset.position.y)) * 100}%`,
+                  bottom: `${(1 - (saved?.position?.y ?? preset.position.y)) * 100}%`,
                   left: '6%',
                   right: '6%',
                   zIndex: 4,
@@ -669,12 +741,12 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
                   gap: '6px 8px',
                   fontFamily: saved?.font ?? preset.font_family,
                   fontSize: (saved?.size ?? preset.font_size) / 5.625,
-                  fontWeight: preset.font_weight,
+                  fontWeight: saved?.font_weight ?? preset.font_weight,
                   textTransform: (saved?.uppercase ?? preset.uppercase) ? 'uppercase' : 'none'
                 }}
               >
-                {chunkWords.map((w, idx) => {
-                  const isActive = chunkStartIdx + idx === wordIdx
+                {activeCaption.words.map((word, idx) => {
+                  const isActive = activeCaption.active === idx
                   const color = cleanCaptionColor(isActive ? saved?.active_color ?? preset.emphasis_color : saved?.base_color ?? preset.base_color)
                   return (
                     <span
@@ -692,7 +764,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
                         marginBottom: '2px'
                       }}
                     >
-                      {correctedCaption(w,edit.caption_corrections || [])}
+                      {word}
                     </span>
                   )
                 })}
@@ -732,8 +804,8 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
         {settingsTab === 'framing' && CAMERAS.map((c) => (
           <button
             key={c}
-            className={`opt ${(edit.camera_mode ?? 'cut') === c ? 'opt-on' : ''}`}
-            aria-pressed={(edit.camera_mode ?? 'cut') === c}
+            className={`opt ${(edit.camera_mode ?? ctx.run_camera_mode ?? 'cut') === c ? 'opt-on' : ''}`}
+            aria-pressed={(edit.camera_mode ?? ctx.run_camera_mode ?? 'cut') === c}
             onClick={() => persist({ ...edit, camera_mode: c })}
           >
             {({ cut: 'Switch speakers', pan: 'Follow speaker', locked: 'Fixed frame' } as Record<string, string>)[c] || c}
