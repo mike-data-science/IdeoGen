@@ -14,7 +14,7 @@ def asset(registry,ref):
     from ..dataset_factory.registry import sha256_file
     path=registry.root/'objects'/ref['sha256'][:2]/ref['sha256']
     if sha256_file(path)!=ref['sha256']:raise ValueError('Frozen artifact hash mismatch')
-    return json.loads(path.read_text())
+    return json.loads(path.read_bytes())
 
 
 def predictions(result):

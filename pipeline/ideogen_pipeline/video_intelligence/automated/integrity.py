@@ -23,7 +23,7 @@ def check_artifact(ref, path, *, structured=False):
         if actual!=ref.sha256:return {**result,'status':'HASH_MISMATCH','actual_sha256':actual,'size':size}
         if structured:
             try:
-                json.loads(path.read_text())
+                json.loads(path.read_bytes())
             except (ValueError,UnicodeError):return {**result,'status':'PARSE_FAILED','size':size}
         return {**result,'status':'VALID','size':size}
     except OSError as error:return {**result,'status':'UNKNOWN','error':type(error).__name__}

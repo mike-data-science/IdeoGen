@@ -5,7 +5,6 @@ are transferred; unknown properties use ordinary IDEOGEN defaults.
 """
 from collections import Counter, defaultdict
 from copy import deepcopy
-import json
 from statistics import median
 
 from .calibration import digest, predictions, latest_reviews
@@ -212,8 +211,7 @@ def learned_template(profile):
         'warnings': ['Unknown font maps to a supported IDEOGEN font.', 'No reference wording, media, music or motion timestamps are copied.',
                      'Unreviewed measurements are preview-only.', 'Unsupported motion/audio preferences remain advisory.']}
     template['template_id'] = 'learned_' + digest(template)[:24]
-    # Keep the compiled template identical to its persisted JSON representation.
-    return json.loads(json.dumps(template))
+    return template
 
 
 def face_crop(width, height, ratio, faces, target_scale=None, target_position=None):
